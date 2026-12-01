@@ -25,3 +25,5 @@ Entrega en `feature/fase-3-pulido`; commit inicial `6da6496` publicado sin force
 - Suites completas finales: Full 412 pruebas, 3 fallos y 2 omitidas; Play 412, 2 fallos y 3 omitidas. Ambas fallan en `MotorcyclePhotoStoreTest` líneas 41 y 54; sus archivos son ajenos al diff.
 - Full además tuvo `DeveloperRuntimeGateTest` con `NoSuchFileException` de Robolectric al limpiar temporales; aislada, la clase pasó. Los ensamblados `assembleFullFieldTest` y `assemblePlaystoreDebug` pasaron.
 - No falló JitPack/openWakeWord; no se necesitó adaptación temporal. Y12 Pro y revisión física en tema claro/fuente 200% pendientes.
+- Campo S22+ (SM-S906U, Android 16), 2026-12-01: instalada `1.2.1-rc5-campo`, SHA-256 `1036265DFE5EADC68A588D12D6C83492B6E44984D3553965EC007B48E5B30E6E`; HEAD `dba817a` publicado en `feature/fase-3-pulido`.
+- Prueba real: OpenFreeMap cargó; antes del fix el panel dijo «Necesita GPS reciente del viaje». Tras activar GPS e iniciar viaje, aparecieron el marcador y Open-Meteo en ~70 s: 31 °C, viento 13 km/h; siguiente hora 32 °C, despejado, 16 % de lluvia. Coordenadas no persistidas; captura local. Viaje detenido; voz, música y llamadas no probadas.
