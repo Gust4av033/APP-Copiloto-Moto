@@ -41,6 +41,14 @@ class MapVegetationTest {
         assertEquals(0, features(build(zoom = 14.9)).length())
         assertEquals(0, features(build(box = MapBounds(-2.0, -2.0, 2.0, 2.0))).length())
     }
+    @Test fun malformedGeometryIsLoggedWithoutTilePayload() {
+        MapVegetation.polygons(listOf("private-polygon-payload"))
+        MapVegetation.paths(listOf("private-path-payload"))
+        val events = FieldLog.snapshot().takeLast(2)
+        assertEquals(listOf(FieldLogEvent.MAP_POLYGON_PARSE_FAILED, FieldLogEvent.MAP_PATH_PARSE_FAILED),
+            events.map(FieldLogEntry::event))
+        assertFalse(events.any { it.toDiagnosticLine().contains("private-") })
+    }
     @Test fun forestIsDeterministicBoundedAndProducesClosedThreeDimensionalPrisms() {
         val first = build()
         assertEquals(first, build())

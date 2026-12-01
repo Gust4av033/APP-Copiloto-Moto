@@ -212,6 +212,9 @@
     <string name="report_readings">Lecturas disponibles al copiar</string>
     <string name="report_metrics_scope">Métricas de la última sesión disponible</string>
     <string name="report_scope">Las observaciones son manuales. Los índices y las solicitudes enviadas no confirman el sonido ni la ejecución real en otra app.</string>
+    <string name="report_field_log_heading">Eventos de campo</string>
+    <string name="report_field_log_count">FieldLog: %1$d de %2$d eventos retenidos</string>
+    <string name="report_field_log_empty">Sin eventos retenidos.</string>
     <string name="observation_pending">Todavía no comprobado</string>
     <string name="observation_audible">¿El volumen cambió de forma audible?</string>
     <string name="observation_audible_yes">Sí, escuché el cambio</string>

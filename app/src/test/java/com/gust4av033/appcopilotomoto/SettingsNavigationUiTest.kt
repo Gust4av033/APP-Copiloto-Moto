@@ -427,4 +427,26 @@ class SettingsNavigationUiTest {
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.report_copy)).performClick()
         assertTrue(report.contains("Versión instalada · ${BuildConfig.VERSION_NAME}"))
     }
+
+    @Test fun diagnosticReportShowsRecentFieldLogEvents() {
+        FieldLog.record(FieldLogEvent.SPEECH_MEDIA_PAUSE_FAILED)
+        assertEquals(FieldLogEvent.SPEECH_MEDIA_PAUSE_FAILED, FieldLog.snapshot().last().event)
+        assertEquals(FieldLogEvent.SPEECH_MEDIA_PAUSE_FAILED, FieldLog.events.value.last().event)
+        var report = ""
+        val state = CopilotUiState(
+            developerAccess = DeveloperAccess(true, false),
+            developerDiagnosticsUnlocked = true
+        )
+        compose.setContent {
+            com.gust4av033.appcopilotomoto.presentation.theme.CopilotTheme {
+                com.gust4av033.appcopilotomoto.presentation.components.DiagnosticsReportCard(
+                    state, CopilotActions(onCopyDiagnostics = { report = it })
+                )
+            }
+        }
+        compose.onNodeWithText("Eventos de campo").assertIsDisplayed()
+        compose.onNodeWithText("AndroidSpeechToTextProvider.media_pause_failed", substring = true).assertExists()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.report_copy)).performClick()
+        assertTrue(report.contains("AndroidSpeechToTextProvider.media_pause_failed"))
+    }
 }

@@ -230,8 +230,8 @@ internal class TripButtonCoordinator(
     private fun releaseAnchor() {
         val previous = anchor ?: return
         anchor = null
-        runCatching { previous.stop() }
-        runCatching { previous.release() }
+        fieldLogIgnoring(FieldLogEvent.BUTTON_OUTPUT_STOP_FAILED) { previous.stop() }
+        fieldLogIgnoring(FieldLogEvent.BUTTON_OUTPUT_RELEASE_FAILED) { previous.release() }
     }
 
     fun beforeCapture() {
@@ -247,7 +247,11 @@ internal class TripButtonCoordinator(
     fun close() {
         beforeCapture()
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            ownerListener?.let { runCatching { manager.removeOnMediaKeyEventSessionChangedListener(it) } }
+            ownerListener?.let { listener ->
+                fieldLogIgnoring(FieldLogEvent.BUTTON_LISTENER_REMOVE_FAILED) {
+                    manager.removeOnMediaKeyEventSessionChangedListener(listener)
+                }
+            }
         }
         ownerListener = null
         forwardedDown.clear()

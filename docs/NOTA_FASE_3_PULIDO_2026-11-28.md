@@ -1,7 +1,7 @@
 # Fase 3 · pulido
 
-Validación ejecutada: 2026-12-01. Base comprobada: `origin/feature/fase-3-ui-pro` (`2a13b488`).
-La rama activa del worktree es `gust4av033-pulido-fase-3-moto`, no `feature/fase-3-pulido`. Sin push.
+Validación final: 2026-12-01. Base: `origin/feature/fase-3-ui-pro` (`2a13b488`).
+Entrega en `feature/fase-3-pulido`; commit inicial `6da6496` publicado sin force.
 
 ## Mapa online
 - En el S22+ (SM-S906U, Android 16), activar el mapa y volver a Inicio reprodujo el cierre.
@@ -14,11 +14,14 @@ La rama activa del worktree es `gust4av033-pulido-fase-3-moto`, no `feature/fase
 - Versión visible/informe usa `PackageManager` con fallback a `BuildConfig.VERSION_NAME`.
 - La guía inicial recorre cuatro pasos y refleja modo, audio, mapa y GPS existentes; no activa servicios ni solicita permisos. Se verificó en el S22.
 - Consentimiento de mapa dice «Aceptar y activar mapa». Ayudas y copias modificadas comprobadas: todas <=240 caracteres; disclosure mapa 239.
-- No existe implementación `FieldLog` en `app/src/main` ni `docs`; sin cambios en `AndroidSpeechToTextProvider`, `TripButtonCoordinator`, `MusicPlayerSelection`, `MapVegetation` ni `TripVoiceService`.
+- `FieldLog` es un anillo en memoria de 200 eventos, sin texto libre, datos personales, permisos ni persistencia. El diagnóstico muestra los 8 más recientes y copia hasta 200.
+- Se instrumentan fallbacks ignorados de `AndroidSpeechToTextProvider`, liberación ignorada de `TripButtonCoordinator` y geometría inválida ignorada por `MapVegetation`. No se incluyen causas ni payloads.
+- `MusicPlayerSelection` propaga fallos como `Result`; no tiene errores ignorados y no se cambió. Efecto visible solo en Diagnósticos; burbuja, notificación, permisos, voz/audio, activación, casco, GPS y esquemas intactos. `TripVoiceService` sin cambios.
 - Sin cambios en `AGENTS.md`, `privacy-policy.html` ni `PLAY_STORE_DECLARACIONES.md`. La revisión integral del orden de permisos queda pendiente.
 
 ## Validación
-- Focalizadas: `TripMapCatalogTest`, `MapWeatherUiTest`, `TripMapUiTest`, `SettingsNavigationUiTest`, `SettingsContrastTest`: correctas.
+- Focalizadas de pulido y FieldLog: `FieldLogTest`, `MapVegetationTest`, `TripMapCatalogTest`, `MapWeatherUiTest`, `TripMapUiTest`, `SettingsNavigationUiTest`, `SettingsContrastTest`: correctas.
 - `assembleFullFieldTest` y `assemblePlaystoreDebug`: correctos.
-- Suites completas finales: Full 408 pruebas, 2 fallos y 2 omitidas; Play 408, 2 fallos y 3 omitidas. Los dos fallos en ambas variantes son `MotorcyclePhotoStoreTest` líneas 41 y 54; archivos ajenos a este cambio.
+- Suites completas finales: Full 412 pruebas, 3 fallos y 2 omitidas; Play 412, 2 fallos y 3 omitidas. Ambas fallan en `MotorcyclePhotoStoreTest` líneas 41 y 54; sus archivos son ajenos al diff.
+- Full además tuvo `DeveloperRuntimeGateTest` con `NoSuchFileException` de Robolectric al limpiar temporales; aislada, la clase pasó. Los ensamblados `assembleFullFieldTest` y `assemblePlaystoreDebug` pasaron.
 - No falló JitPack/openWakeWord; no se necesitó adaptación temporal. Y12 Pro y revisión física en tema claro/fuente 200% pendientes.

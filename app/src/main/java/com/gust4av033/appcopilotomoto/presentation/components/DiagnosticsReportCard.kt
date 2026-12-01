@@ -4,11 +4,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.res.stringResource
+import com.gust4av033.appcopilotomoto.FieldLog
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.presentation.ChoiceUi
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
@@ -17,6 +19,7 @@ import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 @Composable
 fun DiagnosticsReportCard(state: CopilotUiState, actions: CopilotActions) {
     if (!state.developerEnabled) return
+    val fieldLogEntries by FieldLog.events.collectAsState(initial = FieldLog.snapshot())
     val devices = state.audioDevices
     val roundKey = "${state.audioCaptureGeneration}:${state.inputId}:${state.manualActivationOnly}:${devices.selectedId}:${devices.automaticHeadset}"
     var savedRoundKey by rememberSaveable { mutableStateOf(roundKey) }
@@ -45,8 +48,14 @@ fun DiagnosticsReportCard(state: CopilotUiState, actions: CopilotActions) {
     val audibleHeading = stringResource(R.string.observation_audible)
     val restoredHeading = stringResource(R.string.observation_restored)
     val scope = stringResource(R.string.report_scope)
+    val fieldLogHeading = stringResource(R.string.report_field_log_heading)
+    val fieldLogEmpty = stringResource(R.string.report_field_log_empty)
     SectionCard(heading) {
         SupportingText(stringResource(R.string.report_hint))
+        SupportingText(stringResource(R.string.report_field_log_count, fieldLogEntries.size, FieldLog.MAX_EVENTS))
+        Text(fieldLogHeading)
+        if (fieldLogEntries.isEmpty()) SupportingText(fieldLogEmpty)
+        else fieldLogEntries.takeLast(8).forEach { SupportingText(it.toDiagnosticLine()) }
         if (state.developerToolsAvailable) TextButton(onClick = { observationsVisible = !observationsVisible }) {
             Text(stringResource(if (observationsVisible) R.string.observations_hide else R.string.observations_show))
         }
@@ -92,6 +101,9 @@ fun DiagnosticsReportCard(state: CopilotUiState, actions: CopilotActions) {
                 appendLine("Solicitudes: ${state.metrics.actions}; fallos: ${state.metrics.failures}; latencia: ${state.metrics.totalLatencyMs} ms")
                 appendLine("$audibleHeading: $audibleLabel")
                 appendLine("$restoredHeading: $restoredLabel")
+                appendLine(fieldLogHeading)
+                if (fieldLogEntries.isEmpty()) appendLine(fieldLogEmpty)
+                else fieldLogEntries.forEach { appendLine(it.toDiagnosticLine()) }
                 appendLine(scope)
             })
         })

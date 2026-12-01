@@ -4,6 +4,8 @@ import android.graphics.RectF
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
+import com.gust4av033.appcopilotomoto.FieldLog
+import com.gust4av033.appcopilotomoto.FieldLogEvent
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 import kotlinx.coroutines.*
 import org.json.JSONArray
@@ -52,36 +54,56 @@ internal object MapVegetation {
         R * ln(tan(PI / 4 + Math.toRadians(lat.coerceIn(-85.0, 85.0)) / 2)))
     private fun coordinates(point: MapPoint) = JSONArray().put(Math.toDegrees(point.x / R))
         .put(Math.toDegrees(2 * atan(exp(point.y / R)) - PI / 2))
-    fun polygons(raw: List<String>): List<MapPolygon> = raw.distinct().take(32).flatMap { json -> runCatching {
-        val geometry = JSONObject(json).optJSONObject("geometry") ?: return@runCatching emptyList()
-        val coordinates = geometry.getJSONArray("coordinates")
-        val polygons = if (geometry.getString("type") == "Polygon") listOf(coordinates)
-            else if (geometry.getString("type") == "MultiPolygon") (0 until coordinates.length()).map { coordinates.getJSONArray(it) }
-            else emptyList()
-        polygons.map { polygon ->
-            require(polygon.length() in 1..64)
-            val rings = (0 until polygon.length()).map { i ->
-                val ring = polygon.getJSONArray(i)
-                require(ring.length() <= 2048)
-                (0 until ring.length()).map { j -> ring.getJSONArray(j).let { point(it.getDouble(0), it.getDouble(1)) } }
+    fun polygons(raw: List<String>): List<MapPolygon> = raw.distinct().take(32).flatMap { json ->
+        try {
+            val geometry = JSONObject(json).optJSONObject("geometry")
+            if (geometry == null) {
+                FieldLog.record(FieldLogEvent.MAP_POLYGON_GEOMETRY_MISSING)
+                emptyList()
+            } else {
+                val coordinates = geometry.getJSONArray("coordinates")
+                val polygons = if (geometry.getString("type") == "Polygon") listOf(coordinates)
+                    else if (geometry.getString("type") == "MultiPolygon") (0 until coordinates.length()).map { coordinates.getJSONArray(it) }
+                    else emptyList()
+                polygons.map { polygon ->
+                    require(polygon.length() in 1..64)
+                    val rings = (0 until polygon.length()).map { i ->
+                        val ring = polygon.getJSONArray(i)
+                        require(ring.length() <= 2048)
+                        (0 until ring.length()).map { j -> ring.getJSONArray(j).let { point(it.getDouble(0), it.getDouble(1)) } }
+                    }
+                    require(rings.sumOf { it.size } <= 4096)
+                    require(rings.isNotEmpty() && rings.all { it.size >= 3 && it.all { p -> p.x.isFinite() && p.y.isFinite() } })
+                    MapPolygon(rings)
+                }
             }
-            require(rings.sumOf { it.size } <= 4096)
-            require(rings.isNotEmpty() && rings.all { it.size >= 3 && it.all { p -> p.x.isFinite() && p.y.isFinite() } })
-            MapPolygon(rings)
+        } catch (_: Exception) {
+            FieldLog.record(FieldLogEvent.MAP_POLYGON_PARSE_FAILED)
+            emptyList()
         }
-    }.getOrDefault(emptyList()) }
-    fun paths(raw: List<String>): List<List<MapPoint>> = raw.take(256).flatMap { json -> runCatching {
-        val geometry = JSONObject(json).optJSONObject("geometry") ?: return@runCatching emptyList()
-        val coordinates = geometry.getJSONArray("coordinates")
-        val lines = when (geometry.getString("type")) {
-            "LineString" -> listOf(coordinates)
-            "MultiLineString" -> (0 until coordinates.length()).map { coordinates.getJSONArray(it) }
-            else -> emptyList()
+    }
+    fun paths(raw: List<String>): List<List<MapPoint>> = raw.take(256).flatMap { json ->
+        try {
+            val geometry = JSONObject(json).optJSONObject("geometry")
+            if (geometry == null) {
+                FieldLog.record(FieldLogEvent.MAP_PATH_GEOMETRY_MISSING)
+                emptyList()
+            } else {
+                val coordinates = geometry.getJSONArray("coordinates")
+                val lines = when (geometry.getString("type")) {
+                    "LineString" -> listOf(coordinates)
+                    "MultiLineString" -> (0 until coordinates.length()).map { coordinates.getJSONArray(it) }
+                    else -> emptyList()
+                }
+                lines.map { line -> require(line.length() <= 2048); (0 until line.length()).map { i ->
+                    line.getJSONArray(i).let { point(it.getDouble(0), it.getDouble(1)) }
+                } }
+            }
+        } catch (_: Exception) {
+            FieldLog.record(FieldLogEvent.MAP_PATH_PARSE_FAILED)
+            emptyList()
         }
-        lines.map { line -> require(line.length() <= 2048); (0 until line.length()).map { i ->
-            line.getJSONArray(i).let { point(it.getDouble(0), it.getDouble(1)) }
-        } }
-    }.getOrDefault(emptyList()) }
+    }
     private fun roadDistance(p: MapPoint, a: MapPoint, b: MapPoint): Double {
         val dx = b.x-a.x; val dy = b.y-a.y
         val t = if (dx*dx+dy*dy == 0.0) 0.0 else (((p.x-a.x)*dx+(p.y-a.y)*dy)/(dx*dx+dy*dy)).coerceIn(0.0,1.0)

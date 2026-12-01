@@ -67,11 +67,14 @@ class AndroidSpeechToTextProvider(private val context: Context) {
                 var activeInputs = "no informadas"
                 var attempt = 0
                 val recovery = ConfirmationSilenceRecovery()
-                val pauseRequestedForSession = runCatching { media.pauseIfPlaying() }.getOrDefault(false)
+                val pauseRequestedForSession = fieldLogFallback(false, FieldLogEvent.SPEECH_MEDIA_PAUSE_FAILED) {
+                    media.pauseIfPlaying()
+                }
                 playbackState.rememberPause(pauseRequestedForSession)
-                audioFocusGranted = !conversationFocusHeld && runCatching {
+                audioFocusGranted = !conversationFocusHeld && fieldLogFallback(false,
+                    FieldLogEvent.SPEECH_FOCUS_REQUEST_FAILED) {
                     audioManager.requestAudioFocus(focusRequest) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
-                }.getOrDefault(false)
+                }
                 val focusGrantedForSession = conversationFocusHeld || audioFocusGranted
                 val locale = if (mode == SpeechCaptureMode.SONG_TITLE) Locale.US
                     else Locale.forLanguageTag(languages.spanishTag)
@@ -99,8 +102,8 @@ class AndroidSpeechToTextProvider(private val context: Context) {
                 fun startAttempt() {
                     if (session != generation) return
                     val attemptId = ++attempt // Invalida callbacks del motor anterior antes de destruirlo.
-                    runCatching { recognizer?.cancel() }
-                    runCatching { recognizer?.destroy() }
+                    fieldLogIgnoring(FieldLogEvent.SPEECH_RECOGNIZER_CANCEL_FAILED) { recognizer?.cancel() }
+                    fieldLogIgnoring(FieldLogEvent.SPEECH_RECOGNIZER_DESTROY_FAILED) { recognizer?.destroy() }
                     val current = SpeechRecognizer.createOnDeviceSpeechRecognizer(context)
                     recognizer = current
                     var attemptReady = false
@@ -214,8 +217,8 @@ class AndroidSpeechToTextProvider(private val context: Context) {
     fun cancel(resumePlayback: Boolean = true): Boolean {
         generation++
         clearRecognitionTimeout()
-        runCatching { recognizer?.cancel() }
-        runCatching { recognizer?.destroy() }
+        fieldLogIgnoring(FieldLogEvent.SPEECH_RECOGNIZER_CANCEL_FAILED) { recognizer?.cancel() }
+        fieldLogIgnoring(FieldLogEvent.SPEECH_RECOGNIZER_DESTROY_FAILED) { recognizer?.destroy() }
         recognizer = null
         releaseAudioFocus()
         val pausedByApp = playbackState.takeResume()
@@ -226,7 +229,8 @@ class AndroidSpeechToTextProvider(private val context: Context) {
     /** Lectura diagnóstica; Android puede ocultar la entrada de un reconocedor externo. */
     fun activeInputDescription(): String = activeInputDevices()
 
-    private fun activeInputDevices(): String = runCatching {
+    private fun activeInputDevices(): String = fieldLogFallback("no informadas",
+        FieldLogEvent.SPEECH_INPUT_QUERY_FAILED) {
         audioManager.activeRecordingConfigurations.mapNotNull { configuration ->
             configuration.audioDevice?.let { device ->
                 val label = when (device.type) {
@@ -238,11 +242,13 @@ class AndroidSpeechToTextProvider(private val context: Context) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && configuration.isClientSilenced) "$label (silenciada)" else label
             }
         }.distinct().joinToString().ifBlank { "no informadas" }
-    }.getOrDefault("no informadas")
+    }
 
     private fun resumePlayback() {
         // PLAY es idempotente; se evita si otra reproducción sigue activa.
-        runCatching { if (!audioManager.isMusicActive) media.resumePlayback() }
+        fieldLogIgnoring(FieldLogEvent.SPEECH_MEDIA_RESUME_FAILED) {
+            if (!audioManager.isMusicActive) media.resumePlayback()
+        }
     }
 
     private fun armRecognitionTimeout(session: Int, durationMs: Long, message: String,
@@ -261,7 +267,9 @@ class AndroidSpeechToTextProvider(private val context: Context) {
     private fun releaseAudioFocus() {
         if (audioFocusGranted) {
             audioFocusGranted = false
-            runCatching { audioManager.abandonAudioFocusRequest(focusRequest) }
+            fieldLogIgnoring(FieldLogEvent.SPEECH_FOCUS_ABANDON_FAILED) {
+                audioManager.abandonAudioFocusRequest(focusRequest)
+            }
         }
     }
 
@@ -274,12 +282,14 @@ class AndroidSpeechToTextProvider(private val context: Context) {
         if (session != generation) return
         generation++
         clearRecognitionTimeout()
-        runCatching { recognizer?.cancel() }
-        runCatching { recognizer?.destroy() }
+        fieldLogIgnoring(FieldLogEvent.SPEECH_RECOGNIZER_CANCEL_FAILED) { recognizer?.cancel() }
+        fieldLogIgnoring(FieldLogEvent.SPEECH_RECOGNIZER_DESTROY_FAILED) { recognizer?.destroy() }
         recognizer = null
         releaseAudioFocus()
-        val policy = runCatching { playbackResumePolicy(result.getOrNull()) }
-            .getOrDefault(PlaybackResumePolicy.NOW)
+        val policy = fieldLogFallback(PlaybackResumePolicy.NOW,
+            FieldLogEvent.SPEECH_RESUME_POLICY_FAILED) {
+            playbackResumePolicy(result.getOrNull())
+        }
         if (playbackState.finish(policy)) resumePlayback()
         callback(result)
     }
