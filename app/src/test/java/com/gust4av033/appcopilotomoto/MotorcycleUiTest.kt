@@ -83,10 +83,11 @@ class MotorcycleUiTest {
                 CopilotActions(onSaveMotorcycle = { draft = it }))
         }
         reveal("Elegir moto del catálogo").performClick()
+        reveal("Buscar marca o modelo").performTextReplacement("Ignitor")
         compose.onNodeWithText("Hero Ignitor 125").performClick()
         reveal("Nombre de tu moto").performTextReplacement("Ignitor azul")
         reveal("Guardar Mi Moto").performClick()
-        assertEquals("hero_ignitor_125", draft!!.catalogId)
+        assertEquals("hero_ignitor125", draft!!.catalogId)
         assertEquals("Hero Ignitor 125", draft!!.model)
         compose.onNodeWithText("Elegir foto").assertDoesNotExist()
     }

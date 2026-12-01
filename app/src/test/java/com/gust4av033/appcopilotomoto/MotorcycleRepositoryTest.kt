@@ -23,6 +23,30 @@ class MotorcycleRepositoryTest {
     private fun draft() = MaintenanceDraft(title = "Aceite", date = "2026-10-24", odometerKm = "12000",
         notes = "Filtro cambiado", nextDate = "2027-01-24", nextOdometerKm = "15000")
 
+    @Test fun masterCatalogueHasElevenBrandsAndThirtyUniqueModels() {
+        assertEquals(11, MotorcycleCatalog.brands.size)
+        assertEquals(30, MotorcycleCatalog.entries.size)
+        assertEquals(30, MotorcycleCatalog.entries.map { it.id }.toSet().size)
+        assertEquals(11, MotorcycleCatalog.entries.map { it.brandId }.toSet().size)
+        assertEquals("Hero Ignitor 125", MotorcycleCatalog.find("hero_ignitor125")!!.model)
+        assertEquals("Hero Ignitor 125", MotorcycleCatalog.find("hero_ignitor_125")!!.model)
+    }
+
+    @Test fun riderDetailsAndManualRecordSurviveReopening() {
+        MotorcycleRepository(context).use {
+            it.saveProfile(MotorcycleDraft("Mi trabajo", "Marca escrita modelo escrito", "12500",
+                null, emptyMap(), "2024", "Sin especificar", "Azul personalizado", "P123456"))
+        }
+        MotorcycleRepository(context).use {
+            val profile = it.load().profile!!
+            assertEquals("2024", profile.year)
+            assertEquals("Sin especificar", profile.variant)
+            assertEquals("Azul personalizado", profile.realColor)
+            assertEquals("P123456", profile.plate)
+            assertNull(profile.catalogId)
+        }
+    }
+
     @Test fun migratesVersionOneWithoutLosingTheBikePhotoOrMaintenance() {
         val file = context.getDatabasePath("motorcycles.db").apply { parentFile?.mkdirs() }
         android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->

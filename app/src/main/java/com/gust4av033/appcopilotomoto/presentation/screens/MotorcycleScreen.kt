@@ -94,6 +94,15 @@ private fun MotorcycleProfileCard(state: CopilotUiState, actions: CopilotActions
     var km by rememberSaveable(saved?.odometerMeters) { mutableStateOf(manualKilometers(saved?.odometerMeters)) }
     var catalogId by rememberSaveable(saved?.catalogId) { mutableStateOf(saved?.catalogId) }
     var catalogOpen by rememberSaveable { mutableStateOf(false) }
+    var catalogSearch by rememberSaveable { mutableStateOf("") }
+    var selectedBrandId by rememberSaveable(saved?.catalogId) {
+        mutableStateOf(saved?.catalogId?.let { MotorcycleCatalog.find(it)?.brandId })
+    }
+    var manualEntry by rememberSaveable(saved?.catalogId) { mutableStateOf(saved?.catalogId == null && saved != null) }
+    var year by rememberSaveable(saved?.year) { mutableStateOf(saved?.year.orEmpty()) }
+    var variant by rememberSaveable(saved?.variant) { mutableStateOf(saved?.variant.orEmpty()) }
+    var realColor by rememberSaveable(saved?.realColor) { mutableStateOf(saved?.realColor.orEmpty()) }
+    var plate by rememberSaveable(saved?.plate) { mutableStateOf(saved?.plate.orEmpty()) }
     var editing by rememberSaveable(moto.revision, saved != null) { mutableStateOf(saved == null) }
     var specEditing by rememberSaveable(moto.revision) { mutableStateOf(false) }
     var overridesJson by rememberSaveable(saved?.specificationOverrides) {
@@ -103,9 +112,11 @@ private fun MotorcycleProfileCard(state: CopilotUiState, actions: CopilotActions
     val overrides = overridesObject.keys().asSequence().associateWith { overridesObject.getString(it) }
     val profileEditable = editable && editing
     val selected = MotorcycleCatalog.find(catalogId)
-    val draft = MotorcycleDraft(name, model, km, catalogId, overrides)
+    val draft = MotorcycleDraft(name, model, km, if (manualEntry) null else catalogId, overrides, year, variant, realColor, plate)
     val changed = saved == null || name != saved.name || model != saved.model ||
-        km != manualKilometers(saved.odometerMeters) || catalogId != saved.catalogId || overrides != saved.specificationOverrides
+        km != manualKilometers(saved.odometerMeters) || (if (manualEntry) null else catalogId) != saved.catalogId ||
+        overrides != saved.specificationOverrides || year != saved.year.orEmpty() ||
+        variant != saved.variant.orEmpty() || realColor != saved.realColor.orEmpty() || plate != saved.plate.orEmpty()
     SectionCard(stringResource(R.string.motorcycle_profile)) {
         Image(painterResource(selected?.artwork ?: R.drawable.ic_ignitor_vector),
             stringResource(R.string.motorcycle_catalog_art), Modifier.fillMaxWidth().heightIn(max = Glass.motorcyclePhotoHeight))
@@ -120,32 +131,68 @@ private fun MotorcycleProfileCard(state: CopilotUiState, actions: CopilotActions
             ActionButton(stringResource(R.string.motorcycle_remove_photo), enabled = editable, destructive = true,
                 onClick = actions.onRemoveMotorcyclePhoto)
         }
-        if (catalogOpen) AlertDialog(onDismissRequest = { catalogOpen = false },
-            title = { Text(stringResource(R.string.motorcycle_catalog_choose)) }, text = {
-                Column(Modifier.selectableGroup().verticalScroll(rememberScrollState())) {
-                    MotorcycleCatalog.entries.forEach { entry ->
-                        Row(Modifier.fillMaxWidth().heightIn(min = Glass.iconButtonSize)
-                            .selectable(selected = entry.id == catalogId, enabled = editable, role = Role.RadioButton) {
-                                if (catalogId != entry.id) overridesJson = "{}"
-                                catalogId = entry.id; model = entry.model
-                                if (name.isBlank()) name = entry.model
-                                catalogOpen = false
-                            }, verticalAlignment = Alignment.CenterVertically) {
-                            RadioButton(selected = entry.id == catalogId, onClick = null, enabled = editable)
+        if (catalogOpen) {
+            Column(Modifier.fillMaxWidth().heightIn(max = 480.dp).verticalScroll(rememberScrollState())) {
+                OutlinedTextField(catalogSearch, { catalogSearch = it },
+                    label = { Text(stringResource(R.string.motorcycle_catalog_search)) },
+                    singleLine = true, modifier = Modifier.fillMaxWidth())
+                val normalized = catalogSearch.trim().lowercase(Locale.getDefault())
+                val visibleEntries = MotorcycleCatalog.entries.filter { entry ->
+                    val brand = MotorcycleCatalog.brandForEntry(entry)?.name.orEmpty()
+                    normalized.isBlank() || "${brand} ${entry.model}".lowercase(Locale.getDefault()).contains(normalized)
+                }.sortedWith(compareBy<MotorcycleCatalogEntry> {
+                    if (it.id == "hero_ignitor125") 0 else 1
+                }.thenBy {
+                    MotorcycleCatalog.brandForEntry(it)?.name.orEmpty()
+                }.thenBy { it.model })
+                visibleEntries.forEach { entry ->
+                    val brand = MotorcycleCatalog.brandForEntry(entry)?.name ?: ""
+                    Row(Modifier.fillMaxWidth().heightIn(min = Glass.iconButtonSize)
+                        .selectable(selected = entry.id == catalogId, enabled = editable, role = Role.RadioButton) {
+                            if (catalogId != entry.id) overridesJson = "{}"
+                            catalogId = entry.id; model = entry.model; manualEntry = false
+                            selectedBrandId = entry.brandId
+                            if (name.isBlank()) name = entry.model
+                            catalogOpen = false
+                        }, verticalAlignment = Alignment.CenterVertically) {
+                        RadioButton(selected = entry.id == catalogId, onClick = null, enabled = editable)
+                        Column {
                             Text(entry.model)
+                            SupportingText(brand)
                         }
                     }
-                    SupportingText(stringResource(R.string.motorcycle_catalog_hint))
                 }
-            }, confirmButton = { TextButton(onClick = { catalogOpen = false }) { Text(stringResource(R.string.ride_done)) } })
+                if (visibleEntries.isEmpty()) SupportingText(stringResource(R.string.motorcycle_catalog_empty))
+                Row(Modifier.fillMaxWidth().heightIn(min = Glass.iconButtonSize)
+                    .selectable(selected = manualEntry, enabled = editable, role = Role.RadioButton) {
+                        manualEntry = true; catalogId = null; catalogSearch = ""
+                        catalogOpen = false
+                    }, verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(selected = manualEntry, onClick = null, enabled = editable)
+                    Text(stringResource(R.string.motorcycle_catalog_manual))
+                }
+                SupportingText(stringResource(R.string.motorcycle_catalog_hint))
+            }
+        }
         MotoField(name, { name = it }, R.string.motorcycle_name, profileEditable, max = 60)
         MotoField(km, { km = it }, R.string.motorcycle_odometer, profileEditable, decimal = true,
             error = km.isNotBlank() && parseManualKilometers(km) == null)
         SupportingText(stringResource(R.string.motorcycle_odometer_hint))
+        if (manualEntry) {
+            MotoField(model, { model = it }, R.string.motorcycle_model_manual, profileEditable, max = 100)
+        }
+        MotoField(year, { year = it }, R.string.motorcycle_year_optional, profileEditable, max = 4,
+            error = year.isNotBlank() && (year.length != 4 || year.any { !it.isDigit() }))
+        MotoField(variant, { variant = it }, R.string.motorcycle_variant_optional, profileEditable, max = 80)
+        MotoField(realColor, { realColor = it }, R.string.motorcycle_real_color, profileEditable, max = 60)
+        if (selected != null && selected.publishedColors.isNotEmpty()) {
+            SupportingText(stringResource(R.string.motorcycle_published_colors, selected.publishedColors.joinToString(", ")))
+        }
+        MotoField(plate, { plate = it }, R.string.motorcycle_plate_optional, profileEditable, max = 20)
         if (km.isNotBlank() && parseManualKilometers(km) == null) SupportingText(stringResource(R.string.motorcycle_km_invalid))
         if (selected != null) {
             Text(stringResource(R.string.moto_spec_title), style = MaterialTheme.typography.titleMedium)
-            SupportingText(stringResource(R.string.moto_spec_variant))
+            SupportingText(stringResource(R.string.moto_spec_variant, selected.model))
             if (profileEditable && !specEditing) ActionButton(stringResource(R.string.moto_spec_edit)) { specEditing = true }
             for (field in MotorcycleSpec.entries) {
                 val value = overrides[field.name] ?: selected.specifications[field.name].orEmpty()
@@ -166,12 +213,18 @@ private fun MotorcycleProfileCard(state: CopilotUiState, actions: CopilotActions
             if (linkFailed) SupportingText(stringResource(R.string.trip_map_link_error))
             if (profileEditable && overrides.isNotEmpty()) ActionButton(stringResource(R.string.moto_spec_reset)) { overridesJson = "{}" }
         }
-        ActionButton(stringResource(R.string.motorcycle_save), enabled = profileEditable && changed && draft.isValid() && (catalogId != null || saved != null), primary = true) {
+        ActionButton(stringResource(R.string.motorcycle_save), enabled = profileEditable && changed && draft.isValid() &&
+            (catalogId != null || (manualEntry && model.trim().isNotEmpty()) || (!manualEntry && saved != null)), primary = true) {
             actions.onSaveMotorcycle(draft)
         }
         if (editing && saved != null) ActionButton(stringResource(R.string.motorcycle_discard), enabled = editable) {
             name = saved.name; model = saved.model; km = manualKilometers(saved.odometerMeters); catalogId = saved.catalogId
-            overridesJson = org.json.JSONObject(saved.specificationOverrides).toString(); editing = false
+            overridesJson = org.json.JSONObject(saved.specificationOverrides).toString()
+            year = saved.year.orEmpty(); variant = saved.variant.orEmpty()
+            realColor = saved.realColor.orEmpty(); plate = saved.plate.orEmpty()
+            manualEntry = saved.catalogId == null
+            selectedBrandId = saved.catalogId?.let { MotorcycleCatalog.find(it)?.brandId }
+            editing = false
         }
     }
 }
