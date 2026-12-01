@@ -24,9 +24,11 @@ enum class DisclosureKind(@param:StringRes val title: Int, @param:StringRes val 
 
 @Composable
 fun ProminentDisclosureDialog(kind: DisclosureKind, onContinue: () -> Unit, onDismiss: () -> Unit) {
+    val continueLabel = if (kind == DisclosureKind.ONLINE_MAP)
+        R.string.disclosure_online_map_confirm else R.string.disclosure_continue
     AlertDialog(onDismissRequest = onDismiss,
         title = { Text(stringResource(kind.title)) },
         text = { Text(stringResource(kind.explanation), Modifier.testTag("disclosure_body").verticalScroll(rememberScrollState())) },
-        confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(R.string.disclosure_continue)) } },
+        confirmButton = { TextButton(onClick = onContinue) { Text(stringResource(continueLabel)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.disclosure_cancel)) } })
 }

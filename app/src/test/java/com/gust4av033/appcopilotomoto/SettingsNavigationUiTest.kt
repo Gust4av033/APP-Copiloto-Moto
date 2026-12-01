@@ -6,6 +6,7 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.presentation.*
 import com.gust4av033.appcopilotomoto.presentation.components.DisclosureKind
 import com.gust4av033.appcopilotomoto.presentation.components.ProminentDisclosureDialog
@@ -60,6 +61,11 @@ class SettingsNavigationUiTest {
         compose.onNodeWithText("Ubicación durante el viaje").assertExists()
         compose.onNodeWithText("Si activás el contexto GPS", substring = true).assertExists()
         compose.onNodeWithText("Ahora no").assertExists()
+    }
+    @Test fun onlineMapConsentDoesNotClaimItWillOpenAndroidPermissions() {
+        compose.setContent { ProminentDisclosureDialog(DisclosureKind.ONLINE_MAP, {}, {}) }
+        compose.onNodeWithText("Aceptar y activar mapa").assertIsDisplayed()
+        compose.onNodeWithText("Continuar a permisos").assertDoesNotExist()
     }
     @Test fun privacyExportsAreAvailableWithoutDeveloperTools() {
         var exports = 0
@@ -364,5 +370,61 @@ class SettingsNavigationUiTest {
         saveRender("permissions-night")
         compose.onNodeWithTag("settings_content").performScrollToNode(hasText("Abrir permisos de APP en Android"))
         compose.onNodeWithText("Abrir permisos de APP en Android").assertExists()
+    }
+
+    @Test fun firstRunGuideShowsFourStepsAndOnlyFinishesExplicitly() {
+        var completed = 0
+        var mapChanges = 0
+        var gpsChanges = 0
+        val state = androidx.compose.runtime.mutableStateOf(
+            CopilotUiState(firstRunGuideVisible = true, installedVersion = BuildConfig.VERSION_NAME)
+        )
+        compose.setContent {
+            CopilotApp(state.value, CopilotScreen.HOME, {}, CopilotActions(
+                onFinishFirstRunGuide = {
+                    completed++
+                    state.value = state.value.copy(firstRunGuideVisible = false)
+                },
+                onMapOnlineChange = { mapChanges++ },
+                onTripLocationChange = { gpsChanges++ }
+            ))
+        }
+        compose.onNodeWithText("Paso 1 de 4").assertIsDisplayed()
+        compose.onNodeWithText("Tu pantalla principal").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Cerrar guía").assertWidthIsEqualTo(48.dp)
+        compose.onNodeWithText("Siguiente").assertHeightIsAtLeast(48.dp).performClick()
+        compose.onNodeWithText("Paso 2 de 4").assertIsDisplayed()
+        compose.onNodeWithText("Cómo pedir órdenes").assertIsDisplayed()
+        compose.onNodeWithText("Siguiente").performClick()
+        compose.onNodeWithText("Paso 3 de 4").assertIsDisplayed()
+        compose.onNodeWithText("Casco y audio").assertIsDisplayed()
+        compose.onNodeWithText("Siguiente").performClick()
+        compose.onNodeWithText("Paso 4 de 4").assertIsDisplayed()
+        compose.onNodeWithText("Opciones independientes").assertIsDisplayed()
+        compose.onNodeWithText("Empezar").performClick()
+        compose.runOnIdle {
+            assertEquals(1, completed)
+            assertEquals(0, mapChanges)
+            assertEquals(0, gpsChanges)
+        }
+        compose.onNodeWithText("Paso 1 de 4").assertDoesNotExist()
+    }
+
+    @Test fun diagnosticReportUsesActualBuildVersion() {
+        var report = ""
+        val state = CopilotUiState(
+            developerAccess = DeveloperAccess(true, false),
+            developerDiagnosticsUnlocked = true,
+            installedVersion = BuildConfig.VERSION_NAME
+        )
+        compose.setContent {
+            com.gust4av033.appcopilotomoto.presentation.theme.CopilotTheme {
+                com.gust4av033.appcopilotomoto.presentation.components.DiagnosticsReportCard(
+                    state, CopilotActions(onCopyDiagnostics = { report = it })
+                )
+            }
+        }
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.report_copy)).performClick()
+        assertTrue(report.contains("Versión instalada · ${BuildConfig.VERSION_NAME}"))
     }
 }

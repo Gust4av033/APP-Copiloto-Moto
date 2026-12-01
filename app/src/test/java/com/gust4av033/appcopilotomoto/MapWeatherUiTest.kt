@@ -134,9 +134,19 @@ class MapWeatherUiTest {
         assertEquals(0, accepted)
         assertEquals(1, dismissed)
         compose.runOnIdle { visible.value = true }
-        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.disclosure_continue))
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.disclosure_online_map_confirm))
             .performClick()
         assertEquals(1, accepted)
+    }
+
+    @Test fun revisedMapHelpCopyStaysWithin240Characters() {
+        val context = RuntimeEnvironment.getApplication()
+        listOf(
+            R.string.trip_map_online_disclosure,
+            R.string.map_vegetation_hint,
+            R.string.map_update_explanation,
+            R.string.map_road_coverage
+        ).forEach { assertTrue(context.getString(it).length <= 240) }
     }
 
     @Test @Config(sdk = [35], qualifiers = "w320dp-h480dp-night")

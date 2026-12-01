@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
         weatherController.update(selectedScreen == CopilotScreen.MAP, here, destination)
     }
     private var mapOnlineEnabled by mutableStateOf(false)
+    private var firstRunGuideVisible by mutableStateOf(false)
     private var motorcycleState by mutableStateOf(MotorcycleUiState())
     private fun motorcycleWork(failureRes: Int = R.string.motorcycle_load_error,
         allowUnloaded: Boolean = false,
@@ -349,7 +350,10 @@ class MainActivity : ComponentActivity() {
         HeadsetSelection.restore(this)
         developerEnabled = settingsStore.developerEnabled(BuildConfig.DEBUG)
         developerDiagnosticsUnlocked = settingsStore.developerDiagnosticsUnlocked()
-        installedVersion = runCatching { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }.getOrDefault("")
+        installedVersion = runCatching { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
+            .getOrNull()?.takeIf(String::isNotBlank) ?: BuildConfig.VERSION_NAME
+        firstRunGuideVisible = !getSharedPreferences("ui_settings", MODE_PRIVATE)
+            .getBoolean("first_run_guide_completed", false)
         manualActivationOnly = getSharedPreferences("ui_settings", MODE_PRIVATE)
             .getBoolean(TripActivationPolicy.PREFERENCE, false)
         selectedMusicPlayer = actions.preferredMusicPlayer()
@@ -427,6 +431,7 @@ class MainActivity : ComponentActivity() {
             accessibilityWazeAvailable = BuildConfig.ALLOW_ACCESSIBILITY_WAZE,
             developerConfirmationRequested = developerConfirmationRequested,
             installedVersion = installedVersion,
+            firstRunGuideVisible = firstRunGuideVisible,
             configurationNotice = configurationNotice,
             microphoneGranted = microphoneGranted,
             bluetoothGranted = bluetoothGranted,
@@ -604,6 +609,11 @@ class MainActivity : ComponentActivity() {
                                 else R.string.diagnostics_disabled, Toast.LENGTH_SHORT).show()
                         } else developerConfirmationRequested = true
                     }
+                },
+                onFinishFirstRunGuide = {
+                    getSharedPreferences("ui_settings", MODE_PRIVATE).edit()
+                        .putBoolean("first_run_guide_completed", true).apply()
+                    firstRunGuideVisible = false
                 },
                 onConfirmDeveloper = {
                     if (!audioBusy() && developerChallenge.confirm()) {

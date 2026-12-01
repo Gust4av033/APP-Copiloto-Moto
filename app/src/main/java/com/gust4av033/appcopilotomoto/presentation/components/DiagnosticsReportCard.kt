@@ -38,7 +38,7 @@ fun DiagnosticsReportCard(state: CopilotUiState, actions: CopilotActions) {
     val restoredLabel = stringResource(restoredChoices.first { it.id == restored }.titleRes)
     val modeLabel = state.inputs.firstOrNull { it.id == state.inputId }?.let { stringResource(it.titleRes) }.orEmpty()
     val heading = stringResource(R.string.report_title)
-    val revision = stringResource(R.string.ui_revision)
+    val revision = stringResource(R.string.settings_installed_version, state.installedVersion)
     val reportConfig = stringResource(R.string.report_configuration)
     val reportReadings = stringResource(R.string.report_readings)
     val reportMetrics = stringResource(R.string.report_metrics_scope)

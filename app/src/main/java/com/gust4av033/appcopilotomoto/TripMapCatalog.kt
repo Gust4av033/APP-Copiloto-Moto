@@ -23,7 +23,7 @@ internal data class MapVectorVersion(val version: String, val tileTemplate: Stri
 internal object MapCatalogPolicy {
     const val LATEST = "https://tiles.openfreemap.org/planet/latest"
     const val MAX_BYTES = 256 * 1024L
-    private val template = Regex("https://tiles\\.openfreemap\\.org/planet/([0-9]{8}_[0-9]{6}_pt)/\\{z}/\\{x}/\\{y}\\.pbf")
+    private val template = Regex("https://tiles\\.openfreemap\\.org/planet/([0-9]{8}_[0-9]{6}_pt)/\\{z\\}/\\{x\\}/\\{y\\}\\.pbf")
     fun parse(json: String): MapVectorVersion {
         require(json.toByteArray(Charsets.UTF_8).size <= MAX_BYTES)
         val root = JSONObject(json)

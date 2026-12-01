@@ -32,6 +32,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -48,6 +49,8 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.gust4av033.appcopilotomoto.presentation.components.GlassIconButton
+import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
+import com.gust4av033.appcopilotomoto.presentation.components.PageIndicator
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassMode
 import com.gust4av033.appcopilotomoto.R
@@ -121,6 +124,7 @@ fun CopilotApp(
             confirmButton = { TextButton(onClick = actions.onConfirmDeveloper, enabled = !state.busy) { Text(stringResource(R.string.settings_developer_confirm)) } },
             dismissButton = { TextButton(onClick = actions.onCancelDeveloper) { Text(stringResource(R.string.settings_developer_cancel)) } }
         )
+        if (state.firstRunGuideVisible) FirstRunGuide(state, actions.onFinishFirstRunGuide)
         CopilotBackdrop {
         Scaffold(
             containerColor = Color.Transparent,
@@ -244,7 +248,8 @@ fun CopilotApp(
                                 onOpenTests = { navigate(CopilotScreen.TESTS) })
                         }
                     if (state.developerEnabled) item(key = "version") {
-                        Text(stringResource(R.string.ui_revision), style = MaterialTheme.typography.labelSmall,
+                        Text(stringResource(R.string.settings_installed_version, state.installedVersion),
+                            style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                 }
@@ -252,6 +257,59 @@ fun CopilotApp(
         }
         }
     }
+}
+
+@Composable
+private fun FirstRunGuide(state: CopilotUiState, onFinish: () -> Unit) {
+    var page by rememberSaveable { mutableIntStateOf(0) }
+    val input = state.inputs.firstOrNull { it.id == state.inputId }?.let { stringResource(it.titleRes) }
+        ?: stringResource(R.string.first_run_unknown_mode)
+    val activation = stringResource(if (state.manualActivationOnly)
+        R.string.first_run_activation_manual else R.string.first_run_activation_selected)
+    val audio = stringResource(when {
+        !state.audioDevices.supported -> R.string.first_run_audio_unsupported
+        state.audioDevices.permissionGranted -> R.string.first_run_audio_ready
+        else -> R.string.first_run_audio_missing
+    })
+    val map = stringResource(if (state.mapOnlineEnabled) R.string.first_run_enabled else R.string.first_run_disabled)
+    val gps = stringResource(if (state.tripLocationEnabled) R.string.first_run_enabled else R.string.first_run_disabled)
+    val title = stringResource(when (page) {
+        0 -> R.string.first_run_map_title
+        1 -> R.string.first_run_activation_title
+        2 -> R.string.first_run_audio_title
+        else -> R.string.first_run_privacy_title
+    })
+    val detail = when (page) {
+        0 -> stringResource(R.string.first_run_map_body)
+        1 -> stringResource(R.string.first_run_activation_body, input, activation)
+        2 -> stringResource(R.string.first_run_audio_body, audio)
+        else -> stringResource(R.string.first_run_privacy_body, map, gps)
+    }
+    AlertDialog(
+        onDismissRequest = onFinish,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(Glass.mapDetailsGap)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    if (page > 0) GlassIconButton(R.drawable.ic_arrow_back,
+                        stringResource(R.string.first_run_back), onClick = { page-- })
+                    Text(stringResource(R.string.first_run_step_counter, page + 1, 4),
+                        Modifier.weight(1f).padding(horizontal = Glass.mapStatusGap),
+                        style = MaterialTheme.typography.labelLarge)
+                    GlassIconButton(R.drawable.ic_overlay_close,
+                        stringResource(R.string.first_run_close), onClick = onFinish)
+                }
+                Text(title, style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier.semantics { heading() })
+                PageIndicator(page, 4)
+            }
+        },
+        text = { Text(detail, style = MaterialTheme.typography.bodyMedium) },
+        confirmButton = {
+            ActionButton(stringResource(if (page == 3) R.string.first_run_done else R.string.first_run_next)) {
+                if (page == 3) onFinish() else page++
+            }
+        }
+    )
 }
 
 // Datos exclusivamente de preview: nunca se invocan servicios o proveedores de audio.
