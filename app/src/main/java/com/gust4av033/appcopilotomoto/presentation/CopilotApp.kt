@@ -2,7 +2,6 @@ package com.gust4av033.appcopilotomoto.presentation
 
 import android.content.res.Configuration
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.background
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,7 +28,6 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -44,15 +42,15 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.clip
 import com.gust4av033.appcopilotomoto.presentation.components.GlassIconButton
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitPillAction
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitScreenHeader
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassMode
 import com.gust4av033.appcopilotomoto.R
@@ -183,11 +181,12 @@ fun CopilotApp(
                             }
                         }
                     } else if (state.tripActive && visibleScreen != CopilotScreen.TRIP) {
-                        Surface(color = Glass.surface(strong = true),
-                            contentColor = MaterialTheme.colorScheme.onSurface) {
+                        GlassPanel(modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
+                            mode = GlassMode.LITE, shape = MaterialTheme.shapes.large) {
                             Row(
-                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically
+                                Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp, top = 6.dp, bottom = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 Text(stringResource(when (state.callPhase) {
                                     TripCallPhase.CALL -> R.string.session_call
@@ -195,31 +194,36 @@ fun CopilotApp(
                                     TripCallPhase.NONE -> R.string.trip_active
                                 }), modifier = Modifier.weight(1f),
                                     style = MaterialTheme.typography.labelLarge)
-                                TextButton(onClick = { navigate(CopilotScreen.TRIP) }) {
-                                    Text(stringResource(R.string.home_open_trip))
-                                }
+                                CockpitPillAction(stringResource(R.string.home_open_trip),
+                                    iconRes = R.drawable.ic_trip,
+                                    onClick = { navigate(CopilotScreen.TRIP) })
                             }
                         }
                     }
-                    GlassPanel(modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(), mode = GlassMode.LITE,
-                        shape = MaterialTheme.shapes.large) {
-                    NavigationBar(containerColor = Color.Transparent,
-                        contentColor = MaterialTheme.colorScheme.onSurface) {
-                        CopilotScreen.entries.filter { it.inMainNavigation }.forEach { screen ->
-                            NavigationBarItem(
-                                selected = mainSelection == screen,
-                                onClick = { navigate(screen) },
-                                icon = { Icon(painterResource(screen.iconRes), contentDescription = null, modifier = Modifier.size(24.dp)) },
-                                label = { Text(stringResource(screen.titleRes)) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = .82f),
-                                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant)
-                            )
+                    if (visibleScreen != CopilotScreen.HOME) {
+                        GlassPanel(modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(),
+                            mode = GlassMode.LITE, shape = MaterialTheme.shapes.large) {
+                            NavigationBar(containerColor = Color.Transparent,
+                                contentColor = MaterialTheme.colorScheme.onSurface) {
+                                CopilotScreen.entries.filter { it.inMainNavigation }.forEach { screen ->
+                                    NavigationBarItem(
+                                        selected = mainSelection == screen,
+                                        onClick = { navigate(screen) },
+                                        icon = {
+                                            Icon(painterResource(screen.iconRes), contentDescription = null,
+                                                modifier = Modifier.size(24.dp))
+                                        },
+                                        label = { Text(stringResource(screen.titleRes)) },
+                                        colors = NavigationBarItemDefaults.colors(
+                                            selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                                            indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = .82f),
+                                            unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    )
+                                }
+                            }
                         }
-                    }
                     }
                 }
             }
@@ -234,8 +238,8 @@ fun CopilotApp(
                 "${visibleScreen.name}/${settingsSection.name}" else visibleScreen.name) {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding).wrapContentSize(Alignment.TopCenter).widthIn(max = 680.dp).fillMaxWidth().testTag("settings_content"),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
+                    contentPadding = PaddingValues(horizontal = Glass.screenPadding, vertical = Glass.sectionGap),
+                    verticalArrangement = Arrangement.spacedBy(Glass.sectionGap),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     item(key = "header") {
@@ -250,22 +254,19 @@ fun CopilotApp(
                                     Text(label, style = MaterialTheme.typography.titleSmall)
                                 }
                             }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Image(painterResource(R.drawable.ic_ignitor_vector), null, Modifier.size(32.dp))
-                                Text(stringResource(R.string.ui_brand), Modifier.padding(start = 8.dp),
-                                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
-                            }
-                            Text(stringResource(if (settingsDetail) settingsSection.titleRes else visibleScreen.titleRes), style = MaterialTheme.typography.headlineLarge,
-                                modifier = Modifier.semantics { heading() })
-                            Text(stringResource(if (settingsDetail) settingsSection.hintRes else when (visibleScreen) {
-                                CopilotScreen.HOME -> R.string.home_subtitle
-                                CopilotScreen.MOTORCYCLE -> R.string.motorcycle_subtitle
-                                CopilotScreen.TRIP -> R.string.trip_subtitle
-                                CopilotScreen.SETTINGS -> R.string.settings_subtitle
-                                CopilotScreen.COMMANDS -> R.string.commands_subtitle
-                                CopilotScreen.DIAGNOSTICS -> R.string.settings_basic_help_hint
-                                CopilotScreen.TESTS -> R.string.tests_subtitle
-                            }), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            CockpitScreenHeader(
+                                eyebrow = stringResource(R.string.ui_brand),
+                                title = stringResource(if (settingsDetail) settingsSection.titleRes else visibleScreen.titleRes),
+                                subtitle = stringResource(if (settingsDetail) settingsSection.hintRes else when (visibleScreen) {
+                                    CopilotScreen.HOME -> R.string.home_subtitle
+                                    CopilotScreen.MOTORCYCLE -> R.string.motorcycle_subtitle
+                                    CopilotScreen.TRIP -> R.string.trip_subtitle
+                                    CopilotScreen.SETTINGS -> R.string.settings_subtitle
+                                    CopilotScreen.COMMANDS -> R.string.commands_subtitle
+                                    CopilotScreen.DIAGNOSTICS -> R.string.settings_basic_help_hint
+                                    CopilotScreen.TESTS -> R.string.tests_subtitle
+                                })
+                            )
                         }
                     }
                         when (visibleScreen) {

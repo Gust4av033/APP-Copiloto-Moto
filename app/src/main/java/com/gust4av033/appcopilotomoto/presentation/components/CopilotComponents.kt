@@ -84,8 +84,8 @@ fun SessionStatus(active: Boolean, restoring: Boolean = false, callPhase: TripCa
 @Composable
 fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
     GlassPanel(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+        Column(Modifier.padding(Glass.cardPadding), verticalArrangement = Arrangement.spacedBy(Glass.cardGap)) {
+            CockpitSectionHeader(title)
             content()
         }
     }
@@ -98,13 +98,19 @@ fun SupportingText(text: String) {
 
 @Composable
 fun ToggleSettingRow(label: String, checked: Boolean, enabled: Boolean = true,
-                     onCheckedChange: (Boolean) -> Unit) {
+                     description: String? = null, onCheckedChange: (Boolean) -> Unit) {
     Row(Modifier.fillMaxWidth().sizeIn(minHeight = 56.dp)
         .toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(label, Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge,
-            color = MaterialTheme.colorScheme.onSurface)
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(label, style = MaterialTheme.typography.bodyLarge,
+                color = MaterialTheme.colorScheme.onSurface)
+            description?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
         Switch(checked = checked, onCheckedChange = null, enabled = enabled)
     }
 }
@@ -112,7 +118,8 @@ fun ToggleSettingRow(label: String, checked: Boolean, enabled: Boolean = true,
 @Composable
 fun ActionButton(label: String, enabled: Boolean = true, primary: Boolean = false,
                  destructive: Boolean = false, iconRes: Int? = null,
-                 disabledReason: String? = null, onClick: () -> Unit) {
+                 disabledReason: String? = null, modifier: Modifier = Modifier,
+                 fillWidth: Boolean = true, onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed && enabled) Glass.pressScale else 1f, label = "button press")
@@ -129,7 +136,8 @@ fun ActionButton(label: String, enabled: Boolean = true, primary: Boolean = fals
         primary || destructive -> Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
-    Box(Modifier.fillMaxWidth().heightIn(min = Glass.actionHeight)
+    Box(modifier.then(if (fillWidth) Modifier.fillMaxWidth() else Modifier)
+        .heightIn(min = Glass.actionHeight)
         .graphicsLayer { scaleX = scale; scaleY = scale }
         .clip(shape).background(tint)
         .border(Glass.rimWidth, if (pressed) Brush.linearGradient(listOf(Color.White, Glass.accent())) else Glass.rim(), shape)
@@ -189,7 +197,9 @@ fun ExpandableSectionCard(title: String, initiallyExpanded: Boolean = false, con
         Surface(onClick = { expanded = !expanded }, color = androidx.compose.ui.graphics.Color.Transparent,
             contentColor = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier.fillMaxWidth()) {
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically,
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                .padding(horizontal = Glass.cardPadding, vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(title, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleMedium)
                 androidx.compose.material3.Icon(
@@ -198,8 +208,9 @@ fun ExpandableSectionCard(title: String, initiallyExpanded: Boolean = false, con
                     Modifier.rotate(if (expanded) 180f else 0f), tint = MaterialTheme.colorScheme.primary)
             }
         }
-        if (expanded) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        if (expanded) Column(Modifier.padding(start = Glass.cardPadding, end = Glass.cardPadding,
+            bottom = Glass.cardPadding), verticalArrangement = Arrangement.spacedBy(Glass.cardGap),
+            content = content)
         }
     }
 }

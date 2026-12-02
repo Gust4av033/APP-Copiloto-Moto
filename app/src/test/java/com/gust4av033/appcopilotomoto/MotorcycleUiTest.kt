@@ -130,7 +130,7 @@ class MotorcycleUiTest {
                     CopilotActions(onToggleTrip = { starts++ }, onManualTripCommand = { starts++ }))
             }
         }
-        reveal(RuntimeEnvironment.getApplication().getString(R.string.motorcycle_home_hint)).performClick()
+        compose.onNodeWithTag("home_map_dock_motorcycle").performClick()
         assertEquals(CopilotScreen.MOTORCYCLE, screen.value)
         assertEquals(0, starts)
         fun screenshot(suffix: String) {

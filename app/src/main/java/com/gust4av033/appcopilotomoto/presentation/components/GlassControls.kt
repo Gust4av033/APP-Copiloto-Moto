@@ -17,20 +17,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 
 @Composable
-fun IconTile(iconRes: Int, modifier: Modifier = Modifier) {
-    Box(modifier.size(Glass.iconTileSize).clip(CircleShape)
+fun IconTile(
+    iconRes: Int,
+    modifier: Modifier = Modifier,
+    size: Dp = Glass.iconTileSize,
+    tint: Color = MaterialTheme.colorScheme.onPrimaryContainer
+) {
+    Box(modifier.size(size).clip(CircleShape)
         .background(Glass.iconTint()),
         contentAlignment = Alignment.Center) {
-        Icon(painterResource(iconRes), null, Modifier.size(Glass.iconSize),
-            tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        Icon(painterResource(iconRes), null, Modifier.size(if (size < 44.dp) 20.dp else Glass.iconSize),
+            tint = tint)
     }
 }
 

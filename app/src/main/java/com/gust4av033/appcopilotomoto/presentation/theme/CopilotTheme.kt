@@ -63,6 +63,21 @@ private val CopilotType = Typography(
     labelMedium = TextStyle(fontFamily = AppFont, fontSize = 12.sp),
     labelSmall = TextStyle(fontFamily = AppFont, fontSize = 11.sp)
 )
+/** Composite text roles for the cockpit kit. Kept here so screens never improvise styles. */
+object CockpitType {
+    @Composable fun Eyebrow(): TextStyle = MaterialTheme.typography.labelMedium.copy(
+        fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp
+    )
+    @Composable fun MetricValue(): TextStyle = MaterialTheme.typography.headlineMedium.copy(
+        fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp
+    )
+    @Composable fun MetricUnit(): TextStyle = MaterialTheme.typography.labelLarge.copy(
+        fontWeight = FontWeight.Medium
+    )
+    @Composable fun TileTitle(): TextStyle = MaterialTheme.typography.titleSmall
+    @Composable fun TileSubtitle(): TextStyle = MaterialTheme.typography.bodySmall
+}
+
 private val CopilotShapes = Shapes(
     small = RoundedCornerShape(Glass.controlRadius), medium = RoundedCornerShape(Glass.cardRadius),
     large = RoundedCornerShape(Glass.heroRadius)

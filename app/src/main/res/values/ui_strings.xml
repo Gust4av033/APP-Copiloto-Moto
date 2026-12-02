@@ -601,6 +601,16 @@
     <string name="command_next_turn">Consultar próximo giro</string>
     <string name="waze_screen_last">Última indicación observada: %1$s. %2$s</string>
     <string name="waze_screen_last_scope">Lectura experimental de pantalla; puede haber cambiado. El próximo giro requiere el navegador visible y una lectura reciente. «Cuánto falta» distingue un tiempo actual de un último dato observado y avisa si ya no está actualizado.</string>
+    <string name="cockpit_selected">Seleccionado</string>
+    <string name="cockpit_not_selected">No seleccionado</string>
+    <string name="cockpit_increase">Aumentar</string>
+    <string name="cockpit_decrease">Disminuir</string>
+    <string name="cockpit_clear">Borrar</string>
+    <string name="cockpit_done">Listo</string>
+    <string name="cockpit_close">Cerrar</string>
+    <string name="cockpit_more_options">Más opciones</string>
+    <string name="cockpit_search">Buscar</string>
+    <string name="cockpit_soon">Próximamente</string>
 </resources>
 
 

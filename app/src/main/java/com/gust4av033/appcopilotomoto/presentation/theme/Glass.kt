@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -79,6 +80,19 @@ object Glass {
     val actionHeight = 52.dp
     val pageDot = 8.dp
     val pageActiveWidth = 24.dp
+    // Cockpit kit: a single spacing and touch-target contract for every screen.
+    val screenPadding = 16.dp
+    val sectionGap = 16.dp
+    val cardGap = 12.dp
+    val cardPadding = 16.dp
+    val pillShape = RoundedCornerShape(999.dp)
+    val tileMinHeight = 112.dp
+    val chipMinHeight = 48.dp
+    val segmentedMinHeight = 48.dp
+    val stepperButtonSize = 48.dp
+    val fieldMinHeight = 56.dp
+    val sheetHandleWidth = 36.dp
+    val sheetHandleHeight = 4.dp
     const val pageGlowAlpha = .30f
     const val pressScale = .98f
     const val secondaryButtonAlpha = .72f
