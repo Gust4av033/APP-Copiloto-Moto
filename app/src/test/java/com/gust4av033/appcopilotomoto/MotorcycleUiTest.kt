@@ -3,6 +3,7 @@ package com.gust4av033.appcopilotomoto
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -36,10 +37,12 @@ class MotorcycleUiTest {
 
     private fun reveal(text: String): SemanticsNodeInteraction {
         val node = compose.onNodeWithText(text)
-        if (!node.isDisplayed()) compose.onNodeWithTag("settings_content").performScrollToIndex(0)
-        repeat(30) {
-            if (!node.isDisplayed()) compose.onNodeWithTag("settings_content").performTouchInput {
-                swipeUp(startY = height * .8f, endY = height * .35f, durationMillis = 250)
+        if (!node.isDisplayed()) {
+            compose.onNodeWithTag("settings_content").performScrollToIndex(0)
+            repeat(30) {
+                if (!node.isDisplayed()) compose.onNodeWithTag("settings_content").performTouchInput {
+                    swipeUp(startY = height * .8f, endY = height * .35f, durationMillis = 250)
+                }
             }
         }
         node.assertIsDisplayed()
@@ -87,9 +90,43 @@ class MotorcycleUiTest {
         compose.onNodeWithText("Hero Ignitor 125").performClick()
         reveal("Nombre de tu moto").performTextReplacement("Ignitor azul")
         reveal("Guardar Mi Moto").performClick()
-        assertEquals("hero_ignitor125", draft!!.catalogId)
-        assertEquals("Hero Ignitor 125", draft!!.model)
+        assertEquals("hero_ignitor125", draft?.catalogId)
+        assertEquals("Hero Ignitor 125", draft?.model)
         compose.onNodeWithText("Elegir foto").assertDoesNotExist()
+    }
+
+    @Test fun catalogueClosesWithItsOwnButtonWithoutChangingTheBike() {
+        compose.setContent {
+            CopilotApp(CopilotUiState(motorcycle = MotorcycleUiState(loaded = true)), CopilotScreen.MOTORCYCLE, {},
+                CopilotActions())
+        }
+        reveal("Elegir moto del catálogo").performClick()
+        reveal("Buscar marca o modelo").assertIsDisplayed()
+        reveal("Cerrar catálogo").performClick()
+        compose.onNodeWithText("Buscar marca o modelo").assertDoesNotExist()
+        compose.onNodeWithText("Hero Ignitor 125").assertDoesNotExist()
+        reveal("Guardar Mi Moto").assertIsNotEnabled()
+    }
+
+    @Test fun manualRecordAcceptsABikeMissingFromTheCatalogue() {
+        var draft: MotorcycleDraft? = null
+        compose.setContent {
+            CopilotApp(CopilotUiState(motorcycle = MotorcycleUiState(loaded = true)), CopilotScreen.MOTORCYCLE, {},
+                CopilotActions(onSaveMotorcycle = { draft = it }))
+        }
+        reveal("Elegir moto del catálogo").performClick()
+        compose.onNodeWithText("Mi moto no aparece · registro manual")
+            .performSemanticsAction(SemanticsActions.OnClick)
+        reveal("Nombre de tu moto").performTextReplacement("Mi moto de trabajo")
+        reveal("Marca y modelo escritos manualmente").performTextReplacement("Marca X 150")
+        reveal("Año (opcional, 4 dígitos)").performTextReplacement("2023")
+        reveal("Color real de tu moto (opcional)").performTextReplacement("Azul")
+        reveal("Placa (opcional)").performTextReplacement("P123456")
+        reveal("Guardar Mi Moto").performClick()
+        assertNull(draft?.catalogId)
+        assertEquals("Marca X 150", draft?.model)
+        assertEquals("2023", draft?.year)
+        assertEquals("P123456", draft?.plate)
     }
 
     @Test fun catalogueSpecificationsAreReadOnlyUntilExplicitEditAndEmitOnlyOverrides() {

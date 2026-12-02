@@ -56,9 +56,10 @@
     <string name="motorcycle_due">Revisión pendiente según los datos ingresados</string>
     <string name="motorcycle_due_km_unknown">Sin kilometraje manual actual: no se puede evaluar el vencimiento por km.</string>
     <string name="motorcycle_catalog_choose">Elegir moto del catálogo</string>
+    <string name="motorcycle_catalog_close">Cerrar catálogo</string>
     <string name="motorcycle_catalog_unselected">Elegí tu modelo</string>
     <string name="motorcycle_catalog_art">Ilustración del avatar de moto</string>
-    <string name="motorcycle_catalog_hint">Catálogo local inicial de 11 marcas y 30 modelos. Los datos son referencias provisionales hasta comprobar su variante exacta.</string>
+    <string name="motorcycle_catalog_hint">Catálogo local de referencia, sin conexión. Los datos son provisionales hasta comprobar la variante exacta de tu moto.</string>
     <string name="motorcycle_catalog_search">Buscar marca o modelo</string>
     <string name="motorcycle_catalog_empty">No aparece tu moto. Podés registrarla manualmente.</string>
     <string name="motorcycle_catalog_manual">Mi moto no aparece · registro manual</string>

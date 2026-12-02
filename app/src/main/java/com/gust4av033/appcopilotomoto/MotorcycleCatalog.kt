@@ -21,7 +21,9 @@ data class MotorcycleCatalogEntry(
     val artwork: Int = R.drawable.ic_ignitor_vector,
     val specifications: Map<String, String> = emptyMap(),
     val publishedColors: List<String> = emptyList(),
-    val sourceUrl: String? = null
+    val sourceUrl: String? = null,
+    /** Featured entries lead the selector; the flag replaces pinning a hardcoded ID. */
+    val featured: Boolean = false
 )
 
 /** Local-first, provisional catalog seed for El Salvador. Values remain references, not verified specifications. */
@@ -72,7 +74,8 @@ object MotorcycleCatalog {
         MotorcycleCatalogEntry("hero_ignitor125", "hero", "Hero Ignitor 125", "124.7 cc comercial*", "Urbana",
             specifications = mapOf("DISPLACEMENT" to "124.7", "FUEL" to "10", "GEARS" to "5", "WEIGHT" to "123"),
             publishedColors = listOf("Rojo identificado"),
-            sourceUrl = "https://heromotos.com.sv/wp-content/uploads/2023/08/EL-SALVADOR_Ignitor125_agosto10_2023.pdf"),
+            sourceUrl = "https://heromotos.com.sv/wp-content/uploads/2023/08/EL-SALVADOR_Ignitor125_agosto10_2023.pdf",
+            featured = true),
         MotorcycleCatalogEntry("hero_hunk150xtec", "hero", "Hunk 150 XTEC", "149.2 cc", "Urbana deportiva",
             specifications = mapOf("DISPLACEMENT" to "149.2", "FUEL" to "12.4", "GEARS" to "5")),
 
@@ -91,8 +94,9 @@ object MotorcycleCatalog {
 
         MotorcycleCatalogEntry("katana_smx150", "katana", "SMX 150", "150 cc comercial*", "Doble propósito",
             specifications = mapOf("DISPLACEMENT" to "150"), publishedColors = listOf("Rojo", "Negro", "Azul")),
+        // Fichas de El Salvador publican 2.9 galones (~11 L); no confundir con litros.
         MotorcycleCatalogEntry("katana_smx200", "katana", "SMX 200", "197 cc", "Doble propósito",
-            specifications = mapOf("DISPLACEMENT" to "197", "FUEL" to "2.9", "GEARS" to "5"),
+            specifications = mapOf("DISPLACEMENT" to "197", "FUEL" to "11", "GEARS" to "5"),
             publishedColors = listOf("Rojo", "Negro", "Azul")),
 
         MotorcycleCatalogEntry("serpento_aspid125", "serpento", "Aspid 125", "125 cc comercial", "Trabajo / urbana",
@@ -123,11 +127,10 @@ object MotorcycleCatalog {
     )
 
     private val legacyIds = mapOf("hero_ignitor_125" to "hero_ignitor125")
-    fun find(id: String?): MotorcycleCatalogEntry? {
-        val resolved = id?.let { legacyIds[it] ?: it }
-        return entries.firstOrNull { it.id == resolved }
-    }
-    fun modelsForBrand(brandId: String) = entries.filter { it.brandId == brandId }.sortedBy { it.model }
+
+    /** Single place that resolves IDs written by older releases before comparing or storing them. */
+    fun canonicalId(id: String?): String? = id?.let { legacyIds[it] ?: it }
+    fun find(id: String?): MotorcycleCatalogEntry? = entries.firstOrNull { it.id == canonicalId(id) }
     fun brandForEntry(entry: MotorcycleCatalogEntry) = brands.firstOrNull { it.id == entry.brandId }
 }
 fun validMotorcycleOverrides(values: Map<String, String>) = values.all { (key, value) ->

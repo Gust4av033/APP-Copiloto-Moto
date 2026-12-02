@@ -130,7 +130,7 @@ El núcleo funcional de fase 1 se concentra en `feature/fase-1-intent-router`. E
 | Ajustes | Modo, burbuja opcional, frase/sensibilidad cuando corresponde, casco, permisos/contacto de llamadas y accesos a comandos y pruebas. |
 | Pruebas | Dispositivos, observaciones manuales y diagnóstico copiable, comparación de volumen, orden corta, medición del micrófono, detector y asistente. |
 
-La navegación principal sigue siendo Inicio, Viaje y Ajustes. Comandos y Pruebas recuerdan su pantalla de origen. Cambiar de pantalla conserva la sesión y no abre una captura. Durante el viaje queda disponible el acceso de regreso a Viaje. Mi Moto, Preparar viaje y Mis viajes continúan marcados como próximos: todavía requieren sus datos y funciones.
+La navegación principal sigue siendo Inicio, Viaje y Ajustes. Comandos y Pruebas recuerdan su pantalla de origen. Cambiar de pantalla conserva la sesión y no abre una captura. Durante el viaje queda disponible el acceso de regreso a Viaje. Mi Moto está implementado en la variante actual, con catálogo local y registro manual (ver [NOTA_FASE_3_MI_MOTO_CATALOGO_2026-12-01.md](NOTA_FASE_3_MI_MOTO_CATALOGO_2026-12-01.md)); Preparar viaje y Mis viajes continúan marcados como próximos porque todavía requieren sus datos y funciones.
 
 ## Correspondencia con el núcleo vigente
 

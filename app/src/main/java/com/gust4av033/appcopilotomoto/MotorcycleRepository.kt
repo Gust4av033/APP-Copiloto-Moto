@@ -107,10 +107,14 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
     fun load(): MotorcycleData {
         val db = helper.readableDatabase
         val profile = db.rawQuery("SELECT name, model, odometer_meters, photo_name, catalog_id, specification_overrides, year, variant, real_color, plate FROM motorcycles WHERE id=1", null).use {
-            if (it.moveToFirst()) MotorcycleProfile(it.getString(0), it.getString(1),
-                if (it.isNull(2)) null else it.getLong(2), it.getString(3), it.getString(4),
-                decodeSpecifications(it.getString(5)), it.getString(6), it.getString(7),
-                it.getString(8), it.getString(9)) else null
+            if (it.moveToFirst()) MotorcycleProfile(
+                name = it.getString(0), model = it.getString(1),
+                odometerMeters = if (it.isNull(2)) null else it.getLong(2),
+                photoName = it.getString(3),
+                catalogId = MotorcycleCatalog.canonicalId(it.getString(4)),
+                specificationOverrides = decodeSpecifications(it.getString(5)),
+                year = it.getString(6), variant = it.getString(7),
+                realColor = it.getString(8), plate = it.getString(9)) else null
         }
         val records = db.rawQuery("SELECT id, title, performed_date, odometer_meters, notes, next_date, next_odometer_meters FROM maintenance WHERE motorcycle_id=1 ORDER BY performed_date DESC, rowid DESC", null).use {
             buildList {
@@ -134,7 +138,7 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
         val db = helper.writableDatabase
         val values = ContentValues().apply {
             put("name", draft.name.trim()); put("model", MotorcycleCatalog.find(draft.catalogId)?.model ?: draft.model.trim())
-            put("catalog_id", draft.catalogId)
+            put("catalog_id", MotorcycleCatalog.canonicalId(draft.catalogId))
             put("specification_overrides", JSONObject(draft.specificationOverrides).toString())
             put("odometer_meters", draft.odometerKm.takeIf(String::isNotBlank)?.let(::parseManualKilometers))
             put("year", draft.year.trim().takeIf(String::isNotEmpty))

@@ -23,13 +23,36 @@ class MotorcycleRepositoryTest {
     private fun draft() = MaintenanceDraft(title = "Aceite", date = "2026-10-24", odometerKm = "12000",
         notes = "Filtro cambiado", nextDate = "2027-01-24", nextOdometerKm = "15000")
 
-    @Test fun masterCatalogueHasElevenBrandsAndThirtyUniqueModels() {
+    @Test fun masterCatalogueHasConsistentBrandsAndFeaturedEntry() {
         assertEquals(11, MotorcycleCatalog.brands.size)
         assertEquals(30, MotorcycleCatalog.entries.size)
         assertEquals(30, MotorcycleCatalog.entries.map { it.id }.toSet().size)
         assertEquals(11, MotorcycleCatalog.entries.map { it.brandId }.toSet().size)
+        assertTrue(MotorcycleCatalog.entries.all { MotorcycleCatalog.brandForEntry(it) != null })
+        assertEquals(listOf("hero_ignitor125"), MotorcycleCatalog.entries.filter { it.featured }.map { it.id })
         assertEquals("Hero Ignitor 125", MotorcycleCatalog.find("hero_ignitor125")!!.model)
+    }
+
+    @Test fun canonicalIdNormalizesEveryLegacyIdentifier() {
+        assertEquals("hero_ignitor125", MotorcycleCatalog.canonicalId("hero_ignitor_125"))
+        assertEquals("hero_ignitor125", MotorcycleCatalog.canonicalId("hero_ignitor125"))
+        assertNull(MotorcycleCatalog.canonicalId(null))
+        assertEquals("unknown_model", MotorcycleCatalog.canonicalId("unknown_model"))
         assertEquals("Hero Ignitor 125", MotorcycleCatalog.find("hero_ignitor_125")!!.model)
+    }
+
+    @Test fun katanaSmx200FuelIsStoredInLitresNotGallons() {
+        // Local Salvadoran listings publish 2.9 gallons (~11 L); litres must not repeat the gallon figure.
+        assertEquals("11", MotorcycleCatalog.find("katana_smx200")!!.specifications["FUEL"])
+    }
+
+    @Test fun legacyCatalogIdIsNormalizedWhenSavedAndLoaded() {
+        MotorcycleRepository(context).use {
+            it.saveProfile(MotorcycleDraft("Ignitor heredada", "Hero Ignitor 125", "", "hero_ignitor_125"))
+        }
+        MotorcycleRepository(context).use {
+            assertEquals("hero_ignitor125", it.load().profile!!.catalogId)
+        }
     }
 
     @Test fun riderDetailsAndManualRecordSurviveReopening() {
@@ -66,7 +89,7 @@ class MotorcycleRepositoryTest {
             assertEquals(before.profile.odometerMeters, after.profile.odometerMeters)
         }
         MotorcycleRepository(context).use {
-            assertEquals("hero_ignitor_125", it.load().profile!!.catalogId)
+            assertEquals("hero_ignitor125", it.load().profile!!.catalogId)
             assertEquals("Hero Ignitor 125", it.load().profile!!.model)
             val before = it.load()
             assertTrue(runCatching { it.saveProfile(MotorcycleDraft("Moto", "Unknown", "0", "missing-model")) }.isFailure)
