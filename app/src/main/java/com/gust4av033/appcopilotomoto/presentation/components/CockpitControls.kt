@@ -34,6 +34,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -52,7 +53,12 @@ import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 import com.gust4av033.appcopilotomoto.presentation.theme.glassTextFieldColors
 
 /** A single selectable value rendered as a chip, segment or keypad entry. */
-data class CockpitOption(val id: String, val label: String, val iconRes: Int? = null)
+data class CockpitOption(
+    val id: String,
+    val label: String,
+    val iconRes: Int? = null,
+    val testTag: String? = null
+)
 
 enum class CockpitNoticeTone { NEUTRAL, INFO, WARNING, ERROR }
 
@@ -178,7 +184,9 @@ fun CockpitChipSelector(
             val foreground = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
                 else MaterialTheme.colorScheme.onSurface
             Row(
-                Modifier.heightIn(min = Glass.chipMinHeight).clip(Glass.pillShape)
+                Modifier.heightIn(min = Glass.chipMinHeight)
+                    .then(option.testTag?.let { Modifier.testTag(it) } ?: Modifier)
+                    .clip(Glass.pillShape)
                     .background(background)
                     .border(BorderStroke(Glass.rimWidth, if (selected)
                         MaterialTheme.colorScheme.primary.copy(alpha = .62f) else Glass.outline()),
@@ -234,6 +242,7 @@ fun CockpitSegmentedSelector(
             val unselectedText = stringResource(R.string.cockpit_not_selected)
             Box(
                 Modifier.weight(1f).heightIn(min = Glass.segmentedMinHeight)
+                    .then(option.testTag?.let { Modifier.testTag(it) } ?: Modifier)
                     .clip(RoundedCornerShape(Glass.controlRadius - 4.dp))
                     .background(if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent)
                     .selectable(selected = selected, enabled = enabled, role = Role.RadioButton,

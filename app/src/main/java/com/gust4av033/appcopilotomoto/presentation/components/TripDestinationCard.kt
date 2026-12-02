@@ -17,7 +17,8 @@ fun TripDestinationCard(state: CopilotUiState, actions: CopilotActions) {
     SectionCard(stringResource(R.string.trip_destination_title)) {
         SupportingText(stringResource(if (state.tripActive) R.string.trip_destination_active_hint
             else R.string.trip_destination_next_hint))
-        if (chosen != null) SupportingText(stringResource(R.string.trip_destination_chosen, chosen))
+        if (chosen != null) CockpitNotice(stringResource(R.string.trip_destination_chosen, chosen),
+            tone = CockpitNoticeTone.INFO, iconRes = R.drawable.ic_trip)
         for (destination in NavigationDestination.entries) {
             val ready = if (destination == NavigationDestination.HOME) homeReady else workReady
             ActionButton(stringResource(R.string.trip_destination_choose, destination.label),
@@ -25,7 +26,8 @@ fun TripDestinationCard(state: CopilotUiState, actions: CopilotActions) {
                 disabledReason = stringResource(if (!ready) R.string.trip_destination_missing_coordinates
                     else R.string.trip_destination_selected),
                 onClick = { actions.onTripDestinationChange(destination) })
-            if (!ready) SupportingText(stringResource(R.string.trip_destination_missing_one, destination.label))
+            if (!ready) CockpitNotice(stringResource(R.string.trip_destination_missing_one, destination.label),
+                tone = CockpitNoticeTone.WARNING, iconRes = R.drawable.ic_info)
         }
         if (chosen != null) ActionButton(stringResource(R.string.trip_destination_clear),
             onClick = { actions.onTripDestinationChange(null) })

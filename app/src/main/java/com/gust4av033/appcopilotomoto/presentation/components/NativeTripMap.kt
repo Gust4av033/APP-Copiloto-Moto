@@ -10,12 +10,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.Row
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.Surface
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
@@ -27,8 +24,6 @@ import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.platform.testTag
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -72,40 +67,23 @@ internal fun TripMapCameraControls(
     onSelected: (TripMapCameraMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val options = listOf(
+        TripMapCameraMode.FOLLOW_HEADING to R.string.trip_map_camera_heading,
+        TripMapCameraMode.NORTH_UP to R.string.trip_map_camera_north,
+        TripMapCameraMode.FREE to R.string.trip_map_camera_free
+    ).map { (cameraMode, label) ->
+        CockpitOption(cameraMode.name, stringResource(label),
+            testTag = "trip_map_camera_${cameraMode.name}")
+    }
     GlassPanel(modifier, mode = GlassMode.LITE) {
-        Column {
-            Row(
-                Modifier.selectableGroup().padding(4.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp)
-            ) {
-                listOf(
-                    TripMapCameraMode.FOLLOW_HEADING to R.string.trip_map_camera_heading,
-                    TripMapCameraMode.NORTH_UP to R.string.trip_map_camera_north,
-                    TripMapCameraMode.FREE to R.string.trip_map_camera_free
-                ).forEach { (cameraMode, label) ->
-                    Surface(
-                        modifier = Modifier.weight(1f).heightIn(min = Glass.iconButtonSize)
-                            .testTag("trip_map_camera_${cameraMode.name}")
-                            .selectable(
-                                selected = mode == cameraMode,
-                                role = Role.RadioButton,
-                                onClick = { onSelected(cameraMode) }
-                            ),
-                        color = if (mode == cameraMode) MaterialTheme.colorScheme.primaryContainer
-                            else Color.Transparent,
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Text(
-                                stringResource(label),
-                                Modifier.padding(horizontal = 8.dp, vertical = 8.dp),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                    }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CockpitSegmentedSelector(
+                options = options,
+                selectedId = mode.name,
+                onSelect = { id ->
+                    TripMapCameraMode.entries.firstOrNull { it.name == id }?.let(onSelected)
                 }
-            }
+            )
             if (mode == TripMapCameraMode.FOLLOW_HEADING && !headingAvailable) {
                 SupportingText(stringResource(R.string.trip_map_camera_waiting_heading))
             }
