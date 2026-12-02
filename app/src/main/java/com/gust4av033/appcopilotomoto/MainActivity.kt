@@ -90,11 +90,14 @@ class MainActivity : ComponentActivity() {
                     mutation?.invoke(repository, photos)
                     repository.load()
                 }
+                val photo = data.profile?.photoName?.let { name -> runCatching { photos.read(name)?.asImageBitmap() }.getOrNull() }
+                val photoMissing = data.profile?.photoName != null && photo == null
                 val gps = runCatching { TripRepository(appContext.filesDir).recordedDistance() }
-                MotorcycleUiState(data = data, loaded = true,
+                MotorcycleUiState(data = data, loaded = true, photo = photo,
                     gpsDistanceMeters = gps.getOrNull()?.first, gpsTripCount = gps.getOrNull()?.second ?: 0,
                     gpsReadFailed = gps.isFailure, revision = before.revision + if (mutation != null) 1 else 0,
-                    messageRes = if (mutation != null) R.string.motorcycle_saved else null)
+                    messageRes = if (photoMissing) R.string.motorcycle_photo_missing
+                        else if (mutation != null) R.string.motorcycle_saved else null)
             }
             mainHandler.post {
                 if (!isDestroyed) {
@@ -591,7 +594,19 @@ class MainActivity : ComponentActivity() {
                     }
                 },
                 onRefreshMotorcycle = { motorcycleWork() },
-                onSaveMotorcycle = { draft -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.saveProfile(draft) } },
+                onSaveMotorcycle = { draft -> motorcycleWork(
+                    if (draft.photoUri != null) R.string.motorcycle_photo_error else R.string.motorcycle_save_error
+                ) { repository, photos ->
+                    val old = repository.load().profile?.photoName
+                    val imported = draft.photoUri?.let { photos.importPhoto(Uri.parse(it)) }
+                    try {
+                        repository.saveProfile(draft, imported)
+                    } catch (failure: Exception) {
+                        imported?.let { runCatching { photos.delete(it) } }
+                        throw failure
+                    }
+                    if (imported != null && old != null) runCatching { photos.delete(old) }
+                } },
                 onRemoveMotorcyclePhoto = { motorcycleWork(R.string.motorcycle_save_error) { repository, photos ->
                     val old = repository.load().profile?.photoName
                     repository.setPhoto(null)

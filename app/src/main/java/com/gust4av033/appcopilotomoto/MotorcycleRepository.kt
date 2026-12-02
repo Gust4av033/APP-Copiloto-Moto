@@ -10,6 +10,20 @@ import java.time.LocalDate
 import java.util.UUID
 import org.json.JSONObject
 
+enum class MotorcycleStyle { COMMUTER, SPORT, NAKED, SCOOTER, DUAL_SPORT }
+enum class MotorcyclePaint { BLUE, CYAN, RED, SILVER, BLACK }
+
+/** Stable local choices; missing or future values fall back without losing the rider's profile. */
+data class MotorcycleAppearance(
+    val style: MotorcycleStyle = MotorcycleStyle.COMMUTER,
+    val body: MotorcyclePaint = MotorcyclePaint.BLUE,
+    val accent: MotorcyclePaint = MotorcyclePaint.CYAN,
+    val usePhoto: Boolean = false
+)
+
+private inline fun <reified T : Enum<T>> storedChoice(value: String?, fallback: T): T =
+    enumValues<T>().firstOrNull { it.name == value } ?: fallback
+
 data class MotorcycleProfile(
     val name: String,
     val model: String,
@@ -20,7 +34,8 @@ data class MotorcycleProfile(
     val year: String? = null,
     val variant: String? = null,
     val realColor: String? = null,
-    val plate: String? = null
+    val plate: String? = null,
+    val appearance: MotorcycleAppearance = MotorcycleAppearance()
 )
 data class MotorcycleDraft(
     val name: String,
@@ -31,7 +46,10 @@ data class MotorcycleDraft(
     val year: String = "",
     val variant: String = "",
     val realColor: String = "",
-    val plate: String = ""
+    val plate: String = "",
+    val appearance: MotorcycleAppearance = MotorcycleAppearance(),
+    /** Temporary picker grant; imported by the existing worker, never written to the database. */
+    val photoUri: String? = null
 )
 data class MaintenanceRecord(
     val id: String, val title: String, val date: LocalDate, val odometerMeters: Long?,
@@ -59,6 +77,7 @@ fun manualKilometers(meters: Long?): String = meters?.let {
 }.orEmpty()
 
 fun MotorcycleDraft.isValid() = validMotorcycleOverrides(specificationOverrides) &&
+    (photoUri == null || photoUri.startsWith("content://")) &&
     name.trim().isNotEmpty() && name.trim().length <= 60 &&
     (catalogId == null || MotorcycleCatalog.find(catalogId) != null) &&
     model.trim().length <= 100 &&
@@ -79,14 +98,15 @@ fun MaintenanceDraft.isValid(today: LocalDate): Boolean {
 /** Local SQLite store. UI calls it on a dedicated worker; it has no audio or location side effects. */
 class MotorcycleRepository(context: Context) : AutoCloseable {
     // Preserve the rider's file on corruption so a read failure cannot silently reset the profile.
-    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 4,
+    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 5,
         DatabaseErrorHandler { }) {
         override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
         override fun onCreate(db: SQLiteDatabase) {
             db.execSQL("""CREATE TABLE motorcycles (
                 id INTEGER PRIMARY KEY CHECK(id = 1), user_id TEXT NOT NULL,
                 name TEXT NOT NULL, model TEXT NOT NULL, odometer_meters INTEGER, photo_name TEXT,
-                catalog_id TEXT, specification_overrides TEXT, year TEXT, variant TEXT, real_color TEXT, plate TEXT)""")
+                catalog_id TEXT, specification_overrides TEXT, year TEXT, variant TEXT, real_color TEXT, plate TEXT,
+                visual_style TEXT, body_color TEXT, accent_color TEXT, use_photo INTEGER NOT NULL DEFAULT 0)""")
             db.execSQL("""CREATE TABLE maintenance (
                 id TEXT PRIMARY KEY, motorcycle_id INTEGER NOT NULL REFERENCES motorcycles(id) ON DELETE CASCADE,
                 title TEXT NOT NULL, performed_date TEXT NOT NULL, odometer_meters INTEGER,
@@ -101,12 +121,18 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
                 db.execSQL("ALTER TABLE motorcycles ADD COLUMN real_color TEXT")
                 db.execSQL("ALTER TABLE motorcycles ADD COLUMN plate TEXT")
             }
+            if (oldVersion < 5) {
+                db.execSQL("ALTER TABLE motorcycles ADD COLUMN visual_style TEXT")
+                db.execSQL("ALTER TABLE motorcycles ADD COLUMN body_color TEXT")
+                db.execSQL("ALTER TABLE motorcycles ADD COLUMN accent_color TEXT")
+                db.execSQL("ALTER TABLE motorcycles ADD COLUMN use_photo INTEGER NOT NULL DEFAULT 0")
+            }
         }
     }
 
     fun load(): MotorcycleData {
         val db = helper.readableDatabase
-        val profile = db.rawQuery("SELECT name, model, odometer_meters, photo_name, catalog_id, specification_overrides, year, variant, real_color, plate FROM motorcycles WHERE id=1", null).use {
+        val profile = db.rawQuery("SELECT name, model, odometer_meters, photo_name, catalog_id, specification_overrides, year, variant, real_color, plate, visual_style, body_color, accent_color, use_photo FROM motorcycles WHERE id=1", null).use {
             if (it.moveToFirst()) MotorcycleProfile(
                 name = it.getString(0), model = it.getString(1),
                 odometerMeters = if (it.isNull(2)) null else it.getLong(2),
@@ -114,7 +140,11 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
                 catalogId = MotorcycleCatalog.canonicalId(it.getString(4)),
                 specificationOverrides = decodeSpecifications(it.getString(5)),
                 year = it.getString(6), variant = it.getString(7),
-                realColor = it.getString(8), plate = it.getString(9)) else null
+                realColor = it.getString(8), plate = it.getString(9),
+                appearance = MotorcycleAppearance(
+                    storedChoice(it.getString(10), MotorcycleStyle.COMMUTER),
+                    storedChoice(it.getString(11), MotorcyclePaint.BLUE),
+                    storedChoice(it.getString(12), MotorcyclePaint.CYAN), it.getInt(13) != 0)) else null
         }
         val records = db.rawQuery("SELECT id, title, performed_date, odometer_meters, notes, next_date, next_odometer_meters FROM maintenance WHERE motorcycle_id=1 ORDER BY performed_date DESC, rowid DESC", null).use {
             buildList {
@@ -133,10 +163,12 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             .also { check(validMotorcycleOverrides(it)) }
     }
 
-    fun saveProfile(draft: MotorcycleDraft) {
+    fun saveProfile(draft: MotorcycleDraft, importedPhotoName: String? = null) {
         require(draft.isValid())
+        require(importedPhotoName == null || Regex("moto_[a-f0-9-]+\\.jpg").matches(importedPhotoName))
         val db = helper.writableDatabase
         val values = ContentValues().apply {
+            if (importedPhotoName != null) put("photo_name", importedPhotoName)
             put("name", draft.name.trim()); put("model", MotorcycleCatalog.find(draft.catalogId)?.model ?: draft.model.trim())
             put("catalog_id", MotorcycleCatalog.canonicalId(draft.catalogId))
             put("specification_overrides", JSONObject(draft.specificationOverrides).toString())
@@ -145,6 +177,10 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             put("variant", draft.variant.trim().takeIf(String::isNotEmpty))
             put("real_color", draft.realColor.trim().takeIf(String::isNotEmpty))
             put("plate", draft.plate.trim().takeIf(String::isNotEmpty))
+            put("visual_style", draft.appearance.style.name)
+            put("body_color", draft.appearance.body.name)
+            put("accent_color", draft.appearance.accent.name)
+            put("use_photo", if (draft.appearance.usePhoto) 1 else 0)
         }
         db.beginTransaction()
         try {

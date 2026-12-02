@@ -145,6 +145,13 @@ object Glass {
     const val mapPointRimWidth = 2f
     const val mapFitPadding = 40
     const val mapNightBrightness = .82f
+    // Mi Moto illustration tokens only; shared controls and the native overlay are unchanged.
+    val motorcycleRubber = Color(android.graphics.Color.parseColor(motoRubber))
+    val motorcycleMetal = Color(android.graphics.Color.parseColor(motoMetal))
+    val motorcycleLight = Color(android.graphics.Color.parseColor(motoLight))
+    val motorcycleRed = Color(android.graphics.Color.parseColor(motoTail))
+    val motorcycleSwatchSize = 32.dp
+    val motorcycleSelectionWidth = 2.dp
     val motorcyclePhotoHeight = 224.dp
     val heroRadius = 28.dp
     val cardRadius = 20.dp

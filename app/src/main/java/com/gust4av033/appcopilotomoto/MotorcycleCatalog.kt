@@ -6,7 +6,7 @@ enum class MotorcycleSpec(val label: Int, val maximum: Double, val integer: Bool
     FUEL(R.string.moto_spec_fuel, 100.0),
     GEARS(R.string.moto_spec_gears, 10.0, true),
     WEIGHT(R.string.moto_spec_weight, 1000.0);
-    fun valid(value: String): Boolean = value.isBlank() ||
+    fun valid(value: String): Boolean = value.isBlank() || (this == GEARS && value == "AUTO") ||
         Regex("[0-9]{1,4}([.,][0-9]{1,2})?").matches(value) &&
         value.replace(',', '.').toDoubleOrNull()?.let { it > 0 && it <= maximum && (!integer || it % 1 == 0.0) } == true
 }
@@ -23,7 +23,11 @@ data class MotorcycleCatalogEntry(
     val publishedColors: List<String> = emptyList(),
     val sourceUrl: String? = null,
     /** Featured entries lead the selector; the flag replaces pinning a hardcoded ID. */
-    val featured: Boolean = false
+    val featured: Boolean = false,
+    val year: String? = null,
+    val variant: String? = null,
+    val market: String? = null,
+    val sourceYear: String? = null
 )
 
 /** Local-first, provisional catalog seed for El Salvador. Values remain references, not verified specifications. */
@@ -75,7 +79,7 @@ object MotorcycleCatalog {
             specifications = mapOf("DISPLACEMENT" to "124.7", "FUEL" to "10", "GEARS" to "5", "WEIGHT" to "123"),
             publishedColors = listOf("Rojo identificado"),
             sourceUrl = "https://heromotos.com.sv/wp-content/uploads/2023/08/EL-SALVADOR_Ignitor125_agosto10_2023.pdf",
-            featured = true),
+            featured = true, market = "El Salvador", sourceYear = "2023"),
         MotorcycleCatalogEntry("hero_hunk150xtec", "hero", "Hunk 150 XTEC", "149.2 cc", "Urbana deportiva",
             specifications = mapOf("DISPLACEMENT" to "149.2", "FUEL" to "12.4", "GEARS" to "5")),
 
@@ -125,6 +129,18 @@ object MotorcycleCatalog {
             specifications = mapOf("DISPLACEMENT" to "124", "FUEL" to "10.6", "GEARS" to "5"),
             publishedColors = listOf("Azul", "Blanco", "Negro"))
     )
+
+    fun search(query: String, brandId: String? = null): List<MotorcycleCatalogEntry> {
+        fun normalize(value: String) = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+            .replace(Regex("\\p{M}+"), "").lowercase(java.util.Locale.ROOT)
+        val terms = normalize(query.trim().replace(',', '.')).split(Regex("\\s+")).filter(String::isNotBlank)
+        return entries.filter { entry ->
+            val text = normalize("${brandForEntry(entry)?.name.orEmpty()} ${entry.model} ${entry.commercialCc} " +
+                "${entry.category} ${entry.year.orEmpty()} ${entry.variant.orEmpty()}")
+            (brandId == null || entry.brandId == brandId) && terms.all(text::contains)
+        }.sortedWith(compareBy<MotorcycleCatalogEntry> { !it.featured }
+            .thenBy { brandForEntry(it)?.name.orEmpty() }.thenBy { it.model })
+    }
 
     private val legacyIds = mapOf("hero_ignitor_125" to "hero_ignitor125")
 
