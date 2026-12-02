@@ -1,12 +1,8 @@
 package com.gust4av033.appcopilotomoto.presentation.screens
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.material3.LinearProgressIndicator
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -17,7 +13,6 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.MinimalIntentRouter
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
@@ -93,17 +88,15 @@ private fun AppCatalogCard(state: CopilotUiState, actions: CopilotActions) {
         } else SupportingText(stringResource(R.string.integrations_apps, state.appCommands.size))
         SupportingText(stringResource(R.string.commands_apps_catalog_hint))
         ActionButton(stringResource(R.string.tests_apps_refresh), enabled = !state.appCatalogLoading, onClick = actions.onRefreshApps)
-        OutlinedTextField(value = query, onValueChange = { query = it.take(100) },
+        CockpitTextField(value = query, onValueChange = { query = it.take(100) },
             modifier = Modifier.fillMaxWidth(), singleLine = true,
-            label = { Text(stringResource(R.string.commands_apps_search)) },
-            colors = com.gust4av033.appcopilotomoto.presentation.theme.glassTextFieldColors())
+            label = stringResource(R.string.commands_apps_search))
         SupportingText(stringResource(R.string.commands_apps_count, matches.size))
-        if (matches.isEmpty() && !state.appCatalogLoading) SupportingText(stringResource(if (state.appCommands.isEmpty())
-            R.string.commands_apps_empty else R.string.commands_apps_no_match))
+        if (matches.isEmpty() && !state.appCatalogLoading) CockpitNotice(
+            stringResource(if (state.appCommands.isEmpty()) R.string.commands_apps_empty else R.string.commands_apps_no_match),
+            iconRes = R.drawable.ic_info)
         matches.take(visibleCount).forEach {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(it, style = MaterialTheme.typography.bodyLarge)
-            }
+            CockpitNotice(it, iconRes = R.drawable.ic_commands)
         }
         if (matches.size > visibleCount) TextButton(onClick = { visibleCount += 20 }) {
             Text(stringResource(R.string.commands_apps_more))

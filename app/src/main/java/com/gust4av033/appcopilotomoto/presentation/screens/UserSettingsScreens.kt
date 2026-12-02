@@ -1,5 +1,6 @@
 package com.gust4av033.appcopilotomoto.presentation.screens
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,7 +10,6 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -35,8 +35,13 @@ fun LazyListScope.SettingsScreen(
     state: CopilotUiState, actions: CopilotActions, section: SettingsSection,
     onOpenSection: (SettingsSection) -> Unit, onOpenCommands: () -> Unit, onOpenTests: () -> Unit
 ) {
-    if (state.busy) item("settings_busy") { SupportingText(stringResource(R.string.settings_changes_parked)) }
-    if (state.configurationNotice.isNotBlank()) item("settings_notice") { SupportingText(state.configurationNotice) }
+    if (state.busy) item("settings_busy") {
+        CockpitNotice(stringResource(R.string.settings_changes_parked),
+            tone = CockpitNoticeTone.WARNING, iconRes = R.drawable.ic_info)
+    }
+    if (state.configurationNotice.isNotBlank()) item("settings_notice") {
+        CockpitNotice(state.configurationNotice, iconRes = R.drawable.ic_info)
+    }
     when (section.visibleFor(state)) {
         SettingsSection.OVERVIEW -> {
             SettingsSection.userSections.forEach { category -> item(category.name) {
@@ -212,13 +217,12 @@ private fun GreetingSettingsCard(state: CopilotUiState) {
             TripGreetingSettings.select(context, mode)
             selected = mode.name
         }
-        OutlinedTextField(value = nameDraft, onValueChange = { input ->
-            nameDraft = input.take(TripGreetingSettings.MAX_NAME_LENGTH)
-                .filter { it.isLetter() || it == ' ' || it == '-' || it == '\'' }
-            TripGreetingSettings.setName(context, nameDraft)
-        }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !state.busy,
-            label = { Text(stringResource(R.string.trip_greeting_name_label)) },
-            colors = com.gust4av033.appcopilotomoto.presentation.theme.glassTextFieldColors())
+        CockpitTextField(label = stringResource(R.string.trip_greeting_name_label),
+            value = nameDraft, onValueChange = { input ->
+                nameDraft = input.take(TripGreetingSettings.MAX_NAME_LENGTH)
+                    .filter { it.isLetter() || it == ' ' || it == '-' || it == '\'' }
+                TripGreetingSettings.setName(context, nameDraft)
+            }, modifier = Modifier.fillMaxWidth(), singleLine = true, enabled = !state.busy)
         SupportingText(stringResource(R.string.trip_greeting_name_hint))
         SupportingText(stringResource(R.string.trip_greeting_hint))
     }
@@ -247,15 +251,20 @@ private fun UserDevicesCard(state: CopilotUiState, actions: CopilotActions) {
     val d = state.audioDevices
     SectionCard(stringResource(R.string.settings_user_headset)) {
         SupportingText(stringResource(R.string.settings_user_headset_hint))
-        SupportingText(d.selectedLabel.ifBlank { d.automaticHeadset }.ifBlank { stringResource(R.string.devices_auto_unresolved) })
-        if (d.selectionMissing) Text(stringResource(R.string.devices_selection_lost), color = MaterialTheme.colorScheme.error)
-        if (!d.permissionGranted) SupportingText(stringResource(R.string.devices_permission_hint))
+        CockpitStatusPill(d.selectedLabel.ifBlank { d.automaticHeadset }.ifBlank { stringResource(R.string.devices_auto_unresolved) },
+            iconRes = R.drawable.ic_audio, active = d.selectedId != null && !d.selectionMissing)
+        if (d.selectionMissing) CockpitNotice(stringResource(R.string.devices_selection_lost),
+            tone = CockpitNoticeTone.ERROR, iconRes = R.drawable.ic_info)
+        if (!d.permissionGranted) CockpitNotice(stringResource(R.string.devices_permission_hint),
+            tone = CockpitNoticeTone.WARNING, iconRes = R.drawable.ic_info)
         if (d.supported && d.permissionGranted) Column(Modifier.selectableGroup()) {
             UserDeviceChoice(stringResource(R.string.devices_automatic), d.selectedId == null, !state.busy) { actions.onSelectHeadset(null) }
             d.headsets.forEach { device -> UserDeviceChoice(device.label, d.selectedId == device.id && !d.selectionMissing, !state.busy) { actions.onSelectHeadset(device.id) } }
         }
-        if (d.message.isNotBlank()) SupportingText(stringResource(R.string.settings_audio_read_failed))
-        if (state.tripActive && !state.buttonMode) SupportingText(stringResource(R.string.settings_voice_audio_hint))
+        if (d.message.isNotBlank()) CockpitNotice(stringResource(R.string.settings_audio_read_failed),
+            tone = CockpitNoticeTone.WARNING, iconRes = R.drawable.ic_info)
+        if (state.tripActive && !state.buttonMode) CockpitNotice(stringResource(R.string.settings_voice_audio_hint),
+            tone = CockpitNoticeTone.INFO, iconRes = R.drawable.ic_audio)
         ActionButton(stringResource(if (!d.permissionGranted) R.string.devices_enable else R.string.devices_refresh),
             iconRes = R.drawable.ic_audio, enabled = !state.busy, onClick = actions.onRefreshDevices)
         ActionButton(stringResource(R.string.devices_android_controls), iconRes = R.drawable.ic_audio,
@@ -281,8 +290,13 @@ private fun PermissionsCard(state: CopilotUiState, actions: CopilotActions) {
             R.string.settings_permission_contacts to state.chatContactsGranted,
             *(if (com.gust4av033.appcopilotomoto.BuildConfig.ALLOW_DIRECT_CALL)
                 arrayOf(R.string.settings_permission_calls to state.callsGranted) else emptyArray())).forEach { (label, granted) ->
-            Text(stringResource(label), style = MaterialTheme.typography.titleSmall)
-            SupportingText(stringResource(if (granted) R.string.settings_permission_ready else R.string.settings_permission_missing))
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Text(stringResource(label), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                CockpitStatusPill(stringResource(if (granted) R.string.settings_permission_ready
+                    else R.string.settings_permission_missing),
+                    iconRes = R.drawable.ic_shield, active = granted)
+            }
         }
         SupportingText(stringResource(R.string.settings_permissions_hint))
         ActionButton(stringResource(R.string.settings_open_android_permissions), iconRes = R.drawable.ic_shield,
@@ -310,8 +324,10 @@ private fun UserLanguageCard(state: CopilotUiState, actions: CopilotActions) {
 }
 
 fun LazyListScope.BasicDiagnosticsScreen(state: CopilotUiState, actions: CopilotActions) {
-    item("basic_intro") { SupportingText(stringResource(R.string.settings_basic_help_hint)) }
-    if (state.busy) item("basic_parked") { SupportingText(stringResource(R.string.settings_changes_parked)) }
+    item("basic_intro") { CockpitNotice(stringResource(R.string.settings_basic_help_hint),
+        tone = CockpitNoticeTone.INFO, iconRes = R.drawable.ic_help) }
+    if (state.busy) item("basic_parked") { CockpitNotice(stringResource(R.string.settings_changes_parked),
+        tone = CockpitNoticeTone.WARNING, iconRes = R.drawable.ic_info) }
     item("basic_checklist") { SectionCard(stringResource(R.string.settings_audio_help_title)) {
         SupportingText(stringResource(R.string.settings_audio_help_steps))
         SupportingText(stringResource(R.string.settings_button_help_steps))
@@ -352,7 +368,8 @@ private fun LazyListScope.AppearanceSettings(state: CopilotUiState, actions: Cop
                         ActionButton(stringResource(R.string.overlay_show), iconRes = R.drawable.ic_display,
                             onClick = actions.onShowOverlay)
                     }
-                    if (state.overlayMessage.isNotBlank()) SupportingText(state.overlayMessage)
+                    if (state.overlayMessage.isNotBlank()) CockpitNotice(state.overlayMessage,
+                        tone = CockpitNoticeTone.INFO, iconRes = R.drawable.ic_display)
                 }
             }
             item(key = "SettingsScreen_1") {
@@ -380,10 +397,11 @@ private fun LazyListScope.CallsSettings(state: CopilotUiState, actions: CopilotA
                         onClick = actions.onChooseContact
                     )
                     state.fixedContact?.let { contact ->
-                        Text(stringResource(R.string.contact_fixed, contact))
+                        CockpitNotice(stringResource(R.string.contact_fixed, contact),
+                            tone = CockpitNoticeTone.INFO, iconRes = R.drawable.ic_phone)
                         ActionButton(stringResource(R.string.contact_clear), enabled = !state.busy, onClick = actions.onClearContact)
                     }
-                    SupportingText(state.callMessage)
+                    if (state.callMessage.isNotBlank()) CockpitNotice(state.callMessage, iconRes = R.drawable.ic_phone)
                 }
             }
         

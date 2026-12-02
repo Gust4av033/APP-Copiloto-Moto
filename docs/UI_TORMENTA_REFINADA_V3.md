@@ -130,3 +130,23 @@ sesión y audio, más un dock de 56 dp para Mi Moto, Viaje y Ajustes. El estado
 sin posición es explícito y no centra coordenadas ficticias. La hoja inferior
 conserva ajustes, permisos y ayuda sin efectos al abrirse. El trazo usa el
 renderer MapLibre existente y no activa un segundo GPS ni el micrófono.
+
+## Cockpit Glass · fases 1 a 5
+
+La rama `feature/ui-cockpit-glass` aplica el kit `Cockpit*` de forma progresiva,
+con un commit por fase y sin cambiar reglas del servicio:
+
+| Fase | Commit | Alcance | Pruebas principales |
+| --- | --- | --- | --- |
+| 1 | `3e07d45` | Kit Cockpit Glass, tema, shell y dock | `CockpitControlsUiTest` |
+| 2 | `e681a36` | Inicio, Copiloto y mapa a pantalla completa | `HomeDashboardUiTest`, `VisualGlassCaptureTest` |
+| 3 | `42041f7` | Mi Moto, ficha, mantenimiento y GPS propio | `MotorcycleUiTest`, `MotorcycleRepositoryTest`, `MotorcyclePhotoStoreTest` |
+| 4 | `9643fc3` | Viaje, mapa, navegación observada y destino propio | `TripMapUiTest`, `TripMapPolicyTest`, `TripMapSessionTest` |
+| 5 | cierre F5 | Comandos, Ajustes y subpantallas | `SettingsNavigationUiTest`, `SettingsContrastTest`, `SettingsAccessTest` |
+
+Los controles principales conservan objetivos de al menos 48 dp. Los avisos
+distinguen información, advertencia y error con icono y texto, no solo color.
+Comandos y Ajustes mantienen el grafo de secciones y los textos existentes. Las
+capturas JVM se regeneran en `app/build/reports/` para día/noche y fuente al
+200 %; la revisión física de audio, GPS y Bluetooth sigue pendiente y no se
+declara completada por estas pruebas.
