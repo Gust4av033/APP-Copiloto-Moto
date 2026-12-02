@@ -68,6 +68,9 @@ object CockpitType {
     @Composable fun Eyebrow(): TextStyle = MaterialTheme.typography.labelMedium.copy(
         fontWeight = FontWeight.SemiBold, letterSpacing = 1.2.sp
     )
+    @Composable fun ScreenTitle(): TextStyle = MaterialTheme.typography.headlineSmall.copy(
+        fontWeight = FontWeight.Bold
+    )
     @Composable fun MetricValue(): TextStyle = MaterialTheme.typography.headlineMedium.copy(
         fontWeight = FontWeight.Bold, letterSpacing = (-0.5).sp
     )

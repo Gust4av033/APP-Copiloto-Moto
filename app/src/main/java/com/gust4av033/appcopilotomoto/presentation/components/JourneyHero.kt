@@ -21,6 +21,8 @@ import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.TripCallPhase
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
+import com.gust4av033.appcopilotomoto.presentation.theme.CockpitType
+import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 
 /** Resume el estado compartido del servicio sin ejecutar efectos al dibujarse. */
@@ -43,22 +45,21 @@ fun JourneyHero(state: CopilotUiState, tripScreen: Boolean, onPrimary: () -> Uni
         Column(Modifier.padding(if (tripScreen) 16.dp else 24.dp), verticalArrangement = Arrangement.spacedBy(if (tripScreen) 8.dp else 16.dp)) {
             if (!tripScreen) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 IconTile(R.drawable.ic_motorcycle)
-                Text(stringResource(R.string.home_copilot), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.primary)
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(stringResource(R.string.ui_brand), style = CockpitType.Eyebrow(),
+                        color = MaterialTheme.colorScheme.primary)
+                    Text(stringResource(R.string.home_copilot), style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
             Text(stringResource(status), style = if (tripScreen) MaterialTheme.typography.titleLarge else MaterialTheme.typography.headlineMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             if (!tripScreen) Text(stringResource(if (state.tripActive) R.string.journey_active_hint else R.string.journey_ready_hint),
                 style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Row(verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                androidx.compose.material3.Icon(painterResource(if (state.buttonMode)
-                    R.drawable.ic_button else R.drawable.ic_mic), null, Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.primary)
-                Text(stringResource(mode), style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
+            CockpitStatusPill(label = stringResource(mode),
+                iconRes = if (state.buttonMode) R.drawable.ic_button else R.drawable.ic_mic,
+                active = state.tripActive)
             val progress = when {
                 state.sessionProblem -> R.string.settings_session_problem
                 !state.tripActive -> R.string.journey_ready_hint
@@ -86,9 +87,9 @@ fun JourneyHero(state: CopilotUiState, tripScreen: Boolean, onPrimary: () -> Uni
                 iconRes = when { !state.tripActive -> R.drawable.ic_play
                     tripScreen -> R.drawable.ic_stop
                     else -> R.drawable.ic_trip }, onClick = onPrimary)
-            if (state.manualActivationOnly) SupportingText(stringResource(R.string.manual_activation_summary))
-            if (state.audioDevices.selectionMissing) Text(stringResource(R.string.devices_selection_lost),
-                color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            if (state.manualActivationOnly) CockpitNotice(stringResource(R.string.manual_activation_summary))
+            if (state.audioDevices.selectionMissing) CockpitNotice(stringResource(R.string.devices_selection_lost),
+                tone = CockpitNoticeTone.ERROR, iconRes = R.drawable.ic_info)
         }
     }
 }

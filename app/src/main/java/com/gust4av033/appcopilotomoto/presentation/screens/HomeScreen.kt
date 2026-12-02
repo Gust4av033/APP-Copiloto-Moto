@@ -3,18 +3,14 @@ package com.gust4av033.appcopilotomoto.presentation.screens
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,26 +20,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
 import com.gust4av033.appcopilotomoto.presentation.CopilotScreen
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitActionGrid
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitActionItem
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitBottomSheet
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitNotice
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitNoticeTone
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitStatusPill
 import com.gust4av033.appcopilotomoto.presentation.components.FullScreenTripMap
 import com.gust4av033.appcopilotomoto.presentation.components.GlassIconButton
-import com.gust4av033.appcopilotomoto.presentation.components.QuickLink
 import com.gust4av033.appcopilotomoto.presentation.components.SupportingText
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassMode
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (CopilotScreen) -> Unit) {
     var sheetOpen by remember { mutableStateOf(false) }
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = false)
     val session = state.tripMap
     val now = state.observedRouteAtElapsedMs
     val fix = session.lastFix?.value
@@ -88,13 +87,17 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
             GlassPanel(modifier = Modifier.weight(1f).testTag("home_map_status"), mode = GlassMode.LITE,
                 shape = MaterialTheme.shapes.medium) {
                 Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(stringResource(gpsChip), style = MaterialTheme.typography.labelLarge)
-                    Text(stringResource(if (state.tripActive) R.string.home_map_chip_session_active
-                        else R.string.home_map_chip_session_stopped),
-                        style = MaterialTheme.typography.labelMedium)
-                    Text(stringResource(R.string.home_map_chip_audio, audioLabel),
-                        style = MaterialTheme.typography.labelMedium)
+                    verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    CockpitStatusPill(label = stringResource(gpsChip), iconRes = R.drawable.ic_trip,
+                        active = gpsAllowed && session.currentFix(now) != null)
+                    CockpitStatusPill(
+                        label = stringResource(if (state.tripActive) R.string.home_map_chip_session_active
+                            else R.string.home_map_chip_session_stopped),
+                        iconRes = if (state.tripActive) R.drawable.ic_stop else R.drawable.ic_play,
+                        active = state.tripActive
+                    )
+                    CockpitStatusPill(label = stringResource(R.string.home_map_chip_audio, audioLabel),
+                        iconRes = R.drawable.ic_audio, active = state.listening)
                 }
             }
             GlassIconButton(R.drawable.ic_settings, stringResource(R.string.home_map_sheet_open),
@@ -103,41 +106,52 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
     }
 
     if (sheetOpen) {
-        ModalBottomSheet(
-            onDismissRequest = { sheetOpen = false },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface
+        CockpitBottomSheet(
+            title = stringResource(R.string.home_map_sheet_title),
+            onDismiss = { sheetOpen = false }
         ) {
-            Column(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Text(stringResource(R.string.home_map_sheet_title),
-                    style = MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.semantics { heading() })
-                SupportingText(stringResource(R.string.home_map_sheet_hint))
-                SupportingText(stringResource(gpsChip))
-                SupportingText(stringResource(if (state.tripActive) R.string.home_map_chip_session_active
-                    else R.string.home_map_chip_session_stopped))
-                QuickLink(stringResource(R.string.nav_settings), stringResource(R.string.settings_subtitle),
-                    R.drawable.ic_settings) {
-                    sheetOpen = false
-                    onNavigate(CopilotScreen.SETTINGS)
+            Column(Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(Glass.sectionGap)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    CockpitStatusPill(label = stringResource(gpsChip), iconRes = R.drawable.ic_trip,
+                        active = gpsAllowed && session.currentFix(now) != null)
+                    CockpitStatusPill(
+                        label = stringResource(if (state.tripActive) R.string.home_map_chip_session_active
+                            else R.string.home_map_chip_session_stopped),
+                        iconRes = if (state.tripActive) R.drawable.ic_stop else R.drawable.ic_play,
+                        active = state.tripActive
+                    )
+                    CockpitStatusPill(label = stringResource(R.string.home_map_chip_audio, audioLabel),
+                        iconRes = R.drawable.ic_audio, active = state.listening)
                 }
-                QuickLink(stringResource(R.string.home_view_commands),
-                    stringResource(R.string.home_commands_short), R.drawable.ic_commands) {
-                    sheetOpen = false
-                    onNavigate(CopilotScreen.COMMANDS)
-                }
-                QuickLink(stringResource(R.string.settings_basic_help),
-                    stringResource(R.string.settings_basic_help_hint), R.drawable.ic_help) {
-                    sheetOpen = false
-                    onNavigate(CopilotScreen.DIAGNOSTICS)
-                }
-                QuickLink(stringResource(R.string.settings_open_android_permissions),
-                    stringResource(R.string.settings_permissions_hint), R.drawable.ic_settings,
-                    actions.onOpenAppPermissions)
+                CockpitNotice(stringResource(R.string.home_map_sheet_hint),
+                    tone = CockpitNoticeTone.INFO, iconRes = R.drawable.ic_info)
+                CockpitActionGrid(
+                    items = listOf(
+                        CockpitActionItem("settings", R.drawable.ic_settings,
+                            stringResource(R.string.nav_settings),
+                            stringResource(R.string.settings_subtitle)),
+                        CockpitActionItem("commands", R.drawable.ic_commands,
+                            stringResource(R.string.home_view_commands),
+                            stringResource(R.string.home_commands_short)),
+                        CockpitActionItem("help", R.drawable.ic_help,
+                            stringResource(R.string.settings_basic_help),
+                            stringResource(R.string.settings_basic_help_hint)),
+                        CockpitActionItem("permissions", R.drawable.ic_shield,
+                            stringResource(R.string.settings_open_android_permissions),
+                            stringResource(R.string.settings_permissions_hint))
+                    ),
+                    onAction = { item ->
+                        sheetOpen = false
+                        when (item.key) {
+                            "settings" -> onNavigate(CopilotScreen.SETTINGS)
+                            "commands" -> onNavigate(CopilotScreen.COMMANDS)
+                            "help" -> onNavigate(CopilotScreen.DIAGNOSTICS)
+                            "permissions" -> actions.onOpenAppPermissions()
+                        }
+                    }
+                )
             }
         }
     }

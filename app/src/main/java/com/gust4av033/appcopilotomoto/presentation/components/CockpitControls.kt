@@ -15,10 +15,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -96,7 +98,7 @@ fun CockpitScreenHeader(
 @Composable
 private fun CockpitHeaderTitle(title: String, subtitle: String?) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(title, style = MaterialTheme.typography.headlineSmall,
+        Text(title, style = CockpitType.ScreenTitle(),
             modifier = Modifier.semantics { heading() })
         subtitle?.let {
             Text(it, style = MaterialTheme.typography.bodyMedium,
@@ -411,14 +413,16 @@ fun CockpitBottomSheet(
             strong = true,
             shape = RoundedCornerShape(topStart = Glass.heroRadius, topEnd = Glass.heroRadius)
         ) {
-            Column(Modifier.fillMaxWidth().padding(Glass.cardPadding),
+            Column(Modifier.fillMaxWidth().padding(Glass.cardPadding)
+                .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(Glass.sectionGap)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(title, Modifier.weight(1f).semantics { heading() },
                         style = MaterialTheme.typography.titleLarge)
                     GlassIconButton(R.drawable.ic_close, stringResource(R.string.cockpit_close),
-                        onClick = onDismiss)                }
+                        onClick = onDismiss)
+                }
                 content()
             }
         }

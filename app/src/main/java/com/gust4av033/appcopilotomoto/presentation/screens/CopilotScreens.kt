@@ -2,13 +2,10 @@ package com.gust4av033.appcopilotomoto.presentation.screens
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,6 +21,10 @@ import com.gust4av033.appcopilotomoto.presentation.components.SettingsMenuRow
 import com.gust4av033.appcopilotomoto.presentation.components.NavigationCard
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.VoiceRouteUi
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitMetricTile
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitNotice
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitNoticeTone
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitPillAction
 import com.gust4av033.appcopilotomoto.presentation.components.JourneyHero
 import com.gust4av033.appcopilotomoto.presentation.components.QuickLink
 import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
@@ -55,7 +56,10 @@ fun LazyListScope.TripScreen(state: CopilotUiState, actions: CopilotActions, onO
         SupportingText(stringResource(R.string.trip_wait_ready))
     }
     if (state.tripActive && state.greetingWarning.isNotBlank()) item(key = "greeting_warning") {
-        SectionCard(stringResource(R.string.trip_greeting_title)) { SupportingText(state.greetingWarning) }
+        SectionCard(stringResource(R.string.trip_greeting_title)) {
+            CockpitNotice(state.greetingWarning, tone = CockpitNoticeTone.WARNING,
+                iconRes = R.drawable.ic_info)
+        }
     }
     if (state.tripActive) item(key = "trip_music_player") {
         SectionCard(stringResource(R.string.trip_music_player_title)) {
@@ -102,7 +106,8 @@ fun LazyListScope.TripScreen(state: CopilotUiState, actions: CopilotActions, onO
     }
 
     if (state.tripActive) item(key = "trip_navigation_context") {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        androidx.compose.foundation.layout.Column(
+            verticalArrangement = Arrangement.spacedBy(12.dp)) {
             com.gust4av033.appcopilotomoto.presentation.components.TripDestinationCard(state, actions)
             com.gust4av033.appcopilotomoto.presentation.components.TripNavigationCard(
                 state.navigationContext, state.observedRoute, state.observedRouteAtElapsedMs,
@@ -114,10 +119,7 @@ fun LazyListScope.TripScreen(state: CopilotUiState, actions: CopilotActions, onO
 
 @Composable
 private fun Metric(value: Int, label: String, modifier: Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(value.toString(), style = MaterialTheme.typography.headlineMedium, color = MaterialTheme.colorScheme.primary)
-        SupportingText(label)
-    }
+    CockpitMetricTile(value = value.toString(), label = label, modifier = modifier)
 }
 
 
@@ -140,9 +142,8 @@ private fun LazyListScope.DeveloperTripDetails(state: CopilotUiState, onOpenTest
                 SupportingText(stringResource(R.string.trip_phone_wake_trial))
             }
             var comparisonVisible by rememberSaveable { mutableStateOf(false) }
-            TextButton(onClick = { comparisonVisible = !comparisonVisible }) {
-                Text(stringResource(if (comparisonVisible) R.string.audio_comparison_hide else R.string.audio_comparison_show))
-            }
+            CockpitPillAction(stringResource(if (comparisonVisible) R.string.audio_comparison_hide else R.string.audio_comparison_show),
+                onClick = { comparisonVisible = !comparisonVisible })
             if (comparisonVisible) AudioComparison(state)
             ActionButton(stringResource(R.string.open_tests), iconRes = R.drawable.ic_tests, onClick = onOpenTests)
         }
@@ -158,9 +159,8 @@ private fun LazyListScope.DeveloperTripDetails(state: CopilotUiState, onOpenTest
                 Metric(state.metrics.failures, stringResource(R.string.metric_failures), Modifier.weight(1f))
             }
             var detailsVisible by rememberSaveable { mutableStateOf(false) }
-            TextButton(onClick = { detailsVisible = !detailsVisible }) {
-                Text(stringResource(if (detailsVisible) R.string.details_hide else R.string.details_show))
-            }
+            CockpitPillAction(stringResource(if (detailsVisible) R.string.details_hide else R.string.details_show),
+                onClick = { detailsVisible = !detailsVisible })
             if (detailsVisible) {
                 SupportingText(stringResource(R.string.metric_transcripts, state.metrics.recognized))
                 SupportingText(stringResource(R.string.metric_ready_latency, state.metrics.readyLatencyMs))
