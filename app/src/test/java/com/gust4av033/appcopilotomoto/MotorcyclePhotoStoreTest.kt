@@ -36,7 +36,9 @@ class MotorcyclePhotoStoreTest {
         assertTrue(saved.height > saved.width)
         saved.recycle()
         val privateFile = File(context.filesDir, "motorcycle_photos/$name")
-        assertNull(ExifInterface(privateFile.path).getAttribute(ExifInterface.TAG_GPS_LATITUDE))
+        privateFile.inputStream().use { stream ->
+            assertNull(ExifInterface(stream).getAttribute(ExifInterface.TAG_GPS_LATITUDE))
+        }
         store.delete(name)
         assertFalse(privateFile.exists())
     }

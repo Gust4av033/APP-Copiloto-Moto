@@ -6,10 +6,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.lazy.LazyListScope
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -40,13 +38,20 @@ fun LazyListScope.MotorcycleScreen(state: CopilotUiState, actions: CopilotAction
     val moto = state.motorcycle
     val editable = !state.busy && moto.loaded && !moto.working && !moto.error
     item("motorcycle_status") {
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SupportingText(stringResource(R.string.motorcycle_local))
-            if (state.busy) SupportingText(stringResource(R.string.motorcycle_locked))
-            if (moto.working || !moto.loaded && !moto.error) SupportingText(stringResource(R.string.motorcycle_loading))
-            moto.messageRes?.let { Text(stringResource(it), modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                color = if (moto.error) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) }
-            if (moto.error) ActionButton(stringResource(R.string.motorcycle_retry), enabled = !moto.working,
+        Column(verticalArrangement = Arrangement.spacedBy(Glass.cardGap)) {
+            CockpitNotice(stringResource(R.string.motorcycle_local), iconRes = R.drawable.ic_info)
+            if (state.busy) CockpitNotice(stringResource(R.string.motorcycle_locked),
+                tone = CockpitNoticeTone.WARNING, iconRes = R.drawable.ic_info)
+            if (moto.working || !moto.loaded && !moto.error) CockpitNotice(
+                stringResource(R.string.motorcycle_loading), tone = CockpitNoticeTone.INFO,
+                iconRes = R.drawable.ic_history)
+            moto.messageRes?.let {
+                CockpitNotice(stringResource(it),
+                    tone = if (moto.error) CockpitNoticeTone.ERROR else CockpitNoticeTone.INFO,
+                    iconRes = R.drawable.ic_info)
+            }
+            if (moto.error) ActionButton(stringResource(R.string.motorcycle_retry),
+                enabled = !moto.working, iconRes = R.drawable.ic_history,
                 onClick = actions.onRefreshMotorcycle)
         }
     }
@@ -55,15 +60,29 @@ fun LazyListScope.MotorcycleScreen(state: CopilotUiState, actions: CopilotAction
     item("motorcycle_gps") {
         SectionCard(stringResource(R.string.motorcycle_gps_title)) {
             SupportingText(stringResource(R.string.motorcycle_gps_separate))
-            Text(when {
-                moto.gpsReadFailed -> stringResource(R.string.motorcycle_gps_error)
-                moto.gpsTripCount == 0 -> stringResource(R.string.motorcycle_gps_empty)
-                else -> pluralStringResource(R.plurals.motorcycle_gps_value, moto.gpsTripCount,
-                    String.format(Locale.getDefault(), "%.2f", (moto.gpsDistanceMeters ?: 0.0) / 1000), moto.gpsTripCount)
-            })
+            when {
+                moto.gpsReadFailed -> {
+                    CockpitNotice(stringResource(R.string.motorcycle_gps_error),
+                        tone = CockpitNoticeTone.ERROR, iconRes = R.drawable.ic_info)
+                    ActionButton(stringResource(R.string.motorcycle_retry),
+                        enabled = !moto.working, iconRes = R.drawable.ic_history,
+                        onClick = actions.onRefreshMotorcycle)
+                }
+                moto.gpsTripCount == 0 -> CockpitNotice(stringResource(R.string.motorcycle_gps_empty),
+                    iconRes = R.drawable.ic_trip)
+                else -> {
+                    val distance = String.format(Locale.getDefault(), "%.2f",
+                        (moto.gpsDistanceMeters ?: 0.0) / 1000)
+                    CockpitMetricTile(value = distance, unit = stringResource(R.string.motorcycle_gps_km_unit),
+                        label = stringResource(R.string.motorcycle_gps_distance_label),
+                        iconRes = R.drawable.ic_trip, modifier = Modifier.fillMaxWidth())
+                    CockpitKeyValueRow(label = stringResource(R.string.motorcycle_gps_sessions_label),
+                        value = moto.gpsTripCount.toString())
+                    SupportingText(pluralStringResource(R.plurals.motorcycle_gps_value,
+                        moto.gpsTripCount, distance, moto.gpsTripCount))
+                }
+            }
             if (state.tripActive) SupportingText(stringResource(R.string.motorcycle_gps_completed_only))
-            if (moto.gpsReadFailed) ActionButton(stringResource(R.string.motorcycle_retry),
-                enabled = !moto.working, onClick = actions.onRefreshMotorcycle)
         }
     }
     item("motorcycle_maintenance_editor") { MaintenanceEditor(state, actions, editable) }
@@ -85,23 +104,27 @@ private fun MotorcycleProfileCard(state: CopilotUiState, actions: CopilotActions
     SectionCard(stringResource(R.string.motorcycle_profile)) {
         moto.photo?.let {
             Image(it, stringResource(R.string.motorcycle_photo_description),
-                Modifier.fillMaxWidth().heightIn(max = Glass.motorcyclePhotoHeight).clip(MaterialTheme.shapes.medium),
+                Modifier.fillMaxWidth().heightIn(max = Glass.motorcyclePhotoHeight)
+                    .clip(MaterialTheme.shapes.medium),
                 contentScale = ContentScale.Fit)
         }
-        if (saved?.photoName != null && moto.photo == null) SupportingText(stringResource(R.string.motorcycle_photo_missing))
+        if (saved?.photoName != null && moto.photo == null) CockpitNotice(
+            stringResource(R.string.motorcycle_photo_missing), tone = CockpitNoticeTone.WARNING,
+            iconRes = R.drawable.ic_info)
         ActionButton(stringResource(R.string.motorcycle_choose_photo), enabled = editable && saved != null,
-            onClick = actions.onChooseMotorcyclePhoto)
+            iconRes = R.drawable.ic_motorcycle, onClick = actions.onChooseMotorcyclePhoto)
         SupportingText(stringResource(R.string.motorcycle_photo_hint))
         if (saved == null) SupportingText(stringResource(R.string.motorcycle_photo_save_first))
         if (saved?.photoName != null) ActionButton(stringResource(R.string.motorcycle_remove_photo),
-            enabled = editable, destructive = true, onClick = actions.onRemoveMotorcyclePhoto)
+            enabled = editable, destructive = true, iconRes = R.drawable.ic_remove,
+            onClick = actions.onRemoveMotorcyclePhoto)
         MotoField(name, { name = it }, R.string.motorcycle_name, editable, max = 60)
         MotoField(model, { model = it }, R.string.motorcycle_model, editable, max = 100)
         MotoField(km, { km = it }, R.string.motorcycle_odometer, editable, decimal = true,
             error = km.isNotBlank() && parseManualKilometers(km) == null)
         SupportingText(stringResource(R.string.motorcycle_odometer_hint))
-        if (km.isNotBlank() && parseManualKilometers(km) == null) SupportingText(stringResource(R.string.motorcycle_km_invalid))
-        ActionButton(stringResource(R.string.motorcycle_save), enabled = editable && changed && draft.isValid(), primary = true) {
+        ActionButton(stringResource(R.string.motorcycle_save), enabled = editable && changed && draft.isValid(),
+            primary = true, iconRes = R.drawable.ic_check) {
             actions.onSaveMotorcycle(draft)
         }
         if (changed && saved != null) ActionButton(stringResource(R.string.motorcycle_discard), enabled = editable) {
@@ -115,8 +138,11 @@ private fun MaintenanceEditor(state: CopilotUiState, actions: CopilotActions, ed
     var open by rememberSaveable { mutableStateOf(false) }
     SectionCard(stringResource(R.string.motorcycle_maintenance)) {
         SupportingText(stringResource(R.string.motorcycle_maintenance_hint))
-        if (state.motorcycle.data.maintenance.isEmpty()) SupportingText(stringResource(R.string.motorcycle_maintenance_empty))
-        ActionButton(stringResource(R.string.motorcycle_add_maintenance), enabled = editable && state.motorcycle.data.profile != null && !open) { open = true }
+        if (state.motorcycle.data.maintenance.isEmpty()) CockpitNotice(
+            stringResource(R.string.motorcycle_maintenance_empty), iconRes = R.drawable.ic_history)
+        ActionButton(stringResource(R.string.motorcycle_add_maintenance),
+            enabled = editable && state.motorcycle.data.profile != null && !open,
+            primary = true, iconRes = R.drawable.ic_add) { open = true }
         if (open) MaintenanceForm(null, state, actions, editable) { open = false }
     }
 }
@@ -126,28 +152,37 @@ private fun MaintenanceCard(record: MaintenanceRecord, state: CopilotUiState, ac
     var editing by rememberSaveable { mutableStateOf(false) }
     var deleting by rememberSaveable { mutableStateOf(false) }
     SectionCard(record.title) {
-        Text(stringResource(R.string.motorcycle_service_date, record.date.toString()))
-        record.odometerMeters?.let { Text(stringResource(R.string.motorcycle_service_km, manualKilometers(it))) }
+        CockpitKeyValueRow(label = stringResource(R.string.motorcycle_service_date, record.date.toString()),
+            value = record.odometerMeters?.let { stringResource(R.string.motorcycle_service_km, manualKilometers(it)) }.orEmpty())
         if (record.notes.isNotBlank()) SupportingText(record.notes)
-        record.nextDate?.let { Text(stringResource(R.string.motorcycle_due_date, it.toString())) }
-        record.nextOdometerMeters?.let { Text(stringResource(R.string.motorcycle_due_km, manualKilometers(it))) }
+        record.nextDate?.let { CockpitKeyValueRow(label = stringResource(R.string.motorcycle_due_date, it.toString()), value = "") }
+        record.nextOdometerMeters?.let {
+            CockpitKeyValueRow(label = stringResource(R.string.motorcycle_due_km, manualKilometers(it)), value = "")
+        }
         if (record.isDue(LocalDate.now(), state.motorcycle.data.profile?.odometerMeters)) {
-            Text(stringResource(R.string.motorcycle_due), style = MaterialTheme.typography.labelLarge)
+            CockpitNotice(stringResource(R.string.motorcycle_due), tone = CockpitNoticeTone.WARNING,
+                iconRes = R.drawable.ic_info)
         }
         if (record.nextOdometerMeters != null && state.motorcycle.data.profile?.odometerMeters == null) {
-            SupportingText(stringResource(R.string.motorcycle_due_km_unknown))
+            CockpitNotice(stringResource(R.string.motorcycle_due_km_unknown), iconRes = R.drawable.ic_info)
         }
-        if (!editing) ActionButton(stringResource(R.string.motorcycle_edit_maintenance), enabled = editable) { editing = true }
+        if (!editing) ActionButton(stringResource(R.string.motorcycle_edit_maintenance), enabled = editable,
+            iconRes = R.drawable.ic_history) { editing = true }
         if (editing) MaintenanceForm(record, state, actions, editable) { editing = false }
-        ActionButton(stringResource(R.string.motorcycle_delete_maintenance), enabled = editable, destructive = true) { deleting = true }
+        ActionButton(stringResource(R.string.motorcycle_delete_maintenance), enabled = editable,
+            destructive = true, iconRes = R.drawable.ic_remove) { deleting = true }
         if (deleting) AlertDialog(
             onDismissRequest = { deleting = false },
             title = { Text(stringResource(R.string.motorcycle_delete_maintenance)) },
             text = { Text(stringResource(R.string.motorcycle_delete_question, record.title)) },
-            confirmButton = { TextButton(enabled = editable, onClick = {
-                deleting = false; actions.onDeleteMaintenance(record.id)
-            }) { Text(stringResource(R.string.motorcycle_delete_maintenance), color = MaterialTheme.colorScheme.error) } },
-            dismissButton = { TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.motorcycle_cancel)) } }
+            confirmButton = {
+                TextButton(enabled = editable, onClick = {
+                    deleting = false; actions.onDeleteMaintenance(record.id)
+                }) { Text(stringResource(R.string.motorcycle_delete_maintenance), color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleting = false }) { Text(stringResource(R.string.motorcycle_cancel)) }
+            }
         )
     }
 }
@@ -173,17 +208,28 @@ private fun MaintenanceForm(record: MaintenanceRecord?, state: CopilotUiState, a
     MotoField(nextDate, { nextDate = it }, R.string.motorcycle_due_date_input, editable, max = 10)
     MotoField(nextKm, { nextKm = it }, R.string.motorcycle_due_km_input, editable, decimal = true)
     SupportingText(stringResource(R.string.motorcycle_maintenance_validation))
-    ActionButton(stringResource(R.string.motorcycle_save_maintenance), enabled = editable && draft.isValid(LocalDate.now()), primary = true) {
+    ActionButton(stringResource(R.string.motorcycle_save_maintenance),
+        enabled = editable && draft.isValid(LocalDate.now()), primary = true,
+        iconRes = R.drawable.ic_check) {
         pendingRevision = state.motorcycle.revision
         actions.onSaveMaintenance(draft)
     }
-    ActionButton(stringResource(R.string.motorcycle_cancel), enabled = !state.motorcycle.working, onClick = close)
+    ActionButton(stringResource(R.string.motorcycle_cancel), enabled = !state.motorcycle.working,
+        onClick = close)
 }
 
 @Composable
 private fun MotoField(value: String, change: (String) -> Unit, label: Int, enabled: Boolean,
     max: Int = 16, decimal: Boolean = false, error: Boolean = false, multiline: Boolean = false) {
-    OutlinedTextField(value, { if (it.length <= max) change(it) }, label = { Text(stringResource(label)) },
-        enabled = enabled, singleLine = !multiline, isError = error, modifier = Modifier.fillMaxWidth(),
-        keyboardOptions = KeyboardOptions(keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Text))
+    CockpitTextField(
+        label = stringResource(label),
+        value = value,
+        onValueChange = change,
+        enabled = enabled,
+        maxLength = max,
+        singleLine = !multiline,
+        keyboardType = if (decimal) KeyboardType.Decimal else KeyboardType.Text,
+        isError = error,
+        supportingText = if (error) stringResource(R.string.motorcycle_km_invalid) else null
+    )
 }

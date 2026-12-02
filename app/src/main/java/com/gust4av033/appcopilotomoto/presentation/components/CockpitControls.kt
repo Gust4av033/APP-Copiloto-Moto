@@ -306,6 +306,37 @@ private fun StepperButton(iconRes: Int, description: String, enabled: Boolean, o
 }
 
 @Composable
+fun CockpitTextField(
+    label: String,
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    maxLength: Int = 0,
+    singleLine: Boolean = true,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    isError: Boolean = false,
+    supportingText: String? = null,
+    placeholder: String? = null
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = { next -> onValueChange(if (maxLength > 0) next.take(maxLength) else next) },
+        modifier = modifier.fillMaxWidth().heightIn(min = Glass.fieldMinHeight),
+        enabled = enabled,
+        singleLine = singleLine,
+        minLines = if (singleLine) 1 else 3,
+        label = { Text(label) },
+        placeholder = placeholder?.let { { Text(it) } },
+        isError = isError,
+        supportingText = supportingText?.let { { Text(it) } },
+        shape = RoundedCornerShape(Glass.controlRadius),
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        colors = glassTextFieldColors()
+    )
+}
+
+@Composable
 fun CockpitNumericInput(
     label: String,
     value: String,

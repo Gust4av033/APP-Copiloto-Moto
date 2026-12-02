@@ -25,6 +25,9 @@
     <string name="motorcycle_photo_error">No se pudo importar la foto. Elegí una imagen válida de hasta 20 MB. La foto anterior se conserva.</string>
     <string name="motorcycle_photo_hint">Se guarda una copia reducida y sin metadatos de ubicación. No hace falta acceso a toda tu galería.</string>
     <string name="motorcycle_gps_title">Distancia estimada por GPS</string>
+    <string name="motorcycle_gps_distance_label">Distancia estimada</string>
+    <string name="motorcycle_gps_sessions_label">Sesiones GPS finalizadas</string>
+    <string name="motorcycle_gps_km_unit">km</string>
     <string name="motorcycle_gps_separate">Total de sesiones GPS finalizadas en APP. Puede incluir viajes en otra moto; no es el odómetro ni se usa para determinar mantenimiento.</string>
     <string name="motorcycle_gps_empty">No hay sesiones GPS finalizadas guardadas.</string>
     <plurals name="motorcycle_gps_value">
