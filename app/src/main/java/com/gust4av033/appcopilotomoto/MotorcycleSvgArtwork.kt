@@ -12,6 +12,11 @@ import com.gust4av033.appcopilotomoto.artwork.YamahaFzFi20SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.YamahaXtz125SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroEcoDeluxeSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroHunk150XtecSvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.FreedomCr5250SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.FreedomFire125SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.FreedomFire150SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.FreedomFxr200SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.FreedomLife110SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroIgnitor125SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HondaCb100SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HondaCb125fSvgArtwork
@@ -77,7 +82,12 @@ internal object MotorcycleSvgArtworks {
         HondaCbf150sSvgArtwork,
         HondaXblade160SvgArtwork,
         HondaXr150lSvgArtwork,
-        HondaDio110SvgArtwork
+        HondaDio110SvgArtwork,
+        FreedomFire125SvgArtwork,
+        FreedomFire150SvgArtwork,
+        FreedomFxr200SvgArtwork,
+        FreedomCr5250SvgArtwork,
+        FreedomLife110SvgArtwork
     ).associateBy { it.id }
 
     fun find(catalogId: String?): MotorcycleSvgArtwork? =

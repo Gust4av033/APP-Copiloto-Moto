@@ -44,7 +44,7 @@ class MotorcycleArtworkSvgUiTest {
     }
 
     @Test fun unknownModelStaysGenericFallback() {
-        show("serpento_krait150")
+        show("future_model")
         compose.onNodeWithTag("motorcycle_art_fallback").assertExists()
         compose.onNodeWithTag("motorcycle_art_hero_ignitor125").assertDoesNotExist()
     }

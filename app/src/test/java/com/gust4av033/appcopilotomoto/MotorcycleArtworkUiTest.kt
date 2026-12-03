@@ -40,7 +40,7 @@ class MotorcycleArtworkUiTest {
         compose.onAllNodesWithTag("motorcycle_art_hero_ignitor125").assertCountEquals(2)
     }
     @Test fun unverifiedModelRemainsExplicitlyGenericInHeroAndEditor() {
-        show("serpento_krait150")
+        show("future_model")
         compose.onNodeWithTag("motorcycle_art_fallback").assertExists()
         compose.onNodeWithText("Dibujo genérico: silueta de este modelo pendiente de verificar.").assertExists()
         compose.onNodeWithText("Editar Mi Moto").performClick()
