@@ -25,7 +25,7 @@ $forbiddenPatterns = @(
     '(?i)<linearGradient', '(?i)<radialGradient', '(?i)<clipPath', '(?i)<mask',
     '(?i)<rect', '(?i)<line\b', '(?i)<polygon', '(?i)<polyline',
     '(?i)\btransform\s*=', '(?i)\bstyle\s*=', '(?i)\b(href|xlink:href)\s*=',
-    '(?i)stroke-dasharray', '(?i)stroke-dashoffset', '(?i)\bfill-opacity\s*=', '(?i)\bstroke-opacity\s*=',
+'(?i)\bfill-opacity\s*=', '(?i)\bstroke-opacity\s*=',
     '(?i)<!\[CDATA', '(?i)&#'
 )
 foreach ($p in $forbiddenPatterns) {
@@ -102,7 +102,7 @@ function Map-FillRule($v) {
 
 $supportedElements = @('path', 'circle', 'ellipse')
 $supportedAttrs = @('id', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'fill', 'stroke', 'stroke-width',
-    'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-rule')
+    'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-rule', 'stroke-dasharray', 'stroke-dashoffset')
 
 function Emit-Style($el) {
     $fillAttr = $el.GetAttribute('fill'); if ($fillAttr -eq '') { $fillAttr = $null }
@@ -113,7 +113,16 @@ function Emit-Style($el) {
     $op = $el.GetAttribute('opacity'); if ($op -eq '') { $op = '1' }
     $cap = Map-Cap ($el.GetAttribute('stroke-linecap'))
     $join = Map-Join ($el.GetAttribute('stroke-linejoin'))
-    "SvgPaintStyle(fill = $fill, stroke = $stroke, strokeWidth = $(F $sw), strokeLineCap = $cap, strokeLineJoin = $join, opacity = $(F $op))"
+    # stroke-dasharray: numeros separados por espacios/comas; "none" -> vacio. Nunca se descarta en silencio.
+    $dashRaw = $el.GetAttribute('stroke-dasharray')
+    $dashKt = 'emptyList()'
+    if ($dashRaw -ne '' -and $dashRaw -ne 'none') {
+        $nums = $dashRaw -split '[\s,]+' | Where-Object { $_ -ne '' }
+        foreach ($n in $nums) { if (-not [double]::TryParse($n, [ref]([double]0))) { throw "Bad stroke-dasharray '$dashRaw'" } }
+        $dashKt = 'listOf(' + (($nums | ForEach-Object { F $_ }) -join ', ') + ')'
+    }
+    $dashOff = $el.GetAttribute('stroke-dashoffset'); if ($dashOff -eq '') { $dashOff = '0' }
+    "SvgPaintStyle(fill = $fill, stroke = $stroke, strokeWidth = $(F $sw), strokeLineCap = $cap, strokeLineJoin = $join, opacity = $(F $op), dashArray = $dashKt, dashOffset = $(F $dashOff))"
 }
 
 function Check-Attrs($el) {

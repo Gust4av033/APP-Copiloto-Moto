@@ -10,6 +10,7 @@ import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Fill
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.vector.PathParser
 import com.gust4av033.appcopilotomoto.SvgCircleElement
@@ -89,6 +90,7 @@ private fun DrawScope.drawSvgElement(element: SvgElement, parsed: ParsedSvgPaths
                 SvgStrokeCap.ROUND -> StrokeCap.Round
                 SvgStrokeCap.SQUARE -> StrokeCap.Square
             },
+            pathEffect = if (style.dashArray.isNotEmpty()) PathEffect.dashPathEffect(style.dashArray.toFloatArray(), style.dashOffset) else null,
             join = when (style.strokeLineJoin) {
                 SvgStrokeJoin.MITER -> StrokeJoin.Miter
                 SvgStrokeJoin.ROUND -> StrokeJoin.Round

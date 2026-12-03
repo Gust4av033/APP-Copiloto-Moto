@@ -6,7 +6,8 @@ package com.gust4av033.appcopilotomoto
  *
  * Subconjunto soportado (el resto se rechaza en la conversión, no se descarta en silencio):
  * elementos `g`, `path`, `circle`, `ellipse`; atributos `id`, `d`, `cx`, `cy`, `r`, `rx`, `ry`,
- * `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `opacity`, `fill-rule`;
+ * `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`, `opacity`, `fill-rule`,
+ * `stroke-dasharray`, `stroke-dashoffset`;
  * `fill`/`stroke` = color `#RGB`/`#RRGGBB`/`#RRGGBBAA` o `none`; `viewBox`. Sin `transform`, sin
  * `style`, sin gradientes, `filter`, `clipPath`, `mask`, `<use>`, `<text>`, `<image>`, `<script>`,
  * sin recursos externos ni `href`. No es un parser SVG general.
@@ -61,7 +62,9 @@ internal data class SvgPaintStyle(
     val strokeWidth: Float,     // ancho de trazo; <=0 = sin trazo
     val strokeLineCap: SvgStrokeCap,
     val strokeLineJoin: SvgStrokeJoin,
-    val opacity: Float          // opacidad de elemento 0..1, multiplica fill y stroke conservando alfa del color
+    val opacity: Float,         // opacidad de elemento 0..1, multiplica fill y stroke conservando alfa del color
+    val dashArray: List<Float> = emptyList(), // stroke-dasharray; vacio = solido
+    val dashOffset: Float = 0f   // stroke-dashoffset
 )
 
 internal enum class SvgStrokeCap { BUTT, ROUND, SQUARE }

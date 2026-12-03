@@ -17,7 +17,7 @@ class MotorcycleArtworkSvgTest {
         assertNull(MotorcycleSvgArtworks.find(null))
         assertNull(MotorcycleSvgArtworks.find("future_model"))
         assertNull(MotorcycleSvgArtworks.find("serpento_krait150"))
-        assertNull(MotorcycleSvgArtworks.find("hero_ecodeluxe")) // Kotlin art, sin SVG aprobado
+        assertNull(MotorcycleSvgArtworks.find("honda_cbf150s")) // Kotlin art, sin SVG aprobado
     }
 
     @Test fun vectorPreservesViewBoxOrderAndElementCounts() {

@@ -1,5 +1,8 @@
 package com.gust4av033.appcopilotomoto
 
+import com.gust4av033.appcopilotomoto.artwork.AktGt125SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.HeroEcoDeluxeSvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.HeroHunk150XtecSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroIgnitor125SvgArtwork
 
 /**
@@ -29,7 +32,10 @@ internal data class MotorcycleSvgArtwork(
 /** Registro de SVG aprobados; no depende de Compose. `find` canonicaliza IDs (alias legado incluido). */
 internal object MotorcycleSvgArtworks {
     val referenced = listOf(
-        HeroIgnitor125SvgArtwork
+        HeroIgnitor125SvgArtwork,
+        HeroEcoDeluxeSvgArtwork,
+        HeroHunk150XtecSvgArtwork,
+        AktGt125SvgArtwork
     ).associateBy { it.id }
 
     fun find(catalogId: String?): MotorcycleSvgArtwork? =
