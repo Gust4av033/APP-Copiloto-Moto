@@ -12,6 +12,7 @@ import com.gust4av033.appcopilotomoto.MotorcycleAppearance
 import com.gust4av033.appcopilotomoto.MotorcycleArtworks
 import com.gust4av033.appcopilotomoto.MotorcycleCatalog
 import com.gust4av033.appcopilotomoto.MotorcycleStyle
+import com.gust4av033.appcopilotomoto.MotorcycleSvgArtworks
 import com.gust4av033.appcopilotomoto.R
 
 /**
@@ -22,9 +23,20 @@ import com.gust4av033.appcopilotomoto.R
 @Composable
 fun MotorcycleIllustration(appearance: MotorcycleAppearance, modifier: Modifier = Modifier, catalogId: String? = null) {
     val art = MotorcycleArtworks.find(catalogId)
+    val svg = MotorcycleSvgArtworks.find(catalogId)
     val entry = MotorcycleCatalog.find(catalogId)
+    // Arte original vs texto de aproximación: `motorcycle_art_pending` (fallback) vs `motorcycle_art_partial`.
+    val hasArt = art != null || svg != null
     Column(modifier) {
-        if (art == null) {
+        if (svg != null) {
+            // SVG aprobado: mismo recurso y misma resolución por ID en ficha y editor; no deforma estilo guardado.
+            SvgMotorcycleIllustration(
+                appearance = appearance,
+                svg = svg,
+                model = entry?.model.orEmpty(),
+                modifier = Modifier.fillMaxWidth()
+            )
+        } else if (art == null) {
             GenericMotorcycleIllustration(
                 if (catalogId == null) appearance else appearance.copy(style = MotorcycleStyle.COMMUTER),
                 Modifier.fillMaxWidth().testTag("motorcycle_art_fallback")
@@ -37,7 +49,7 @@ fun MotorcycleIllustration(appearance: MotorcycleAppearance, modifier: Modifier 
             )
         }
         Text(
-            stringResource(if (art == null) R.string.motorcycle_art_pending else R.string.motorcycle_art_partial),
+            stringResource(if (hasArt) R.string.motorcycle_art_partial else R.string.motorcycle_art_pending),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

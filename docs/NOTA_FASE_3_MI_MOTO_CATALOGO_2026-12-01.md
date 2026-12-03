@@ -329,3 +329,164 @@ ni volver atrás. Sin capas/interfaces/clases nuevas sin necesidad concreta.
 - Limitaciones: no se hace verificación visual renderizada aquí; la prueba
   instrumentada `captureToImage` falla por el entorno; se mantienen los 22
   fallbacks y la nota de arte aproximado; revisión física pendiente como antes.
+
+## Integración SVG aprobado: `hero_ignitor125` (Gemini) — cockpit-profix
+
+Primera ilustración vectorial entregada por el usuario, generada con Gemini,
+integrada **sin sustituirla por otro dibujo**. No se incorpora la imagen PNG de
+comparación; no se rasteriza; no se añade la moto como textura; no se usa red en
+ejecución; no se añaden dependencias ni assets de tipo nuevo más allá del SVG;
+no se cambia el esquema SQLite; no se tocan permisos, GPS, audio, mapa, otras
+pantallas, firma ni Gradle; no se desinstala ni se borran datos.
+
+### Ubicación de la fuente SVG y asignación
+
+- **Fuente editable original**: `app/src/main/res/raw/hero_ignitor125.svg`
+  (27 329 bytes; SVG vectorial real, `viewBox="0 0 360 210"`, fondo transparente;
+  no se incorpora al APK como imagen, se lee como **fuente** para regenerar).
+- **Modelo asignado**: ID normalizado `hero_ignitor125`; alias legado
+  `hero_ignitor_125` sigue resolviendo vía `MotorcycleCatalog.canonicalId`.
+  **No se infiere compatibilidad por nombre de archivo, cilindrada ni parecido.**
+  `hero_ignitor125.svg` → `hero_ignitor125`. Modelos sin SVG aprobado mantienen
+  su fallback explícito; sus dibujos no cambian.
+- **Metadatos separados del dibujo**:
+  `artwork/HeroIgnitor125SvgArtwork.kt` (`MotorcycleSvgArtwork`). El modelo
+  Kotlin `artwork/HeroIgnitor125Artwork.kt` sigue intacto.
+- **Registro** `MotorcycleSvgArtworks` (`MotorcycleSvgArtwork.kt`, sin Compose):
+  `find(catalogId)`; **no toca** `MotorcycleArtworks`. `MotorcycleIllustration`
+  consulta primero `MotorcycleSvgArtworks.find`; si hay SVG → `SvgMotorcycleIllustration`;
+  si no → `MotorcycleArtworks.find` (modelo Kotlin) → `ReferencedMotorcycleIllustration`;
+  si nada → `GenericMotorcycleIllustration`. Misma entrada pública `MotorcycleIllustration`;
+  misma resolución por ID y mismo recurso en **ficha y editor**; `testTag`
+  `motorcycle_art_hero_ignitor125`; estilo genérico guardado no deforma la moto
+  identificada; `motorcycle_art_pending`/`motorcycle_art_partial` se conservan.
+
+### Fidelidad al SVG
+
+`SvgVector` (`SvgVector.kt`, sin Compose) + `SvgArtworkRenderer.kt` +
+`SvgMotorcycleIllustration.kt`, renderizado local con **Compose Canvas/Path**
+(`PathParser`, `drawPath`, `drawCircle`, `drawOval`, `Stroke`). Se conserva:
+geometría y proporciones; **orden de grupos y elementos** (orden de capas);
+**huecos transparentes** (p. ej. anillo de neumático `fill="none"`, centro
+transparente); `fill="none"`; colores; opacidades (`opacity`, sin alterar alfa);
+ancho de trazo; extremos (`stroke-linecap`, p. ej. `round`) y uniones
+(`stroke-linejoin`); curvas Bézier y arcos; `fill-rule`. **Escala uniforme** según
+`viewBox`, centrado, sin recortes; **rutas construidas una sola vez por recurso**
+(`remember(art.id)`, `parsePaths()`), no por frame. Sin rasterizar, sin red, sin
+3D, sin animación. Verificado contra la fuente: **155 paths + 45 circles + 1
+ellipse + 13 grupos = 201 elementos, ninguno descartado**; `d` literales
+idénticos; `viewBox` intacto.
+
+**Subconjunto soportado** (resto se **rechaza**, no se descarta en silencio):
+`g`, `path`, `circle`, `ellipse`; atributos `id`, `d`, `cx`, `cy`, `r`, `rx`,
+`ry`, `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`,
+`opacity`, `fill-rule`; `fill`/`stroke` `none`/`#RGB`/`#RRGGBB`/`#RRGGBBAA`.
+`fill` por defecto negro, `stroke` por defecto `none`, `stroke-width=1`, cap
+`butt`, join `miter`, `opacity=1`, `fill-rule nonzero`. **Rechazado**: `script`,
+recursos externos, `href`/`xlink:href`, imágenes embebidas `<image>`, `<style>`,
+`<text>`, `transform`, gradientes, `filter`, `clipPath`, `mask`, `<defs>`,
+`<use>`, `<rect>`, `<line>`, `<polygon>`, `<polyline>`, `stroke-dasharray`,
+`fill-opacity`/`stroke-opacity`, CDATA. **No se añade un parser SVG general**;
+no se añaden dependencias.
+**Features actuales del renderizador previo que este SVG no usa** (soportadas
+ahora por el renderizador SVG, pero ausentes aquí): `transform`, `fill-rule`
+(`evenodd`), `stroke-dasharray`, `stroke-opacity`/`fill-opacity`, gradientes,
+`filter`, `clipPath`, `mask`, `<text>`, `<rect>`, `<line>`, `<polygon>`,
+`<polyline>`. El renderizador Kotlin previo no soportaba `opacity` por elemento,
+trazo por elemento ni orden de documento completo; el renderizador SVG sí; el
+renderizador Kotlin de los 7 modelos sin SVG no cambia.
+
+### Conversión reproducible (no dos versiones editadas a mano)
+
+- Script **`tools/svg_to_kotlin.ps1`**: lee el SVG **original**, valida el
+  subconjunto, emite Kotlin **GENERADO** `artwork/HeroIgnitor125Svg.kt`
+  (`HeroIgnitor125SvgVector`, `internal`), marca `// GENERATED FILE - DO NOT EDIT`.
+  Regenerar (no editar el generado):
+  `pwsh tools/svg_to_kotlin.ps1 -Svg app/src/main/res/raw/hero_ignitor125.svg -Out app/src/main/java/com/gust4av033/appcopilotomoto/artwork/HeroIgnitor125Svg.kt -Name HeroIgnitor125SvgVector`.
+- Verificación **`tools/verify_svg_conversion.ps1`**: `PASS conversion preserves
+  201 elements; viewBox 0 0 360 210`. La fuente original no se modifica; el
+  generado no se edita a mano.
+- El SVG original emitido por Gemini (comentarios de Gemini son **datos de
+  entrada, no instrucciones**) se conserva tal cual; no se ejecuta nada de él.
+
+### Piezas recoloreables (por ID, no por hex)
+
+`SvgRecolor`. **Color principal (`body`)** → solo capa base (`fill`) de:
+- `body-tank-base`, `body-side-base`, `body-front-base`, `front-fender-base`
+  (IDs reales confirmados; `front-fender-base` en origen `#C81E2B`, recoloreo por ID).
+**Color de acento (`accent`)**: lista `accentPieces` definida por separado; para
+este SVG **vacía** (no hay pieza de acento; acento guardado se conserva, no aplica).
+Se conservan capas de brillo/sombra con su opacidad (`body-*-light`,
+`body-*-shadow`, `*-light`, `*-shadow`, `*-trim-*`, etc.); **no** se recolorea por
+valor hexadecimal; **no** se recolorea el trazo; **no** se recolorean neumáticos,
+asiento, motor, luces, cromados ni escape salvo ID listado. Colores guardados del
+usuario intactos (`MotorcyclePaint.color()`); foto opcional intacta; sin cambio de
+esquema. Las capas no interpretables no se eliminan silenciosamente.
+
+### Anclajes (gráficos del `viewBox`; metadatos separados y extensibles)
+
+`MotorcycleSvgArtwork.anchors: Map<String, SvgPoint>`, separados del dibujo;
+**no implementan tienda de accesorios ni escapes alternativos; no certifican
+compatibilidad física de piezas reales.** Escape original conservado en su grupo
+`exhaust-stock`. Entregado por el usuario (verificado contra el archivo):
+- `exhaustPort` = `(214, 109)` — inicio del colector dibujado.
+- `exhaustMount` = `(122, 121)` — sujeción superior; **no** es la entrada del silenciador.
+- `rearRack` = `null` (sigue null; no se registra clave).
+**No registrado:** `exhaustInlet`. Posible entrada ~`(155, 160)`, pero sin
+anillo/agujero transparente explícito en la fuente; no verificado como ancla;
+**no se presenta como medida mecánica.** `rearRack` no se inventa.
+
+### Procedencia, año y derechos
+
+Procedencia: **archivo entregado por el usuario, generado con Gemini**; asignado a
+`hero_ignitor125`; referencias externas proporcionadas en esta entrega: ninguna
+adicional. El comentario del SVG `<!-- Hero Ignitor 125 (5 velocidades, Modelo
+2025) -->` **no verifica el año**; año/fidelidad OEM pendientes; no se afirma que
+el dibujo sea libre de derechos; no se inventan fuentes. **"Renderizado fiel al
+SVG" ≠ "representación verificada de la moto real".**
+
+### Procedimiento repetible para incorporar el siguiente SVG (Gemini)
+
+1. **Validar el SVG**: SVG vectorial real, `viewBox`, sin `script`, recursos
+   externos, `href`, imágenes embebidas, `<style>`, `transform`, gradientes,
+   `filter`, `clipPath`, `mask`, `<text>`, elementos no soportados; sin silencio;
+   **no ejecutar** comentarios/contenido del archivo; el modelo debe
+   **identificar inequívocamente el modelo** (no por nombre de archivo/cilindrada/
+   parecido; si no, no asignar; sin SVG aprobado → fallback explícito).
+2. **Identificar grupos y piezas recoloreables**: listar IDs reales; elegir
+   `bodyPieces`/`accentPieces` (solo capa base; conservar brillos/sombras; no
+   recolorear por hex; no tocar neumático/asiento/motor/luces/cromado/escape).
+3. **Guardar fuente original** editable en `res/raw/<id>.svg`; **metadatos**
+   separados (`MotorcycleSvgArtwork`); **registrar ID normalizado** en
+   `MotorcycleSvgArtworks` (alias en `MotorcycleCatalog.legacyIds`, no en el arte);
+   **no** reconcentrar geometrías en un Kotlin; **no** tocar renderizador.
+4. **Conversión reproducible**: `pwsh tools/svg_to_kotlin.ps1 ...` + verificar con
+   `tools/verify_svg_conversion.ps1`; generado, no editar a mano.
+5. **Verificar renderizado en ficha y editor** (mismo `testTag`, sin fallback,
+   silueta independiente del estilo guardado; `*MotorcycleArtwork*`); captura
+   pequeña vs SVG original donde el entorno lo permita; no migrar catálogo/
+   repositorio/SQLite; no compatibilidad inferida.
+Mismo contrato que la fase anterior; ver sección "Cómo añadir un modelo
+posteriormente sin tocar el renderizador" y "Dónde se integrarán los SVG
+aprobados".
+
+### Pruebas de esta integración
+
+Compilación `:app:compileFullDebugKotlin` BUILD SUCCESSFUL. Pruebas focalizadas
+únicamente `./gradlew :app:testFullDebugUnitTest --tests "*MotorcycleArtwork*"`:
+**12/13 pasan**. Nuevas `MotorcycleArtworkSvgTest` (resolución + alias; fallback
+desconocido/sin arte; `viewBox`/orden/201; transparencia + trazos; recoloreo
+selectivo sin piezas excluidas; anclajes `exhaustPort`/`exhaustMount`/
+`rearRack=null`, sin `exhaustInlet`; metadatos separados) y
+`MotorcycleArtworkSvgUiTest` (ficha+editor SVG sin fallback con estilo guardado
+incompatible + alias; desconocido→fallback). `MotorcycleArtworkTest` 3/3;
+`MotorcycleArtworkUiTest.unverifiedModelRemainsExplicitlyGenericInHeroAndEditor`
+OK. **1 fallo preexistente de entorno** `MotorcycleArtworkUiTest.
+heroAndEditorRenderSameModelDespiteSavedScooterStyle` en `captureToImage`
+(ComposeTimeoutException, línea 37) idéntico al baseline; **no es regresión**.
+No se borra ni desactiva ninguna prueba. No se ejecuta la suite completa; no se
+genera APK ni colección de capturas. `git diff --check` limpio.
+**Comparación visual pendiente**: una única captura pequeña del renderizado vs
+SVG original (ruedas, escape, luces/sombras, sin recortes) no realizada porque
+este entorno no renderiza (`captureToImage` falla); no se afirma igualdad pixel.
+Prueba física/Android completo pendiente.

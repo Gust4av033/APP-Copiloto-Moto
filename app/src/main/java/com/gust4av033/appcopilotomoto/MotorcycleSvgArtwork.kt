@@ -1,0 +1,37 @@
+package com.gust4av033.appcopilotomoto
+
+import com.gust4av033.appcopilotomoto.artwork.HeroIgnitor125SvgArtwork
+
+/**
+ * Metadatos de integración de un SVG aprobado, separados del dibujo (que vive en [SvgVector]).
+ * Sin dependencias Compose. Coordenadas gráficas del `viewBox`.
+ *
+ * Los anclajes NO certifican compatibilidad física de piezas reales; `rearRack` sigue null;
+ * no hay tienda de accesorios ni escapes alternativos.
+ */
+internal data class MotorcycleSvgArtwork(
+    /** ID normalizado del modelo (`MotorcycleCatalog.canonicalId`), p. ej. `hero_ignitor125`. */
+    val id: String,
+    /** SVG original editable en `res/raw`; fuente de la conversión reproducible. */
+    val sourceRawName: String,
+    /** Geometría vectorial generada reproduciblemente desde [sourceRawName]; no editar a mano. */
+    val vector: SvgVector,
+    /** Piezas cuya capa base admite el color de carrocería (`body`); no toca brillos/sombras. */
+    val bodyPieces: Set<String> = emptySet(),
+    /** Piezas cuya capa base admite el color de acento; vacío si el SVG no define ninguna. */
+    val accentPieces: Set<String> = emptySet(),
+    /** Anclajes extensibles por nombre. Claves conocidas: exhaustPort, exhaustMount, rearRack, exhaustInlet. */
+    val anchors: Map<String, SvgPoint> = emptyMap(),
+    /** Procedencia y límites (año/fidelidad OEM no demostrados, generado con Gemini por el usuario, etc.). */
+    val provenance: String = ""
+)
+
+/** Registro de SVG aprobados; no depende de Compose. `find` canonicaliza IDs (alias legado incluido). */
+internal object MotorcycleSvgArtworks {
+    val referenced = listOf(
+        HeroIgnitor125SvgArtwork
+    ).associateBy { it.id }
+
+    fun find(catalogId: String?): MotorcycleSvgArtwork? =
+        referenced[MotorcycleCatalog.canonicalId(catalogId)]
+}
