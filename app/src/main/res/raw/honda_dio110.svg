@@ -1,0 +1,141 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 210" width="360" height="210">
+  <!-- Honda Scooter Dio 110 (Modelo 2027, Honda El Salvador) -->
+
+  <g id="frame">
+    <!-- Plataforma / piso plano abierto y bajo de scooter (paso libre entre piernas) -->
+    <path d="M 234,148 L 154,148 L 146,160 L 228,160 Z" fill="#1E2126"/>
+    <path d="M 232,149.5 L 155,149.5" fill="none" stroke="#FFFFFF" stroke-width="1.3" opacity="0.16" stroke-linecap="round"/>
+    <!-- Caballete central y guardafango trasero corto con portaplaca -->
+    <path d="M 142,162 L 122,188 L 127,188 L 148,163 Z" fill="#1B1E23"/>
+    <path d="M 76,118 L 62,126 L 56,154 L 62,155 L 71,134 L 83,125 Z" fill="#1D2025"/>
+  </g>
+
+  <g id="rear-wheel">
+    <!-- Neumático 90/100-10 -->
+    <circle cx="102.0" cy="155.5" r="28.0" fill="none" stroke="#1C1F24" stroke-width="13.0"/>
+    <path d="M 77,148 A 28.0,28.0 0 0,1 127,148" fill="none" stroke="#FFFFFF" stroke-width="2.0" opacity="0.10" stroke-linecap="round"/>
+    <path d="M 78,166 A 28.0,28.0 0 0,0 126,166" fill="none" stroke="#000000" stroke-width="2.6" opacity="0.35" stroke-linecap="round"/>
+    <!-- Rin convencional de acero estampado negro -->
+    <circle cx="102.0" cy="155.5" r="21.5" fill="#262A31" stroke="#3D434E" stroke-width="1.4"/>
+    <circle cx="102.0" cy="155.5" r="19.5" fill="none" stroke="#FFFFFF" stroke-width="0.8" opacity="0.18"/>
+    <circle cx="114.05" cy="158.73" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="105.23" cy="167.55" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="93.18" cy="164.32" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="89.95" cy="152.27" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="98.77" cy="143.45" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="110.82" cy="146.68" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="102.0" cy="155.5" r="6.5" fill="#323740"/>
+    <circle cx="102.0" cy="155.5" r="2.8" fill="#9AA2AE"/>
+  </g>
+
+  <g id="rear-suspension">
+    <!-- Amortiguador trasero compacto oculto parcialmente bajo carrocería -->
+    <path d="M 106,144 L 114,120" fill="none" stroke="#2D323A" stroke-width="5.2" stroke-linecap="round"/>
+    <circle cx="106" cy="144" r="2.6" fill="#464C56"/>
+  </g>
+
+  <g id="front-wheel">
+    <!-- Neumático 90/100-10 -->
+    <circle cx="266.0" cy="155.5" r="28.0" fill="none" stroke="#1C1F24" stroke-width="13.0"/>
+    <path d="M 241,148 A 28.0,28.0 0 0,1 291,148" fill="none" stroke="#FFFFFF" stroke-width="2.0" opacity="0.10" stroke-linecap="round"/>
+    <path d="M 242,166 A 28.0,28.0 0 0,0 290,166" fill="none" stroke="#000000" stroke-width="2.6" opacity="0.35" stroke-linecap="round"/>
+    <!-- Rin convencional de acero estampado negro (tambor delantero) -->
+    <circle cx="266.0" cy="155.5" r="21.5" fill="#262A31" stroke="#3D434E" stroke-width="1.4"/>
+    <circle cx="266.0" cy="155.5" r="19.5" fill="none" stroke="#FFFFFF" stroke-width="0.8" opacity="0.18"/>
+    <circle cx="278.05" cy="158.73" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="269.23" cy="167.55" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="257.18" cy="164.32" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="253.95" cy="152.27" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="262.77" cy="143.45" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="274.82" cy="146.68" r="2.7" fill="#14161A" stroke="#3B4049" stroke-width="0.7"/>
+    <circle cx="266.0" cy="155.5" r="6.5" fill="#323740"/>
+    <circle cx="266.0" cy="155.5" r="2.8" fill="#9AA2AE"/>
+  </g>
+
+  <g id="engine">
+    <!-- Carcasa circular negra del ventilador de refrigeración por aire forzado -->
+    <circle cx="144" cy="150" r="14.5" fill="#23272D" stroke="#3A3F49" stroke-width="1.2"/>
+    <circle cx="144" cy="150" r="9.5" fill="#181B20"/>
+    <path d="M 136,147 L 152,147 M 136,150 L 152,150 M 136,153 L 152,153" fill="none" stroke="#464C56" stroke-width="1.2" stroke-linecap="round"/>
+    <!-- Estribo plegado de pasajero -->
+    <path d="M 152,145 L 160,145" fill="none" stroke="#8C95A2" stroke-width="3.2" stroke-linecap="round"/>
+  </g>
+
+  <g id="front-fork">
+    <!-- Horquilla telescópica compacta bajo el escudo frontal -->
+    <path d="M 250,115 L 266,155.5" fill="none" stroke="#252930" stroke-width="7.4" stroke-linecap="round"/>
+    <path d="M 252,116 L 267.5,154" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.18" stroke-linecap="round"/>
+    <!-- Reflector lateral ámbar en horquilla -->
+    <circle cx="258" cy="134" r="2.4" fill="#F59E0B"/>
+    <!-- Guardafango delantero envolvente oscuro -->
+    <path d="M 234,142 C 238,124 254,116 274,117 C 287,118 297,124 301,132 L 296,135 C 288,127 277,124 265,125 C 250,126 242,134 239,144 Z" fill="#1E2126"/>
+    <path d="M 246,125 C 260,119 278,119 294,127" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.16" stroke-linecap="round"/>
+    <!-- Puño derecho del manubrio -->
+    <path d="M 235,64 L 222,66" fill="none" stroke="#181A1F" stroke-width="6.2" stroke-linecap="round"/>
+  </g>
+
+  <g id="exhaust-stock">
+    <!-- Escape compacto bajo derecho de scooter con protector térmico largo negro -->
+    <path d="M 140,162 L 122,163" fill="none" stroke="#252930" stroke-width="5.4" stroke-linecap="round"/>
+    <path id="exhaust-muffler-base" d="M 134,154 L 78,140 C 74,139.5 71,142.5 71,147 L 72,154 C 73,158 76,160 80,160.5 L 132,167 C 136,167.5 139,165 139,160.5 C 139,157 137,154.5 134,154 Z" fill="#1E2126"/>
+    <path id="exhaust-shield-base" d="M 129,154 L 83,143 C 80,142.5 78.5,144.5 78.5,148 L 79,153 C 80,155.5 82,157 85,157.5 L 128,164 C 131,164.5 133,162.5 133,159 C 133,156 131.5,154.5 129,154 Z" fill="#2B3038"/>
+    <path id="exhaust-shield-light" d="M 128,155 L 83,144.2 L 82.5,146.5 L 127.5,157.2 Z" fill="#FFFFFF" opacity="0.16"/>
+    <circle cx="88" cy="151" r="1.3" fill="#9AA2AE"/>
+    <circle cx="122" cy="158.5" r="1.3" fill="#9AA2AE"/>
+    <!-- Salida corta trasera -->
+    <path d="M 73,142 L 66,141 L 66,147 L 72,148 Z" fill="#3B4049"/>
+  </g>
+
+  <g id="seat">
+    <!-- Agarradera trasera metálica gris oscuro/plateado al ras del colín -->
+    <path d="M 88,89 L 62,86 C 58,86 57,90 60,92.5 L 82,96 Z" fill="#6E7682"/>
+    <path d="M 86,89.8 L 62,87" fill="none" stroke="#FFFFFF" stroke-width="1.1" opacity="0.45" stroke-linecap="round"/>
+    <!-- Asiento ancho de scooter de una sola pieza -->
+    <path id="seat-base" d="M 176,97 C 156,99 130,96 106,91 C 92,88.5 80,87.5 72,88.5 C 68,89.5 67,96 71,102 C 92,106 126,109 156,109 C 169,109 178,106 179,101 C 179,98.5 178,97.2 176,97 Z" fill="#202329"/>
+    <path id="seat-light" d="M 174,98 C 154,99.8 129,96.8 106,92 C 93,89.5 82,88.8 74,89.8 C 92,93.5 122,97.5 152,100.5 C 164,101.5 171,101 174,99.5 Z" fill="#FFFFFF" opacity="0.14"/>
+    <path id="seat-shadow" d="M 71,102 C 92,106 126,109 156,109 C 169,109 178,106 179,101 L 177,99.5 C 168,104 152,105.5 126,104.5 C 102,103.5 84,101 72,98.5 Z" fill="#000000" opacity="0.34"/>
+  </g>
+
+  <g id="body-tank">
+    <!-- Contraplaca interior del escudo y faldón inferior negro (zona paso/depósito interno) -->
+    <path d="M 244,82 L 222,148 L 234,148 L 254,84 Z" fill="#22252B"/>
+    <path d="M 176,106 L 154,148 L 166,148 L 184,108 Z" fill="#22252B"/>
+  </g>
+
+  <g id="body-side">
+    <!-- Carrocería lateral trasera voluminosa y envolvente de scooter (recoloreable) -->
+    <path id="body-side-base" d="M 178,105 C 156,109 124,109 94,104 L 68,99 L 64,114 C 76,125 104,138 134,144 L 158,146 L 178,116 Z" fill="#C81E2B"/>
+    <path id="body-side-light" d="M 175,107 C 154,110.5 124,110.5 94,105.5 L 70,101 L 70,108 C 94,113.5 128,118 168,116 Z" fill="#FFFFFF" opacity="0.24"/>
+    <path id="body-side-shadow" d="M 64,114 C 76,125 104,138 134,144 L 158,146 L 166,134 C 138,134 102,126 70,111 Z" fill="#000000" opacity="0.26"/>
+    <!-- Moldura inferior negra del costado -->
+    <path d="M 158,146 L 134,144 L 116,138 L 122,149 L 154,152 Z" fill="#1E2126"/>
+  </g>
+
+  <g id="body-front">
+    <!-- Cubierta compacta del manubrio (recoloreable) -->
+    <path id="body-front-bar-base" d="M 228,60 C 232,54 244,53 254,57 L 258,72 L 236,75 L 226,68 Z" fill="#C81E2B"/>
+    <path id="body-front-bar-light" d="M 231,60 C 235,56 244,55.5 252,58.5 L 253,64 L 232,65 Z" fill="#FFFFFF" opacity="0.26"/>
+    <!-- Escudo frontal ancho y anguloso con faro integrado (recoloreable) -->
+    <path id="body-front-base" d="M 244,76 L 274,80 L 289,108 L 274,132 L 240,148 L 230,146 L 244,102 Z" fill="#C81E2B"/>
+    <path id="body-front-light" d="M 248,79 L 272,82 L 283,104 L 266,104 L 246,96 Z" fill="#FFFFFF" opacity="0.24"/>
+    <path id="body-front-shadow" d="M 230,146 L 240,148 L 274,132 L 284,116 L 264,126 L 236,138 Z" fill="#000000" opacity="0.26"/>
+  </g>
+
+  <g id="lights">
+    <!-- FARO PRINCIPAL INTEGRADO EN EL ESCUDO FRONTAL (rasgo Honda Dio 110) -->
+    <path d="M 275,83 L 289,107 L 280,119 L 271,113 L 270,92 Z" fill="#E8EEF5"/>
+    <path d="M 275.5,85 L 286.5,106.5 L 279.5,116 L 272.5,111 L 272,92.5 Z" fill="#FFFFFF" opacity="0.88"/>
+    <!-- Pequeña luz de posición superior en cubierta del manubrio -->
+    <path d="M 254,58 L 259,64 L 255,70 L 251,68 Z" fill="#E6ECF2"/>
+    <!-- Luz trasera integrada en el colín + reflector rojo en guardafango -->
+    <path d="M 68,99 L 62,102 L 61,112 L 66,113 L 69,105 Z" fill="#E02424"/>
+    <path d="M 62,135 L 65,136 L 63.5,142 L 60.5,141 Z" fill="#DC2626"/>
+  </g>
+
+  <g id="mirrors">
+    <!-- Espejo alto negro sobre varilla larga -->
+    <path d="M 235,58 L 230,38 L 224,33" fill="none" stroke="#1E2126" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 211,29.5 C 213.5,26.5 223,25.8 231,28 C 233.5,29 233.5,34 230,35.5 C 224,36.8 215.5,36.2 211,33.8 C 209.5,32.8 209.5,31 211,29.5 Z" fill="#1F2228"/>
+    <path d="M 213.5,29 C 218,27.8 225,27.6 230,29.2 C 226,30.5 218.5,30.5 213.5,29 Z" fill="#FFFFFF" opacity="0.22"/>
+  </g>
+</svg>
