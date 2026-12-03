@@ -593,6 +593,18 @@ class MainActivity : ComponentActivity() {
                         Toast.makeText(this@MainActivity, configurationNotice, Toast.LENGTH_LONG).show()
                     }
                 },
+                onPlaceSearch = { query ->
+                    // Reutiliza NavigationProvider.search del proveedor elegido; no crea proveedor/motor; enviado/abierto != encontrado/ruta; sin fallback silencioso.
+                    runCatching {
+                        val provider = if (navigationProvider == NavigationApp.WAZE) WazeNavigationProvider(this@MainActivity) else GoogleMapsNavigationProvider(this@MainActivity)
+                        val target = provider.search(query).getOrThrow()
+                        startActivity(target.launchIntent)
+                        NavigationRequestStore.recordDispatched(this@MainActivity, target)
+                    }.onFailure {
+                        configurationNotice = getString(R.string.map_search_provider_unavailable)
+                        Toast.makeText(this@MainActivity, configurationNotice, Toast.LENGTH_LONG).show()
+                    }
+                },
                 onRefreshMotorcycle = { motorcycleWork() },
                 onSaveMotorcycle = { draft -> motorcycleWork(
                     if (draft.photoUri != null) R.string.motorcycle_photo_error else R.string.motorcycle_save_error

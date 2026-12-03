@@ -147,3 +147,68 @@ Compose diurnas/nocturnas, fuente 100/200 %, orientación vertical/horizontal y
 estados de reposo/sesión. El mapa de esas capturas es un fixture identificado,
 no una prueba de cartografía real; la densidad final de rótulos requiere
 captura nativa con teselas y se mantiene pendiente.
+
+## Búsqueda de lugares en el mapa principal
+
+### Alcance
+Entrada pública adicional sobre `RideMapScreen`, **sin rediseño del mapa**, sin
+tocar motor de mapa/`NativeTripMap`/`MotorcycleMapModel`/cámara/estado, sin
+permisos, GPS, voz/audio, notificaciones, burbuja, manifiestos, privacidad,
+preferencias persistidas ni contrato de navegación, sin 3D ni dependencias.
+No inicia GPS/micrófono/voz/viaje/navegación al dibujar ni al abrir; no reinicia
+cámara/estado. **No** es trabajo de modelo 3D ni piezas.
+
+### Componentes
+- `R.drawable.ic_search`: lupa vectorial 24dp, mismo lenguaje `Glass`.
+- `GlassIconButton` (`map_search`, 48 dp `Glass.iconButtonSize`, TalkBack,
+  `Role.Button`, descripción `map_search_open`, estado visible deshabilitado; no
+  solo color). Alineado con controles de mapa, **no tapa atribución/dock/controles**.
+- `MapSearchSheet` (`presentation.components`): `ModalBottomSheet` adaptable
+  (`imePadding`, scroll, `LITE`, `GlassPanel`), campo `map_search_field`,
+  acción `map_search_submit`, borrar `map_search_clear`, cerrar `map_search_close`;
+  foco/teclado gestionados; `maxLength=PlaceSearchParser.MAX_LENGTH`;
+  `ImeAction.Search`. Vertical/horizontal/fuente grande claro/oscuro.
+
+### Reutilización existente (no duplica proveedor/motor/controlador)
+- Validación `PlaceSearchParser.valid` (2..160, letra/dígito, sin control).
+- `CopilotActions.onPlaceSearch: (String) -> Unit` (default no-op; resto intacto).
+- `state.navigationProvider` (`NavigationApp`) + `state.navigationAvailable`.
+- **Despacho real** en `MainActivity`: `NavigationProvider.search(query)`
+  (`WazeNavigationProvider`/`GoogleMapsNavigationProvider`, proveedor elegido;
+  `waze://`/`geo:` existentes) → `startActivity(AppTarget.launchIntent)` →
+  `NavigationRequestStore.recordDispatched`. **No crea proveedor ni motor.**
+- **Enviado/abierto ≠ lugar encontrado ≠ ruta iniciada** (`map_search_sent` +
+  `map_search_external_note`). **No inventa resultados/sugerencias/historial/
+  cercanos/datos**; **no muestra lista in-app**.
+- **No hay API real de resultados dentro de APP**: hoja lista para el flujo;
+  nota breve localizada; no se finja búsqueda integrada.
+- **Errores reales**: consulta inválida `map_search_invalid`;
+  proveedor no disponible `map_search_provider_unavailable`; fallo de despacho →
+  aviso, **sin fallback silencioso**; nada inferido.
+
+### Viaje en movimiento
+`moving = tripActive && !stopped` (mismo `RideUiPhase`, `speed != null`, `< 3`).
+**No infiere “detenido” si velocidad ausente/vencida.** Botón deshabilitado +
+hoja cerrada + `map_search_moving` + envío bloqueado (`canSubmit`); **no teclado
+que distraiga**; patrón previo (`stopped`, cierre automático).
+**GPS no se activa.**
+
+### Strings / estado / rendimiento
+Cadenas localizables `map_search_*`; espaciado 4dp; `GlassMode.LITE`; sin
+`shadowElevation`, sin valores sueltos, sin colores/radios/alphas/tamaños nuevos
+salvo reusar `Glass`; **nada por frame**; sin animación continua; sin desenfocar
+controles; `searchOpen` `rememberSaveable`; sin per-frame; sin permisos.
+
+### Efecto en otras superficies
+**Inicio, Viaje, burbuja y notificación no cambian**; voz/audio/GPS/micrófono/
+navegación no se disparan por esto; **Mi Moto intacta**; no hay fallback nuevo.
+No cambia `LAST`/`POST_NOTIFICATIONS`/firma/Gradle. Deuda visual: verificación
+nativa con teselas/TalkBack/200 %/horizontal pendiente en dispositivo.
+
+### Pruebas
+`MapSearchUiTest` (8, renderizador de prueba identificado, **no captura nativa**):
+botón abre/cierra preservando mapa; válido→despacha `trim` + "enviado…no
+confirma"; inválido bloquea + error; proveedor no disponible; borrar; protección
+en movimiento; fuente 200 % vertical + horizontal. Dirigidas `TripMapUiTest`,
+`MapWeatherUiTest`, `MapSearchUiTest`, `SettingsContrastTest`; compilación.
+No suite completa.

@@ -206,6 +206,8 @@ fun CopilotScreen.visibleFor(state: CopilotUiState): CopilotScreen =
 data class CopilotActions(
     val onMapOnlineChange: (Boolean) -> Unit = {},
     val onOpenTripNavigator: () -> Unit = {},
+    /** Despacha una busqueda de lugar al proveedor elegido (existente); no confirma resultado ni ruta. */
+    val onPlaceSearch: (String) -> Unit = {},
     val onWeatherEnabled: (Boolean) -> Unit = {},
     val onWeatherArea: (com.gust4av033.appcopilotomoto.WeatherArea) -> Unit = {},
     val onRefreshWeather: () -> Unit = {},

@@ -68,4 +68,16 @@
     <string name="map_audio_short_unknown">Audio?</string>
     <string name="map_audio_short_headset">Casco</string>
     <string name="map_audio_short_none">Sin casco</string>
-</resources>
+    <string name="map_search_open">Buscar un lugar</string>
+    <string name="map_search_title">Buscar un lugar</string>
+    <string name="map_search_field">Buscar</string>
+    <string name="map_search_placeholder">Lugar, dirección o punto</string>
+    <string name="map_search_action">Buscar</string>
+    <string name="map_search_clear">Borrar la búsqueda</string>
+    <string name="map_search_close">Cerrar la búsqueda</string>
+    <string name="map_search_provider">Se enviará a %1$s</string>
+    <string name="map_search_provider_unavailable">El proveedor elegido no está disponible.</string>
+    <string name="map_search_moving">Búsqueda desactivada con la moto en movimiento.</string>
+    <string name="map_search_invalid">Escribe entre 2 y 160 caracteres con al menos una letra o número.</string>
+    <string name="map_search_external_note">Se abre la búsqueda en el proveedor; no hay resultados dentro de APP ni se confirma que se encuentre el lugar o inicie una ruta.</string>
+    <string name="map_search_sent">Búsqueda enviada a %1$s; no confirma que se encuentre el lugar ni que inicie una ruta.</string></resources>

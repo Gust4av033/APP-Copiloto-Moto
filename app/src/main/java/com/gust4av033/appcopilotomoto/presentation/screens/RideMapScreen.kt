@@ -74,8 +74,11 @@ internal fun RideMapScreen(
     val density = LocalDensity.current
     var dockHeight by remember { mutableStateOf(0.dp) }
     var detailsOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(stopped) { if (!stopped) detailsOpen = false }
+    // Durante viaje en movimiento no se abre ni se mantiene abierta la busqueda (no distraer); no infiere detenido si velocidad ausente/vencida.
+    LaunchedEffect(state.tripActive, stopped) { if (state.tripActive && !stopped) searchOpen = false }
 
     BoxWithConstraints(modifier) {
         val landscape = maxWidth > maxHeight && maxWidth >= 520.dp
@@ -105,6 +108,18 @@ internal fun RideMapScreen(
                     enabled = stopped, onClick = { detailsOpen = true },
                     modifier = Modifier.align(Alignment.TopStart).padding(Glass.mapScreenInset)
                         .widthIn(max = statusMaxWidth))
+                // Busqueda de lugar: mismo lenguaje visual/tamano que controles de mapa; no toca motor de mapa/camara; 48dp; TalkBack.
+                GlassIconButton(
+                    iconRes = R.drawable.ic_search,
+                    description = stringResource(R.string.map_search_open),
+                    enabled = !(state.tripActive && !stopped),
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = Glass.iconButtonSize + Glass.mapScreenInset * 2 + Glass.mapControlGap,
+                            end = Glass.mapScreenInset + Glass.iconButtonSize + Glass.mapScreenInset + Glass.mapControlGap)
+                        .testTag("map_search"),
+                    onClick = { searchOpen = true }
+                )
             }
         }
         val dock: @Composable (Modifier) -> Unit = { area ->
@@ -127,6 +142,16 @@ internal fun RideMapScreen(
                     .verticalScroll(rememberScrollState())
             )
         }
+    }
+
+    if (searchOpen) {
+        MapSearchSheet(
+            providerLabel = state.navigationProvider.label,
+            providerAvailable = state.navigationAvailable,
+            moving = state.tripActive && !stopped,
+            onDismiss = { searchOpen = false },
+            onSubmit = { query -> actions.onPlaceSearch(query) }
+        )
     }
 
     if (detailsOpen && stopped) {
