@@ -1,6 +1,7 @@
 package com.gust4av033.appcopilotomoto.presentation.components
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -19,6 +20,7 @@ import com.gust4av033.appcopilotomoto.SvgEllipseElement
 import com.gust4av033.appcopilotomoto.SvgFillRule
 import com.gust4av033.appcopilotomoto.SvgPathElement
 import com.gust4av033.appcopilotomoto.SvgRecolor
+import com.gust4av033.appcopilotomoto.SvgRectElement
 import com.gust4av033.appcopilotomoto.SvgStrokeCap
 import com.gust4av033.appcopilotomoto.SvgStrokeJoin
 import com.gust4av033.appcopilotomoto.SvgVector
@@ -76,6 +78,12 @@ private fun DrawScope.drawSvgElement(element: SvgElement, parsed: ParsedSvgPaths
                 topLeft = Offset(element.cx - element.rx, element.cy - element.ry),
                 size = Size(2f * element.rx, 2f * element.ry)
             )
+            is SvgRectElement -> drawRoundRect(
+                color = fillColor,
+                topLeft = Offset(element.x, element.y),
+                size = Size(element.width, element.height),
+                cornerRadius = CornerRadius(element.rx, element.ry)
+            )
         }
     }
 
@@ -106,6 +114,13 @@ private fun DrawScope.drawSvgElement(element: SvgElement, parsed: ParsedSvgPaths
                 strokeColor,
                 topLeft = Offset(element.cx - element.rx, element.cy - element.ry),
                 size = Size(2f * element.rx, 2f * element.ry),
+                style = stroke
+            )
+            is SvgRectElement -> drawRoundRect(
+                color = strokeColor,
+                topLeft = Offset(element.x, element.y),
+                size = Size(element.width, element.height),
+                cornerRadius = CornerRadius(element.rx, element.ry),
                 style = stroke
             )
         }

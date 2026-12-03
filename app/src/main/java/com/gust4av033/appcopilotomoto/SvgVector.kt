@@ -46,6 +46,17 @@ internal data class SvgCircleElement(
     override val style: SvgPaintStyle
 ) : SvgElement
 
+internal data class SvgRectElement(
+    override val id: String?,
+    val x: Float,
+    val y: Float,
+    val width: Float,
+    val height: Float,
+    val rx: Float,
+    val ry: Float,
+    override val style: SvgPaintStyle
+) : SvgElement
+
 internal data class SvgEllipseElement(
     override val id: String?,
     val cx: Float,

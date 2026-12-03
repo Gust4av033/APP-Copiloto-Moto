@@ -13,6 +13,9 @@ import com.gust4av033.appcopilotomoto.artwork.YamahaXtz125SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroEcoDeluxeSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroHunk150XtecSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroIgnitor125SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.KatanaSmx150SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.KatanaSmx200SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.TvsApache1604vSvgArtwork
 
 /**
  * Metadatos de integración de un SVG aprobado, separados del dibujo (que vive en [SvgVector]).
@@ -53,7 +56,10 @@ internal object MotorcycleSvgArtworks {
         SuzukiGn125fSvgArtwork,
         YamahaCruxRevSvgArtwork,
         YamahaFzFi20SvgArtwork,
-        YamahaXtz125SvgArtwork
+        YamahaXtz125SvgArtwork,
+        TvsApache1604vSvgArtwork,
+        KatanaSmx150SvgArtwork,
+        KatanaSmx200SvgArtwork
     ).associateBy { it.id }
 
     fun find(catalogId: String?): MotorcycleSvgArtwork? =
