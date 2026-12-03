@@ -1,0 +1,215 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 210" width="360" height="210">
+  <!-- Suzuki AX4 (El Salvador, año no confirmado) -->
+
+  <g id="frame">
+    <path d="M 240,67 L 172,85 L 154,137 L 160,141 L 177,91 L 242,74 Z" fill="#23272D"/>
+    <path d="M 238,72 L 222,126 L 213,157 L 163,157 L 156,139 L 162,139 L 168,151 L 208,151 L 216,123 L 232,71 Z" fill="#1D2026"/>
+    <path d="M 166,85 L 114,84 L 56,80 L 56,86 L 114,90 L 164,91 Z" fill="#282C33"/>
+    <!-- Guardabarros trasero negro con reflector redondo ámbar -->
+    <path d="M 41,117 C 46,98 66,89 92,90 L 96,95 C 74,94 55,103 48,119 Z" fill="#1F2228"/>
+    <path d="M 55,84 L 42,89 L 33,115 L 38,117 L 49,97 L 60,90 Z" fill="#1D2025"/>
+    <circle cx="38.5" cy="105" r="2.2" fill="#F59E0B"/>
+    <!-- Basculante trasero -->
+    <path d="M 155,140 L 85.0,141 L 85.0,147.5 L 155,147 Z" fill="#2C3139"/>
+    <path d="M 152,141.5 L 89,142.3" fill="none" stroke="#FFFFFF" stroke-width="1.1" opacity="0.18" stroke-linecap="round"/>
+    <path d="M 164,157 L 145,167 L 149,170 L 169,160 Z" fill="#1B1E23"/>
+  </g>
+
+  <g id="rear-wheel">
+    <!-- Neumático delgado de trabajo -->
+    <circle cx="85.0" cy="144.0" r="40.5" fill="none" stroke="#1E2126" stroke-width="11.0"/>
+    <path d="M 47,135 A 40.5,40.5 0 0,1 123,135" fill="none" stroke="#FFFFFF" stroke-width="2.0" opacity="0.10" stroke-linecap="round"/>
+    <path d="M 48,157 A 40.5,40.5 0 0,0 122,157" fill="none" stroke="#000000" stroke-width="2.6" opacity="0.34" stroke-linecap="round"/>
+    <!-- Aro cromado/plateado + rayos metálicos de alambre -->
+    <circle cx="85.0" cy="144.0" r="33.4" fill="none" stroke="#9AA3B0" stroke-width="3.2"/>
+    <circle cx="85.0" cy="144.0" r="33.8" fill="none" stroke="#FFFFFF" stroke-width="1.0" opacity="0.55"/>
+    <path d="M 95.5,144.0 L 116.05,152.9" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 94.87,147.59 L 117.22,146.25" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 93.04,150.75 L 103.06,170.78" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 90.25,153.09 L 108.23,166.44" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 86.82,154.34 L 81.62,176.12" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 83.18,154.34 L 88.38,176.12" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 79.75,153.09 L 61.77,166.44" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 76.96,150.75 L 66.94,170.78" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 75.13,147.59 L 52.78,146.25" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 74.5,144.0 L 53.95,152.9" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 75.13,140.41 L 58.87,125.01" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 76.96,137.25 L 55.49,130.86" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 79.75,134.91 L 77.19,112.66" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 83.18,133.66 L 70.84,114.97" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 86.82,133.66 L 99.16,114.97" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 90.25,134.91 L 92.81,112.66" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 93.04,137.25 L 114.51,130.86" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 94.87,140.41 L 111.13,125.01" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <!-- Tambor trasero -->
+    <circle cx="85.0" cy="144.0" r="11.0" fill="#A8B0BC"/>
+    <circle cx="85.0" cy="144.0" r="8.2" fill="#7D8590"/>
+    <circle cx="85.0" cy="144.0" r="3.5" fill="#CFD6DF"/>
+  </g>
+
+  <g id="rear-suspension">
+    <path d="M 95.0,135.5 L 111.0,88.5" fill="none" stroke="#1A1D22" stroke-width="4.8" stroke-linecap="round" opacity="0.50"/>
+    <path d="M 99.5,136.0 L 115.5,88.0" fill="none" stroke="#2D323A" stroke-width="4.0" stroke-linecap="round"/>
+    <path d="M 111.5,99.5 L 116.0,86.2" fill="none" stroke="#1E2126" stroke-width="7.4" stroke-linecap="round"/>
+    <path d="M 98.64,127.18 L 106.38,126.74" fill="none" stroke="#23272D" stroke-width="2.35" stroke-linecap="round"/>
+    <path d="M 98.80,126.71 L 106.54,126.26" fill="none" stroke="#FFFFFF" stroke-width="0.6" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 100.11,122.79 L 107.85,122.35" fill="none" stroke="#23272D" stroke-width="2.35" stroke-linecap="round"/>
+    <path d="M 100.27,122.32 L 108.00,121.87" fill="none" stroke="#FFFFFF" stroke-width="0.6" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 101.57,118.40 L 109.31,117.96" fill="none" stroke="#23272D" stroke-width="2.35" stroke-linecap="round"/>
+    <path d="M 101.73,117.93 L 109.47,117.49" fill="none" stroke="#FFFFFF" stroke-width="0.6" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 103.03,114.02 L 110.77,113.57" fill="none" stroke="#23272D" stroke-width="2.35" stroke-linecap="round"/>
+    <path d="M 103.19,113.54 L 110.93,113.10" fill="none" stroke="#FFFFFF" stroke-width="0.6" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 104.50,109.63 L 112.23,109.18" fill="none" stroke="#23272D" stroke-width="2.35" stroke-linecap="round"/>
+    <path d="M 104.65,109.15 L 112.39,108.71" fill="none" stroke="#FFFFFF" stroke-width="0.6" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 105.96,105.24 L 113.70,104.79" fill="none" stroke="#23272D" stroke-width="2.35" stroke-linecap="round"/>
+    <path d="M 106.12,104.76 L 113.85,104.32" fill="none" stroke="#FFFFFF" stroke-width="0.6" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 107.42,100.85 L 115.16,100.41" fill="none" stroke="#23272D" stroke-width="2.35" stroke-linecap="round"/>
+    <path d="M 107.58,100.38 L 115.32,99.93" fill="none" stroke="#FFFFFF" stroke-width="0.6" opacity="0.34" stroke-linecap="round"/>
+    <circle cx="115.5" cy="88.0" r="2.9" fill="#383E47"/>
+    <circle cx="99.5" cy="136.0" r="3.0" fill="#383E47"/>
+    <circle cx="99.5" cy="136.0" r="1.2" fill="#AEB6C2"/>
+  </g>
+
+  <g id="front-wheel">
+    <circle cx="281.0" cy="144.0" r="40.5" fill="none" stroke="#1E2126" stroke-width="11.0"/>
+    <path d="M 243,135 A 40.5,40.5 0 0,1 319,135" fill="none" stroke="#FFFFFF" stroke-width="2.0" opacity="0.10" stroke-linecap="round"/>
+    <path d="M 244,157 A 40.5,40.5 0 0,0 318,157" fill="none" stroke="#000000" stroke-width="2.6" opacity="0.34" stroke-linecap="round"/>
+    <!-- Aro cromado/plateado + rayos metálicos de alambre -->
+    <circle cx="281.0" cy="144.0" r="33.4" fill="none" stroke="#9AA3B0" stroke-width="3.2"/>
+    <circle cx="281.0" cy="144.0" r="33.8" fill="none" stroke="#FFFFFF" stroke-width="1.0" opacity="0.55"/>
+    <path d="M 291.5,144.0 L 312.05,152.9" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 290.87,147.59 L 313.22,146.25" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 289.04,150.75 L 299.06,170.78" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 286.25,153.09 L 304.23,166.44" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 282.82,154.34 L 277.62,176.12" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 279.18,154.34 L 284.38,176.12" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 275.75,153.09 L 257.77,166.44" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 272.96,150.75 L 262.94,170.78" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 271.13,147.59 L 248.78,146.25" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 270.5,144.0 L 249.95,152.9" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 271.13,140.41 L 254.87,125.01" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 272.96,137.25 L 251.49,130.86" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 275.75,134.91 L 273.19,112.66" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 279.18,133.66 L 266.84,114.97" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 282.82,133.66 L 295.16,114.97" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 286.25,134.91 L 288.81,112.66" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 289.04,137.25 L 310.51,130.86" fill="none" stroke="#9AA3B0" stroke-width="0.95" stroke-linecap="round"/>
+    <path d="M 290.87,140.41 L 307.13,125.01" fill="none" stroke="#C4CCD6" stroke-width="0.95" stroke-linecap="round"/>
+    <!-- Tambor delantero plateado con brazo de leva -->
+    <circle cx="281.0" cy="144.0" r="11.5" fill="#B5BCC5"/>
+    <circle cx="281.0" cy="144.0" r="8.8" fill="#8C94A0"/>
+    <path d="M 272,138 L 266,133" fill="none" stroke="#6E7682" stroke-width="2.0" stroke-linecap="round"/>
+    <circle cx="281.0" cy="144.0" r="3.8" fill="#CFD6DF"/>
+    <circle cx="281.0" cy="144.0" r="1.6" fill="#323740"/>
+  </g>
+
+  <g id="engine">
+    <!-- Motor 113cc bitono: cilindro gris oscuro/negro + cárter aluminio plateado -->
+    <path d="M 185,96 L 214,97 L 213,129 L 181,129 Z" fill="#2A2E35"/>
+    <path d="M 186,92 C 194,89 206,90 214,94 L 214,99 L 185,98 Z" fill="#3D434E"/>
+    <path d="M 186.0,102.0 L 214.0,102.8" fill="none" stroke="#535965" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M 185.6,106.2 L 213.6,107.0" fill="none" stroke="#535965" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M 185.2,110.4 L 213.3,111.2" fill="none" stroke="#535965" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M 184.8,114.6 L 212.9,115.4" fill="none" stroke="#535965" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M 184.4,118.8 L 212.6,119.6" fill="none" stroke="#535965" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M 184.0,123.0 L 212.2,123.8" fill="none" stroke="#535965" stroke-width="1.35" stroke-linecap="round"/>
+    <path d="M 164,104 L 184,104 L 183,120 L 164,119 Z" fill="#7D8590"/>
+    <path id="engine-crankcase-base" d="M 163,131 C 166,126 182,125 198,126 C 210,127 215,134 214,144 C 213,154 204,159 189,159 C 174,159 162,154 160,145 C 159,138 160,134 163,131 Z" fill="#B8C0CA"/>
+    <path id="engine-crankcase-light" d="M 167,132 C 176,128 194,128 208,132 C 203,136 189,136 174,137 Z" fill="#FFFFFF" opacity="0.38"/>
+    <path id="engine-crankcase-shadow" d="M 161,146 C 167,154 185,157 203,154 C 210,152 213,148 214,144 C 213,154 204,159 189,159 C 174,159 162,154 161,146 Z" fill="#000000" opacity="0.24"/>
+    <circle cx="195" cy="144" r="9.4" fill="none" stroke="#848C98" stroke-width="1.3"/>
+    <!-- Kickstarter cromado y pedales -->
+    <path d="M 173,140 L 167,126 L 160,123" fill="none" stroke="#CFD5DD" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 162,123 L 156,122" fill="none" stroke="#1E2126" stroke-width="3.5" stroke-linecap="round"/>
+    <path d="M 192,156 L 212,152" fill="none" stroke="#B0B8C2" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="190" cy="157" r="3.4" fill="#23272D"/>
+    <path d="M 122,127 L 128,127" fill="none" stroke="#23272D" stroke-width="3.8" stroke-linecap="round"/>
+  </g>
+
+  <g id="front-fork">
+    <!-- Horquilla telescópica con barras cromadas y botellas inferiores plateadas -->
+    <path d="M 243,61 L 264,108" fill="none" stroke="#DCE2EA" stroke-width="4.8" stroke-linecap="round"/>
+    <path d="M 244.5,61 L 265.5,108" fill="none" stroke="#FFFFFF" stroke-width="1.4" opacity="0.72" stroke-linecap="round"/>
+    <!-- Reflector naranja en parte superior de horquilla -->
+    <circle cx="250" cy="76" r="2.4" fill="#F59E0B"/>
+    <path d="M 238,57 L 248,60 L 246,66 L 236,63 Z" fill="#252930"/>
+    <path d="M 240,57 L 229,49 L 218,50" fill="none" stroke="#CFD5DD" stroke-width="3.8" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 226,49.5 L 216,50.5" fill="none" stroke="#181A1F" stroke-width="5.6" stroke-linecap="round"/>
+    <!-- Botella inferior aluminio plateado -->
+    <path d="M 261,101 L 281.0,144.0" fill="none" stroke="#B5BCC5" stroke-width="7.8" stroke-linecap="round"/>
+    <path d="M 263,102 L 282.5,142.5" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.45" stroke-linecap="round"/>
+    <!-- Guardafango delantero pintado con extensión trasera negra -->
+    <path d="M 241,123 C 243,109 253,99 266,95 L 268,100 C 256,104 249,113 247,125 Z" fill="#1F2228"/>
+    <path id="front-fender-base" d="M 258,97 C 272,91 294,91 314,99 C 316,100.5 316,103 312,103.5 C 296,97.5 277,97 262,103.5 Z" fill="#1D4ED8"/>
+    <path id="front-fender-light" d="M 264,96 C 277,92 295,92.5 311,99 C 295,95 278,94.5 265,98.5 Z" fill="#FFFFFF" opacity="0.28"/>
+    <path id="front-fender-shadow" d="M 262,103.5 C 277,97 296,97.5 312,103.5 C 298,100.5 280,100 264,104.5 Z" fill="#000000" opacity="0.28"/>
+  </g>
+
+  <g id="exhaust-stock">
+    <path d="M 214,111 C 225,115 227,131 223,146 C 219,158 210,162 194,162 L 154,161" fill="none" stroke="#23272D" stroke-width="5.6" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 119,146 L 123,128 L 126.5,129 L 122.5,147 Z" fill="#23272D"/>
+    <!-- Silenciador negro recto con punta cónica negra y protector cromado con ranuras -->
+    <path id="exhaust-muffler-base" d="M 155,157.5 L 62,140 L 54,144 L 55,149 L 64,154 L 154,166.5 C 158,167 160,165 160,161.5 C 160,159.5 158,158 155,157.5 Z" fill="#21242A"/>
+    <path id="exhaust-muffler-light" d="M 153,158.2 L 63,141.5 L 61,143.5 L 152,160.5 Z" fill="#FFFFFF" opacity="0.14"/>
+    <path id="exhaust-muffler-shadow" d="M 154,166.5 L 64,154 L 56,149.5 L 153,163.5 Z" fill="#000000" opacity="0.34"/>
+    <!-- Protector térmico cromado alargado con ranuras -->
+    <path id="exhaust-shield-base" d="M 140,156 L 76,144.5 C 73,144 71.5,146 71.5,149 L 72,152 C 73,154 75,155 78,155.5 L 139,163.5 C 142,164 143.5,162 143.5,159.5 C 143.5,157.5 142,156.5 140,156 Z" fill="#B8C1CE"/>
+    <path id="exhaust-shield-light" d="M 139,156.8 L 76,145.5 L 75.5,147.5 L 138.5,158.8 Z" fill="#FFFFFF" opacity="0.62"/>
+    <path d="M 85,150.5 L 95,152.2 M 102,153.5 L 112,155.2 M 119,156.5 L 129,158.2" fill="none" stroke="#3B4049" stroke-width="1.4" stroke-linecap="round"/>
+  </g>
+
+  <g id="seat">
+    <!-- Agarradera / parrilla tubular trasera negra rodeando el asiento -->
+    <path d="M 68,72 L 32,70 C 29,70 28.5,73.5 31.5,75 L 59,80" fill="none" stroke="#1E2126" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 67,71.2 L 32.5,69.5" fill="none" stroke="#FFFFFF" stroke-width="0.9" opacity="0.22" stroke-linecap="round"/>
+    <path d="M 42,71.5 L 55,84" fill="none" stroke="#252930" stroke-width="2.4" stroke-linecap="round"/>
+    <!-- Asiento corrido largo y plano de trabajo -->
+    <path id="seat-base" d="M 171,74.5 C 148,75 118,74 92,72.5 C 76,71.8 64,71.5 58,72 C 55,72.5 54.5,77 57,81 C 78,82.5 114,83.5 142,83.5 C 156,83.5 165,83 171,80.5 Z" fill="#22252B"/>
+    <path id="seat-light" d="M 168,75.2 C 146,75.6 117,74.6 92,73.4 C 77,72.8 66,72.5 60,73 C 80,75 112,76.5 140,77 C 154,77.2 163,77 168,76.4 Z" fill="#FFFFFF" opacity="0.13"/>
+    <path id="seat-shadow" d="M 57,81 C 78,82.5 114,83.5 142,83.5 C 156,83.5 165,83 171,80.5 L 170,78 C 157,80 138,80.5 112,80 C 88,79.8 70,79.2 58,78.5 Z" fill="#000000" opacity="0.34"/>
+  </g>
+
+  <g id="body-side">
+    <!-- Tapa lateral pintada prolongada hacia el colín trasero (recoloreable) -->
+    <path id="body-side-base" d="M 168,82.5 L 122,82.5 C 99,81.5 74,80.5 57,80 L 48,79.5 L 47,85.5 L 57,88.5 C 76,90 99,91.5 117,93 L 128,113 L 155,112 L 168,96 Z" fill="#1D4ED8"/>
+    <path id="body-side-light" d="M 166,83.5 L 122,83.5 C 99,82.5 74,81.5 58,81 L 49,80.8 L 49.5,83.5 C 69,85 96,86.8 120,88.5 L 162,90 Z" fill="#FFFFFF" opacity="0.22"/>
+    <path id="body-side-shadow" d="M 47,85.5 L 57,88.5 C 76,90 99,91.5 117,93 L 128,113 L 155,112 L 165,99 L 151,106 L 129,106 L 118,90 C 96,88.5 74,87 56,85.5 Z" fill="#000000" opacity="0.26"/>
+  </g>
+
+  <g id="body-tank">
+    <!-- Tanque clásico tipo gota sin aletas laterales -->
+    <path id="body-tank-base" d="M 168,77 C 172,65 186,56.5 207,56 C 222,56 233,60.5 237,69 C 238,74 235,80 228,82.5 C 213,84.5 188,85 170,82.5 Z" fill="#1D4ED8"/>
+    <path id="body-tank-light" d="M 174,71.5 C 180,62 193,58 209,58 C 220,58 229,61 234,67 C 222,63.8 207,63.5 194,66 C 184,67.8 178,70 174,71.5 Z" fill="#FFFFFF" opacity="0.28"/>
+    <path id="body-tank-shadow" d="M 170,82.5 C 188,85 213,84.5 228,82.5 C 233,80.5 236,77 237,73.5 C 229,78.5 213,80 195,80.5 C 183,80.8 175,79.8 169,77.8 Z" fill="#000000" opacity="0.26"/>
+    <!-- Tapón negro -->
+    <path d="M 207,55.5 C 211,54.8 216,55 219,56.2 L 218,57.8 C 214,57.1 210,57 207,57.3 Z" fill="#23272D"/>
+  </g>
+
+  <g id="body-front">
+    <!-- Sin careta: tablero compacto y carcasa negra del faro redondo clásico -->
+    <path d="M 244,54 L 254,50 L 257,57 L 247,60 Z" fill="#23272D"/>
+    <path id="body-front-base" d="M 249,67 C 249,61 255,59 263,60 L 263,79 C 255,80 249,75 249,67 Z" fill="#22262C"/>
+    <path id="body-front-light" d="M 251,65 C 253,62 257,61 262,61.5 L 262,65 C 257,64.5 253,65 251,65 Z" fill="#FFFFFF" opacity="0.22"/>
+    <path id="body-front-shadow" d="M 250,73 C 252,77.5 257,79 263,79 L 263,75 C 257,75.5 253,74.5 250,73 Z" fill="#000000" opacity="0.34"/>
+  </g>
+
+  <g id="lights">
+    <!-- Faro redondo clásico con bisel cromado -->
+    <path d="M 262,60 L 266,60 L 266,79 L 262,79 Z" fill="#CFD6DF"/>
+    <path d="M 266,60.5 C 271,63 271,76 266,78.5 Z" fill="#EAF0F7"/>
+    <path d="M 266.5,62.5 C 269.5,65 269.5,74 266.5,76.5 Z" fill="#FFFFFF" opacity="0.85"/>
+    <!-- Direccionales ámbar en vástagos negros -->
+    <path d="M 249,68 L 255,67.5" fill="none" stroke="#1E2126" stroke-width="2.0" stroke-linecap="round"/>
+    <ellipse cx="257.5" cy="67.5" rx="3.0" ry="2.2" fill="#F59E0B"/>
+    <!-- Stop trasero rojo -->
+    <path d="M 48,79.5 L 41.5,80.5 L 41,87 L 47.5,86.5 Z" fill="#DC2626"/>
+    <path d="M 44,91 L 38.5,91.5" fill="none" stroke="#1E2126" stroke-width="1.9" stroke-linecap="round"/>
+    <ellipse cx="36.2" cy="91.5" rx="2.8" ry="2.1" fill="#F59E0B"/>
+  </g>
+
+  <g id="mirrors">
+    <path d="M 230,50 L 225,34 L 220,30" fill="none" stroke="#1E2126" stroke-width="2.0" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 207,26.5 C 209.5,24 218.5,23.5 226,25 C 228.5,26 228.5,30.5 225.5,32 C 219.5,33 211.5,32.5 207,30.5 C 205.5,29.5 205.5,27.8 207,26.5 Z" fill="#1F2228"/>
+    <path d="M 209.5,26 C 214,25 220.5,25 225,26.2 C 221.5,27.2 214.5,27.2 209.5,26 Z" fill="#FFFFFF" opacity="0.22"/>
+  </g>
+</svg>

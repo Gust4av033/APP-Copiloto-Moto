@@ -4,6 +4,9 @@ import com.gust4av033.appcopilotomoto.artwork.AktGt125SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.BajajBoxer150SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.BajajDiscover125SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.BajajNs200SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.GenesisGka150SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.SuzukiAx4SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.SuzukiGn125fSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroEcoDeluxeSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroHunk150XtecSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroIgnitor125SvgArtwork
@@ -41,7 +44,10 @@ internal object MotorcycleSvgArtworks {
         AktGt125SvgArtwork,
         BajajBoxer150SvgArtwork,
         BajajDiscover125SvgArtwork,
-        BajajNs200SvgArtwork
+        BajajNs200SvgArtwork,
+        GenesisGka150SvgArtwork,
+        SuzukiAx4SvgArtwork,
+        SuzukiGn125fSvgArtwork
     ).associateBy { it.id }
 
     fun find(catalogId: String?): MotorcycleSvgArtwork? =
