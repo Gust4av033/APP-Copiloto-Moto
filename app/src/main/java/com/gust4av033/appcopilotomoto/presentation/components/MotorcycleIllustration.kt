@@ -77,9 +77,9 @@ fun MotorcycleIllustration(appearance: MotorcycleAppearance, modifier: Modifier 
             line(237f, 92f, 282f, 150f, accent, 3f)
             if (scooter) {
                 panel(body) {
-                    moveTo(65f, 118f); quadraticBezierTo(70f, 91f, 118f, 91f)
+                    moveTo(65f, 118f); quadraticTo(70f, 91f, 118f, 91f)
                     lineTo(145f, 126f); lineTo(195f, 126f); lineTo(216f, 64f)
-                    quadraticBezierTo(237f, 51f, 248f, 70f); lineTo(231f, 142f)
+                    quadraticTo(237f, 51f, 248f, 70f); lineTo(231f, 142f)
                     lineTo(119f, 142f); close()
                 }
                 line(145f, 126f, 197f, 126f, rubber, 7f)
@@ -93,7 +93,7 @@ fun MotorcycleIllustration(appearance: MotorcycleAppearance, modifier: Modifier 
                 drawCircle(rubber, 7f, Offset(169f, 137f))
                 panel(body) {
                     moveTo(131f, 87f); cubicTo(153f, 61f, 182f, 55f, 205f, 68f)
-                    lineTo(222f, 90f); quadraticBezierTo(190f, 110f, 155f, 102f); close()
+                    lineTo(222f, 90f); quadraticTo(190f, 110f, 155f, 102f); close()
                 }
                 panel(body) {
                     moveTo(59f, if (dual) 73f else 88f); lineTo(132f, 88f)

@@ -1,7 +1,9 @@
 # Fase 3 — UI Pro
 Nota independiente; ejecución cerrada el 28-11-2026. No sustituye documentación oficial.
-Base: `9769c31`, `origin/feature/fase-3-copilot-mapas-optimizados`.
-Rama: `feature/fase-3-ui-pro`; código: `9e6b04f`. Se conservan las demás ramas.
+Base: `9769c31`; nombre de rama base `origin/feature/fase-3-copilot-mapas-optimizados`
+no verificado en este snapshot del remoto.
+Rama: `feature/fase-3-ui-pro` (no presente en el remoto actual); código `9e6b04f`,
+integrado en `codex/mi-moto-cockpit-pro`. Se conservan las demás ramas.
 
 ## Cambios
 - Cápsula de 48 dp con estado y clima compartidos; permanece en viaje, sin otra petición/controlador.
@@ -14,7 +16,9 @@ Rama: `feature/fase-3-ui-pro`; código: `9e6b04f`. Se conservan las demás ramas
 - Cámara con márgenes para cápsula, controles, atribución y dock; requiere comprobar la proyección nativa en teléfono.
 - Glass LITE, degradados de borde, cifras legibles, ayudas acotadas y grupos separados; sin blur/animación continua.
 - Háptico únicamente al completar Detener; pulsación breve/cancelada no detiene ni vibra.
-- APK rc5, código 26. Intactos audio, activación, GPS, SQLite v3, permisos, proveedores y documentación protegida.
+- APK rc5, código 26. Intactos audio, activación, GPS, permisos, proveedores y documentación protegida.
+  Corrección posterior: SQLite no queda en v3; en `codex/mi-moto-cockpit-pro` la base local `motorcycles.db` es **v5**
+  (migraciones no destructivas; ver `docs/NOTA_FASE_3_MI_MOTO_CATALOGO_2026-12-01.md`).
 - Etapa 4 opcional (fecha, opacidad de áreas verdes y enlaces OSM por pulsación larga) queda pendiente.
 
 ## Comprobaciones ejecutadas

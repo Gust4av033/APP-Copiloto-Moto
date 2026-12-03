@@ -6,24 +6,28 @@ fases oficiales. Complementa [NOTA_FASE_3_AMPLIADA_MI_MOTO_2026-11-24.md](NOTA_F
 
 ## Base y alcance
 
-- Rama base: `gust4av033-feature-mi-moto-catalog` (`90ebe16`), un commit sobre
-  `main` (`b6bd76e`). Esta entrega corrige y normaliza esa propuesta antes de
-  integrarla; no cambia dependencias, permisos ni manifiestos.
+- Rama base del commit `548de3f`: `gust4av033-feature-mi-moto-catalog`
+  (`90ebe16`), un commit sobre `main`. El tip `f72fa84` de esta entrega vive en
+  `codex/mi-moto-cockpit-pro` sobre `feature/fase-3-mapa-principal-copilot`
+  (`afb9fb3`); no cambia dependencias, permisos ni manifiestos.
 - Catálogo local de referencia para El Salvador: 11 marcas y 30 modelos, sin
   red. Los valores siguen siendo provisionales y así se declara en pantalla.
 - Búsqueda por marca, modelo, cilindrada comercial y categoría; la Ignitor se
   destaca con un flag `featured`, no con un ID fijo en la UI.
 - Registro manual cuando la moto no aparece: marca y modelo escritos, año,
   variante, color real y placa.
-- Migración SQLite 3 → 4: añade año, variante, color real y placa sin perder
-  nombre, modelo, kilometraje, foto anterior ni mantenimientos.
+- Migración SQLite v4 → v5 (cadena `oldVersion < N` desde v1, no destructiva):
+  v4 añadía año, variante, color real y placa; v5 añade `visual_style`,
+  `body_color`, `accent_color` y `use_photo`, sin perder nombre, modelo,
+  kilometraje, foto anterior ni mantenimientos. Base local `motorcycles.db`
+  en `version = 5`.
 
 ## Correcciones de esta entrega
 
 | Punto | Antes | Ahora |
 | --- | --- | --- |
 | Tanque de la Katana SMX 200 | `2.9` interpretado como litros | `11` L; las fichas salvadoreñas publican 2.9 galones y el código lo aclara |
-| ID de catálogo heredado | `hero_ignitor_125` persistido y sin radio marcado | `canonicalId()` normaliza al cargar, al guardar y en la UI; el radio marca la moto correcta |
+| ID de catálogo heredado | `hero_ignitor_125` persistido y sin radio marcado | `canonicalId()` normaliza a `hero_ignitor125` al cargar, al guardar y en la UI; el radio marca la moto correcta |
 | Selector de catálogo | Bloque en línea sin forma de cerrar sin elegir | Panel en línea con botón «Elegir moto del catálogo» / «Cerrar catálogo»; cerrar limpia la búsqueda y conserva la moto actual |
 | Estado de marcas | `selectedBrandId` escrito y nunca leído | Eliminado; la marca se resuelve desde la entrada y se muestra en la lista |
 | Accesibilidad del selector | Filas activas con los campos ya bloqueados | Filas y radios dependen de `profileEditable`; al salir de edición el selector se cierra |
@@ -44,15 +48,37 @@ fases oficiales. Complementa [NOTA_FASE_3_AMPLIADA_MI_MOTO_2026-11-24.md](NOTA_F
 
 ## Efecto en otras superficies
 
-Solo cambia Mi Moto. Inicio sigue abriendo la pantalla; Viaje, burbuja,
-notificación, ajustes de voz, permisos, comandos y ciclo de audio no necesitan
-acciones nuevas. El detector de movimiento y las políticas de saludo,
-música y llamadas quedan intactos.
+El cambio propio de esta entrega solo toca Mi Moto. Inicio sigue abriendo la
+pantalla; Viaje, burbuja, notificación, ajustes de voz, permisos, comandos y
+ciclo de audio no necesitan acciones nuevas. El detector de movimiento y las
+políticas de saludo, música y llamadas quedan intactos.
+Nota: la rama base `codex/mi-moto-cockpit-pro` incluye además commits no
+relacionados con Mi Moto (mapa/clima, capas, vegetación, `FieldLog`, seguimiento
+de ruta, STT); separarlos es una recomendación de integración, no un cambio de
+esta nota.
 
 ## Verificación
 
-- Compilación y suite enfocada `testFullDebugUnitTest` filtrada a
-  `Motorcycle*` y `SettingsContrastTest`.
+- **Correcciones de esta revisión (`cockpit-profix`):**
+  1. El tip original no compilaba porque `import androidx.compose.material3.*`
+     sombreaba `com.gust4av033.appcopilotomoto.R` (`R.string` no resolvía);
+     se añade `import com.gust4av033.appcopilotomoto.R`. El commit original
+     `f72fa84` afirmaba que compilación/XML/diff pasaban; no era cierto.
+     `quadraticBezierTo` → `quadraticTo` (deprecación). Con esto
+     `:app:compileFullDebugKotlin` termina BUILD SUCCESSFUL.
+  2. `Glass.kt` usaba `android.graphics.Color.parseColor` para los colores
+     `motorcycle*`, lo que rompía la inicialización de `Glass` y
+     `CopilotThemeKt` en pruebas JUnit planas (`Color.parseColor not mocked`)
+     y tumbaba `SettingsContrastTest`. Sustituido por parsing Compose-only;
+     `SettingsContrastTest` 5/5 OK y `SettingsNavigationUiTest` OK.
+- Tras estos arreglos, `testFullDebugUnitTest` (Full, este entorno Windows)
+  da 429 tests, **13 fallos**, 2 omitidos: `MotorcyclePhotoStoreTest` 2/2
+  (conocido en Windows + Robolectric `GraphicsMode.NATIVE`, reproducido en
+  `main`) y `MotorcycleUiTest` 11/11 (Robolectric `NATIVE` + capturas;
+  `reveal` no encuentra/muestra nodos en este entorno). No se puede afirmar
+  que la suite pase; re-ejecutar en entorno Android/Robolectric completo.
+- Originalmente: compilación y suite enfocada `testFullDebugUnitTest`
+  filtrada a `Motorcycle*` y `SettingsContrastTest`.
 - `MotorcyclePhotoStoreTest` falla en este entorno Windows + Robolectric
   (`GraphicsMode.NATIVE`) en las líneas 41 y 54; se reprodujo idéntico en
   `main` antes de esta entrega, por lo que no es una regresión del catálogo.

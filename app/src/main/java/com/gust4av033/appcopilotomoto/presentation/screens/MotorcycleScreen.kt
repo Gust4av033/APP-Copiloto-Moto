@@ -44,6 +44,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.*
+import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.upcomingMotorcycleModules
@@ -625,10 +626,10 @@ private fun MotoModuleIcon(module: MotoModule) {
                         MotoModule.SPECS -> { moveTo(5f,2f); lineTo(16f,2f); lineTo(20f,6f); lineTo(20f,22f); lineTo(5f,22f); close() }
                         MotoModule.STATISTICS -> { moveTo(3f,3f); lineTo(3f,21f); lineTo(22f,21f)
                             moveTo(7f,16f); lineTo(11f,11f); lineTo(15f,13f); lineTo(21f,5f) }
-                        MotoModule.LOG -> { moveTo(3f,4f); quadraticBezierTo(8f,2f,12f,5f); quadraticBezierTo(17f,2f,22f,4f)
-                            lineTo(22f,20f); quadraticBezierTo(17f,18f,12f,21f); quadraticBezierTo(8f,18f,3f,20f); close() }
+                        MotoModule.LOG -> { moveTo(3f,4f); quadraticTo(8f,2f,12f,5f); quadraticTo(17f,2f,22f,4f)
+                            lineTo(22f,20f); quadraticTo(17f,18f,12f,21f); quadraticTo(8f,18f,3f,20f); close() }
                         MotoModule.CONDITION -> { moveTo(12f,2f); lineTo(21f,6f); lineTo(20f,15f)
-                            quadraticBezierTo(18f,20f,12f,23f); quadraticBezierTo(6f,20f,4f,15f); lineTo(3f,6f); close() }
+                            quadraticTo(18f,20f,12f,23f); quadraticTo(6f,20f,4f,15f); lineTo(3f,6f); close() }
                         MotoModule.GARAGE -> { moveTo(2f,9f); lineTo(12f,2f); lineTo(22f,9f); lineTo(22f,22f)
                             lineTo(2f,22f); close(); moveTo(6f,22f); lineTo(6f,11f); lineTo(18f,11f); lineTo(18f,22f) }
                     }

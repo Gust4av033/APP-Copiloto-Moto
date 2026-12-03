@@ -146,10 +146,12 @@ object Glass {
     const val mapFitPadding = 40
     const val mapNightBrightness = .82f
     // Mi Moto illustration tokens only; shared controls and the native overlay are unchanged.
-    val motorcycleRubber = Color(android.graphics.Color.parseColor(motoRubber))
-    val motorcycleMetal = Color(android.graphics.Color.parseColor(motoMetal))
-    val motorcycleLight = Color(android.graphics.Color.parseColor(motoLight))
-    val motorcycleRed = Color(android.graphics.Color.parseColor(motoTail))
+    // Compose-only parsing; no android.graphics.Color so plain JUnit can load Glass.
+    private fun motoColor(hex: String): Color = Color(0xFF000000L or hex.removePrefix("#").toLong(16))
+    val motorcycleRubber = motoColor(motoRubber)
+    val motorcycleMetal = motoColor(motoMetal)
+    val motorcycleLight = motoColor(motoLight)
+    val motorcycleRed = motoColor(motoTail)
     val motorcycleSwatchSize = 32.dp
     val motorcycleSelectionWidth = 2.dp
     val motorcyclePhotoHeight = 224.dp
