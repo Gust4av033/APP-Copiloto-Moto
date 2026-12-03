@@ -380,21 +380,21 @@ idénticos; `viewBox` intacto.
 **Subconjunto soportado** (resto se **rechaza**, no se descarta en silencio):
 `g`, `path`, `circle`, `ellipse`; atributos `id`, `d`, `cx`, `cy`, `r`, `rx`,
 `ry`, `fill`, `stroke`, `stroke-width`, `stroke-linecap`, `stroke-linejoin`,
-`opacity`, `fill-rule`; `fill`/`stroke` `none`/`#RGB`/`#RRGGBB`/`#RRGGBBAA`.
+`opacity`, `fill-rule`, `stroke-dasharray`, `stroke-dashoffset`; `fill`/`stroke` `none`/`#RGB`/`#RRGGBB`/`#RRGGBBAA`.
 `fill` por defecto negro, `stroke` por defecto `none`, `stroke-width=1`, cap
 `butt`, join `miter`, `opacity=1`, `fill-rule nonzero`. **Rechazado**: `script`,
 recursos externos, `href`/`xlink:href`, imágenes embebidas `<image>`, `<style>`,
 `<text>`, `transform`, gradientes, `filter`, `clipPath`, `mask`, `<defs>`,
-`<use>`, `<rect>`, `<line>`, `<polygon>`, `<polyline>`, `stroke-dasharray`,
+`<use>`, `<rect>`, `<line>`, `<polygon>`, `<polyline>`,
 `fill-opacity`/`stroke-opacity`, CDATA. **No se añade un parser SVG general**;
 no se añaden dependencias.
 **Features actuales del renderizador previo que este SVG no usa** (soportadas
 ahora por el renderizador SVG, pero ausentes aquí): `transform`, `fill-rule`
-(`evenodd`), `stroke-dasharray`, `stroke-opacity`/`fill-opacity`, gradientes,
+(`evenodd`), `stroke-opacity`/`fill-opacity`, gradientes,
 `filter`, `clipPath`, `mask`, `<text>`, `<rect>`, `<line>`, `<polygon>`,
 `<polyline>`. El renderizador Kotlin previo no soportaba `opacity` por elemento,
 trazo por elemento ni orden de documento completo; el renderizador SVG sí; el
-renderizador Kotlin de los 7 modelos sin SVG no cambia.
+renderizador Kotlin de los modelos sin SVG no cambia. `stroke-dasharray`/`stroke-dashoffset` sí se conservan (PathEffect.dashPathEffect) para hero_hunk150xtec; no se descartan en silencio.
 
 ### Conversión reproducible (no dos versiones editadas a mano)
 
@@ -490,3 +490,38 @@ genera APK ni colección de capturas. `git diff --check` limpio.
 SVG original (ruedas, escape, luces/sombras, sin recortes) no realizada porque
 este entorno no renderiza (`captureToImage` falla); no se afirma igualdad pixel.
 Prueba física/Android completo pendiente.
+
+## Lotes de SVG aprobados (Gemini) — cockpit-profix
+
+Se incorporan por lote, **commit separado por lote**, mismo procedimiento y
+arquitectura que `hero_ignitor125`, **sin tocar el renderizador** ni la
+geometría de modelos sin SVG, sin unificar modelos, sin dependencias, sin
+SQLite/permisos/otras pantallas. Por modelo: fuente `res/raw/<id>.svg`,
+`artwork/<Modelo>Svg.kt` GENERADO, `artwork/<Modelo>SvgArtwork.kt`, registro
+`MotorcycleSvgArtworks.referenced`. **`stroke-dasharray`/`stroke-dashoffset`
+ahora se conservan** (`PathEffect.dashPathEffect`); **no** se descartan en
+silencio; `hero_hunk150xtec` lo usa (3 trazos). `hero_ignitor125` regenerado con
+conversor actualizado (geometría idéntica). Comentario de modelo/año (“Modelo
+2026/2027”, “año no confirmado”) **no verifica**; procedencia Gemini + usuario;
+no se infieren compatibilidad ni derechos; arte Kotlin previo no se borra; SVG
+aprobado tiene precedencia; modelos sin SVG conservan fallback explícito.
+`bodyPieces` por ID real confirmado (`body-tank-base`, `body-side-base`,
+`body-front-base`, `front-fender-base` si existe); `accentPieces` vacío;
+anclajes `exhaustPort`/`exhaustMount`/`rearRack` por lote (`rearRack` null o
+punto; `exhaustInlet` no registrado). Proceso repetible empaquetado:
+`pwsh tools/add_svg_lot.ps1 -Dir <carpeta> -Models id1,id2,id3 -Names M1,M2,M3 -Anchors <lote.txt> -Repo .`
+(llama a `tools/svg_to_kotlin.ps1` + `tools/verify_svg_conversion.ps1`; emite
+registro; imprime línea a registrar; IDs explícitos, modelo inequívoco).
+PNG `Lote*.png`/`Code_Generated_Image.png` solo comparación; no se incorporan.
+
+- **Lote1** `hero_ecodeluxe`, `hero_hunk150xtec`, `akt_gt125` + `Lote1.txt`.
+- **Lote2** `bajaj_boxer150`, `bajaj_discover125`, `bajaj_ns200` + `Lote2.txt`.
+- **Lote3** `genesis_gka150`, `suzuki_ax4`, `suzuki_gn125f` + `Lote3.txt`.
+- **Lote4** `yamaha_cruxrev`, `yamaha_fzfi20`, `yamaha_xtz125` + `Lote4.txt`.
+
+Cada lote: `:app:compileFullDebugKotlin` OK; pruebas focalizadas
+`*MotorcycleArtwork*` 12/13 (1 fallo preexistente de entorno `captureToImage`;
+no regresión); conversión verificada por modelo (`PASS preserves N elements;
+viewBox 0 0 360 210`); `git diff --check` limpio; no suite completa; no APK;
+no colección de capturas. **Comparación visual pequeña por lote vs SVG original
+pendiente** en entorno que renderice. Commits por lote en `cockpit-profix`.
