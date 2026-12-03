@@ -199,3 +199,133 @@ en Mi Moto**; el avatar del mapa queda fuera de alcance.
   pudo inspeccionar captura local: el entorno no estaba preparado para renderizar.
 - Pendiente: compilar y ejecutar ambos tests en el entorno Android preparado,
   revisar un render pequeño, confirmar perfiles actuales y ampliar los 22 pendientes.
+
+## Reorganización de código (sin cambios visuales) — cockpit-profix
+
+Separación de responsabilidades puramente estructural: **ningún cambio de
+comportamiento, geometría, color, tamaño, anclaje, orden de capas, condición de
+dibujo, ID, alias, texto, estado, guardado, validación, mantenimiento, bloqueo,
+semántica accesible, `testTag`, tamaño táctil ni scroll.** No se añaden
+dependencias, assets ni modelos; no se migra a JSON/SVG; SQLite intacto. La
+entrada pública estable `MotorcycleIllustration` no cambia de firma ni de
+resolución, y ficha (hero) y editor siguen usando el mismo resolver. La lógica
+de catálogo/repositorio (`MotorcycleCatalog`, `MotorcycleRepository`,
+`MotorcycleArtworks`) no depende de componentes Compose.
+
+### Arte (`app/src/main/java/com/gust4av033/appcopilotomoto`)
+
+- **Tipos y contrato** — `MotorcycleArtwork.kt`: `MotorcycleArtwork` (geometría
+  literal SVG, ruedas, suspensión, frenos, rasgos mecánicos), `MotorcycleEngineStyle`,
+  `MotorcycleHandlebarStyle`. Sin dependencias Compose.
+- **Registro ID normalizado → arte** — `MotorcycleArtworks.kt`
+  (`object MotorcycleArtworks`): `referenced`, `find(catalogId)`; canonicaliza
+  con `MotorcycleCatalog.canonicalId` (incl. alias `hero_ignitor_125`);
+  desconocido/`null` → `null`. Sin dependencias Compose.
+- **Datos geométricos por modelo, archivos individuales** —
+  `artwork/<Modelo>Artwork.kt`, `internal val <Modelo>Artwork`, paquete
+  `com.gust4av033.appcopilotomoto.artwork`. Ocho modelos cubiertos sin tocar:
+  `hero_ignitor125`, `hero_ecodeluxe`, `bajaj_boxer150`, `bajaj_ns200`,
+  `hero_hunk150xtec`, `suzuki_gn125f`, `suzuki_ax4`, `honda_cbf150s`. Las 22
+  motos restantes conservan el fallback genérico. Traslado literal verificado.
+- **Renderizador de modelos identificados** —
+  `presentation/components/ReferencedMotorcycleIllustration.kt`
+  (`internal`): Canvas, `remember(art.id)` de `ParsedMotorcyclePaths`,
+  `testTag("motorcycle_art_<id>")`, orden de capas idéntico, `drawWheel`.
+- **Renderizador genérico de fallback** —
+  `presentation/components/GenericMotorcycleIllustration.kt` (`internal`):
+  silueta original; `motorcycle_art_fallback`; misma `MotorcycleAppearance`
+  (`COMMUTER` forzado si hay ID sin arte); texto `motorcycle_art_pending`.
+- **Pintura y utilidades compartidas** —
+  `presentation/components/MotorcyclePainting.kt`: `MotorcyclePaint.color()`
+  (reutilizado por editor/`PaintPicker`), `toComposePath`, `toOptionalComposePath`.
+- **Punto de entrada** — `presentation/components/MotorcycleIllustration.kt`:
+  `MotorcycleIllustration(appearance, modifier, catalogId)`; `Column`, rama
+  arte/fallback, texto `motorcycle_art_pending`/`motorcycle_art_partial`.
+
+### Cómo añadir un modelo posteriormente sin tocar el renderizador
+
+1. Crear `artwork/<Modelo>Artwork.kt` con `internal val <Modelo>Artwork =
+   MotorcycleArtwork(...)`, con `id` = ID canónico del catálogo (mismo paquete
+   `...appcopilotomoto.artwork`); no unificar con otro modelo.
+2. Registrar la val en `MotorcycleArtworks.referenced`. No se toca
+   `MotorcycleIllustration`, `ReferencedMotorcycleIllustration` ni
+   `GenericMotorcycleIllustration`.
+3. Si hay alias heredado, añadirlo en `MotorcycleCatalog.legacyIds` (no en el arte).
+4. Geometría literal: cadenas SVG en el espacio 360x210; usar `null`/omitir
+   `shroud`, `visor`, `headlight`, `bellyPan`, `frame`, `frontFender`,
+   `rearFender`, `rearRack`, `exhaustShield` si no aplican; elegir
+   `MotorcycleEngineStyle`/`MotorcycleHandlebarStyle`. No nuevos accesorios,
+   escapes intercambiables ni anclajes.
+5. Ampliar `MotorcycleArtworkTest`; el modelo debe dejar de contar entre los
+   pendientes. El catálogo (`MotorcycleCatalogEntry`) y la persistencia no
+   cambian salvo el ID ya existente.
+
+### Dónde se integrarán los SVG aprobados en la siguiente tarea
+
+Aún **no** se incorporan SVG/JSON/assets. El contrato `MotorcycleArtwork`
+(cadenas de ruta) y la separación `artwork/<Modelo>Artwork.kt` + renderizador
+hacen que la fase futura sustituya solo los datos: reemplazar los campos `tank`,
+`side`, `cowl`, `seat`, `engine`, `exhaust` y los `shroud/visor/headlight/
+bellyPan/frame/frontFender/rearFender/rearRack/exhaustShield` por los `d` de los
+SVG aprobados, o añadir un campo de recurso con `toComposePath`/una variante del
+renderizador. La resolución `MotorcycleArtworks.find`, la entrada pública
+`MotorcycleIllustration`, el `testTag`, el fallback y los colores personalizados
+no cambian. Sin cambios en catálogo, repositorio, permisos ni UI en esta fase.
+
+### Pantalla Mi Moto (`presentation/screens`)
+
+`MotorcycleScreen.kt` sigue exportando `fun LazyListScope.MotorcycleScreen`;
+el resto se extrae en archivos pequeños, `internal`, mismo paquete; el estado
+(`rememberSaveable`, `key`, `LaunchedEffect`, `revision`) se conserva en el
+mismo nivel lógico y no se reinicia al recomponer, abrir sheet, cambiar catálogo
+ni volver atrás. Sin capas/interfaces/clases nuevas sin necesidad concreta.
+
+- **Pantalla y coordinación de navegación** — `MotorcycleScreen.kt`
+  (`MotorcycleCockpit`, `editor`/`destination`/`addMaintenance`, bloqueos por
+  `editable`, KPIs, rejilla de módulos, `MotorcycleProfileEditor`/`MotorcycleModuleSheet`).
+- **Hero y resumen de la moto** — `MotorcycleHero.kt` (`MotorcycleHero`,
+  badge origen, foto opcional `usePhoto`, misma `MotorcycleIllustration`,
+  `MotoKpi`, nombre/apodo, `motorcycle_customize_visual`).
+- **Editor del perfil y apariencia** — `MotorcycleProfileEditor.kt`
+  (`MotorcycleProfileEditor`, `MotorcycleDraft`, estilo libre solo sin catálogo,
+  `PaintPicker`, `SpecificationControl`, foto, detalles, `pendingRevision`,
+  `MotorcycleStyle.label`, `MotorcyclePaint.label`, `formatSpec`).
+- **Selector de catálogo** — `MotorcycleCatalogSheet.kt`
+  (`MotorcycleCatalogSheet`, búsqueda/marca, `MotorcycleCatalog.search`, manual,
+  `onSelect`, IDs canónicos, conserva borrador).
+- **Módulos y ficha técnica** — `MotorcycleModules.kt` (`MotoModule`,
+  `MotorcycleModuleSheet`, `SpecGrid`, `MotoModuleIcon`, mantenimiento wiring,
+  módulos `upcoming`).
+- **Formularios y tarjetas de mantenimiento** — `MotorcycleMaintenance.kt`
+  (`MaintenanceCard`, `MaintenanceForm`, `MaintenanceDraft.isValid`,
+  confirmación de borrado, `pendingRevision`, `revision`).
+- **Controles reutilizables exclusivos de Mi Moto** — `MotorcycleControls.kt`
+  (`MotoPanel`, `MotoSheet`, `MotoField`, `SourceLink`, `specValue`;
+  `MotoKpi` vive en `MotorcycleHero.kt`, `MotoModuleIcon` en `MotorcycleModules.kt`).
+- Pintura/apariencia de la moto reutiliza `MotorcyclePainting.color()`; el
+  catálogo/repositorio no importa Compose.
+
+### Pruebas de esta reorganización
+
+- Comando único ejecutado (ninguna prueba borrada ni desactivada):
+  `./gradlew :app:testFullDebugUnitTest --tests "*MotorcycleArtwork*"`.
+- Resultado en este entorno (Windows + JDK 21 + Android SDK local, sin red):
+  `:app:compileFullDebugKotlin` BUILD SUCCESSFUL; **4 de 5 pruebas pasan**.
+  `MotorcycleArtworkTest` 3/3. `MotorcycleArtworkUiTest.
+  unverifiedModelRemainsExplicitlyGenericInHeroAndEditor` OK.
+  `MotorcycleArtworkUiTest.heroAndEditorRenderSameModelDespiteSavedScooterStyle`
+  FALLA en la línea 37 (`captureToImage().width > 0`,
+  `ComposeTimeoutException`) **idéntico al baseline antes de editar** en este
+  entorno (Robolectric `GraphicsMode.NATIVE`); `assertExists` del `testTag`
+  correcto sí pasa. No es regresión de la reorganización; el mismo fallo existe
+  en `main`/`cockpit-profix` limpio y está registrado arriba. Pendiente de
+  ejecutar en entorno Android/Robolectric completo; **no se afirma que pase**.
+- Traslado literal verificado con comprobación normalizada (espacios/comentarios)
+  contra `git show HEAD:...MotorcycleArtworks.kt`: los 8 `MotorcycleArtwork(...)`
+  idénticos (rutas SVG, `rearX/frontX/headX/headY`, radios, `spokes`, flags,
+  `tailLight*`, `*Style`); cuerpo del renderizador idéntico; y cuerpo del
+  fallback genérico idéntico. `git diff --check` limpio. No se producen
+  capturas ni APK; no se ejecuta la suite completa.
+- Limitaciones: no se hace verificación visual renderizada aquí; la prueba
+  instrumentada `captureToImage` falla por el entorno; se mantienen los 22
+  fallbacks y la nota de arte aproximado; revisión física pendiente como antes.
