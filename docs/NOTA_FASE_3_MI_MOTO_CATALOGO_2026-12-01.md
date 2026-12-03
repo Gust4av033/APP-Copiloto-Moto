@@ -101,3 +101,101 @@ esta nota.
   se muestran como columnas propias.
 - No se cifra la base local; si se añade exportación o respaldo habrá que
   revisar esa decisión y las declaraciones de Play.
+
+
+## Arte por ID — cockpit-profix, revisión 2026-12-03
+
+Objetivo actualizado por el usuario: **la versión más reciente verificable de cada
+modelo**, preservando los 30 IDs y los datos guardados. No se interpreta el año de
+publicación de una ficha, un copyright ni una oferta como año del modelo.
+La lista completa se enumeró en el chat antes de modificar código.
+
+### Alcance real y limitaciones de las referencias
+
+**8 aproximaciones específicas con rasgos parcialmente corroborados; 22 fallbacks.
+Ningún dibujo se declara reproducción exacta ni certificación de la última versión.**
+Las fuentes de búsqueda/open/image-query proporcionaron texto, descripciones de
+imágenes indexadas y enlaces. Las aperturas de imágenes/PDF devolvieron marcadores
+`ImageDisplayed`, sin píxeles inspeccionables en esta sesión: no se afirma haber
+contrastado visualmente cada contorno. Los perfiles laterales localizados se
+contrastaron con fichas y páginas oficiales cuando fue posible. Las proporciones,
+curvas, radios decorativos y trazos son interpretación original, no medidas OEM.
+Falta una revisión visual directa para elevar estos ocho bocetos a fidelidad confirmada.
+Las otras 22 motos mantienen el rótulo explícito de dibujo genérico pendiente.
+
+La columna año describe la fuente más reciente localizada, **no modifica** el año
+personal guardado ni el catálogo técnico. CBF150S requiere comparar la imagen indexada
+anterior con la unidad 2027: se marca parcial, sin prometer actualización confirmada.
+La NS200 vigente de fabricante y UMA coincide en horquilla invertida; no se usa
+la silueta anterior de horquilla convencional. No hay sustituciones entre mercados.
+
+| ID | Modelo | Mercado / versión localizada | Arte | Fuente y rasgos / pendientes |
+|---|---|---|---|---|
+| `akt_gt125` | Akt GT 125 | SV; año no confirmado | Fallback pendiente | [Fuente](https://aktmotos.com/el-salvador/gt-125). Ficha vigente localizada; perfil lateral de la versión vigente no corroborado. |
+| `bajaj_boxer150` | Bajaj Boxer BM 150 | SV; vigente sin año | Específico parcial | [Fuente](https://www.bajajauto.com/es-sv/bikes/boxer-bm150). Faro redondo, asiento largo, doble amortiguador y ruedas de aleación de 17; ambos tambores. |
+| `bajaj_discover125` | Bajaj Discover 125 Disc | SV; vigente sin año | Fallback pendiente | [Fuente](https://www.bajajauto.com/es-sv/bikes/discover-125-disc). Disco delantero y asiento corroborados; imagen lateral encontrada de Ecuador no se traslada a SV. |
+| `bajaj_ns200` | Bajaj Pulsar NS200 FI | SV; vigente sin año | Específico parcial | [Fuente](https://www.bajajauto.com/es-sv/bikes/pulsar-ns200). Tanque angular, chasis perimetral y horquilla invertida; corroborada con UMA FI ABS. No representa necesariamente las NS antiguas. |
+| `genesis_gka150` | Genesis GKA 150 | SV; año no confirmado | Fallback pendiente | [Fuente](https://genesis-sv.com/motocicletas/). GKA 150 localizada; no se equipara GKA 150G sin verificar versión. |
+| `freedom_fire125` | Freedom Fire 125 | SV; vigente sin año | Fallback pendiente | [Fuente](https://motosfreedom.com.sv/product/fire-125/). Página oficial vigente localizada; falta corroborar perfil lateral actual. No intercambiar Fire 125/150 ni Life 110/150 por similitud del nombre. |
+| `freedom_fire150` | Freedom Fire 150 | SV; vigente sin año | Fallback pendiente | [Fuente](https://motosfreedom.com.sv/product/fire-150/). Página oficial vigente localizada; falta corroborar perfil lateral actual. No intercambiar Fire 125/150 ni Life 110/150 por similitud del nombre. |
+| `freedom_fxr200` | Freedom FXR 200 | SV; vigente sin año | Fallback pendiente | [Fuente](https://motosfreedom.com.sv/product/fxr-200/). Página oficial vigente localizada; falta corroborar perfil lateral actual. No intercambiar Fire 125/150 ni Life 110/150 por similitud del nombre. |
+| `freedom_cr5250` | Freedom CR5 250 | SV; vigente sin año | Fallback pendiente | [Fuente](https://motosfreedom.com.sv/product/cr5-250-cc/). Página oficial vigente localizada; falta corroborar perfil lateral actual. No intercambiar Fire 125/150 ni Life 110/150 por similitud del nombre. |
+| `freedom_life110` | Freedom Life 110 | SV; vigente sin año | Fallback pendiente | [Fuente](https://motosfreedom.com.sv/product/life-110/). Página oficial vigente localizada; falta corroborar perfil lateral actual. No intercambiar Fire 125/150 ni Life 110/150 por similitud del nombre. |
+| `hero_ecodeluxe` | Hero Eco Deluxe | SV; vigente sin año | Específico parcial | [Fuente](https://heromotos.com.sv/trabajo/eco-deluxe/). Asiento largo, máscara de faro, cinco radios, doble amortiguador y tambor; PDF de apoyo publicado en ruta 2024/10. |
+| `hero_ignitor125` | Hero Hero Ignitor 125 | SV; año vigente no confirmado | Específico parcial | [Fuente](https://heromotos.com.sv/urbanas/ignitor-125/). Máscara angular, tanque urbano, disco delantero y doble amortiguador. Imagen indexada vigente; apertura HTML falló. PDF 2023 corrobora mecánica, no prueba año 2025 ni última generación. |
+| `hero_hunk150xtec` | Hero Hunk 150 XTEC | SV; vigente sin año confirmado | Específico parcial | [Fuente](https://heromotos.com.sv/urbanas/hunk-150-xtec/). Tanque voluminoso, cola elevada, escape compacto y monoamortiguador. Se descarta manual enlazado cuyo encabezado dice Hunk 160 XTEC. |
+| `honda_cb100` | Honda CB100 | SV; año no confirmado | Fallback pendiente | [Fuente](https://www.honda.sv/honda-motos-trabajo). No se obtuvo referencia lateral inequívoca de la última versión CB100. |
+| `honda_cb125f` | Honda CB125F Twister | SV; 2027 declarado | Fallback pendiente | [Fuente](https://www.honda.sv/motos-honda-catalogo/honda-cb125f-twister). Ficha 2027 confirmada; referencia visual localizada de Perú 2025 no se reutiliza. |
+| `honda_cbf150s` | Honda CBF150S | SV; 2027 declarado | Específico parcial | [Fuente](https://www.honda.sv/motos-honda-catalogo/cbf-150s). Perfil utilitario, parrilla y llantas de aleación en imagen oficial indexada. La imagen indexada estaba asociada a oferta 2026: geometría aproximada, continuidad 2027 no probada. |
+| `honda_xblade160` | Honda X-Blade | SV; 2027 declarado | Fallback pendiente | [Fuente](https://www.honda.sv/motos-honda-catalogo/honda-x-blade). Ficha vigente confirmada; falta corroborar perfil y máscara de la unidad 2027. |
+| `honda_xr150l` | Honda XR150L | Chile; año no confirmado | Fallback pendiente | [Fuente](https://motos.honda.cl/modelos/). Referencia extranjera localizada; promoción Guatemala 2023 insuficiente para versión SV más reciente. |
+| `honda_dio110` | Honda Dio 110 | Guatemala; año no confirmado | Fallback pendiente | [Fuente](https://motos.honda.com.gt/scooter). Perfil de scooter localizado; no demuestra versión/cilindrada y mercado SV vigentes. |
+| `katana_smx150` | Katana SMX 150 | SV; vigente sin año | Fallback pendiente | [Fuente](https://www.motocity.com.sv/producto/katana-smx-150/). Monoshock y disco delantero corroborados; silueta lateral reciente pendiente. |
+| `katana_smx200` | Katana SMX 200 | SV; año no confirmado | Fallback pendiente | [Fuente](https://sv.siman.com/motocicleta-katana-smx-200-823469683/p). Monoshock corroborado; promociones Motocity de 2020/2021 no verifican versión más reciente. |
+| `serpento_aspid125` | Serpento Aspid 125 | Guatemala; año no confirmado | Fallback pendiente | [Fuente](https://www.motoserpento.com/guatemala/modelos/). Modelo localizado en Guatemala. Prado SV muestra otras cilindradas recientes; no cambiar el ID ni asumir misma plataforma. |
+| `serpento_krait150` | Serpento Krait 150 | Guatemala; año no confirmado | Fallback pendiente | [Fuente](https://www.motoserpento.com/guatemala/modelos/). Modelo localizado en Guatemala. Prado SV muestra otras cilindradas recientes; no cambiar el ID ni asumir misma plataforma. |
+| `serpento_hurricane200` | Serpento Hurricane 200 | Guatemala; año no confirmado | Fallback pendiente | [Fuente](https://www.motoserpento.com/guatemala/modelos/). Modelo localizado en Guatemala. Prado SV muestra otras cilindradas recientes; no cambiar el ID ni asumir misma plataforma. |
+| `suzuki_ax4` | Suzuki AX4 | SV; vigente sin año | Específico parcial | [Fuente](https://suzukisv.com/motocicletas/ax4/). Rines de rayos, dos tambores y doble amortiguador. No confundir con AX4 ABS colombiana; dibujo parcial sin afirmar contorno exacto. |
+| `suzuki_gn125f` | Suzuki GN125-F | SV; vigente sin año | Específico parcial | [Fuente](https://suzukisv.com/motocicletas/gn125-f/). Tanque clásico, faro redondo, escape cromado, asiento escalonado, rueda trasera menor. Aleación corroborada en Suzuki Guatemala; no adoptar radios de anuncio Elektra. |
+| `tvs_apache1604v` | Tvs Apache RTR 160 4V | SV; vigente sin año | Fallback pendiente | [Fuente](https://www.tvsmotor.com/es/sv/our-products/tvs-apache-rtr-160-4v). Modelo confirmado; imágenes localizadas de Panamá/Honduras no certifican versión y frenos SV. |
+| `yamaha_cruxrev` | Yamaha Crux Rev | SV; vigente sin año | Fallback pendiente | [Fuente](https://yamaha-motor.com.sv/motocicletas/). Modelo vigente listado; ficha Siman corrobora dos tambores. Perfil indexado de Uruguay no sustituye variante SV. |
+| `yamaha_fzfi20` | Yamaha FZ FI 2.0 | SV; vigente sin año | Fallback pendiente | [Fuente](https://yamaha-motor.com.sv/motocicletas/). FZ 2.0 listada; falta perfil inequívoco vigente, no usar FZ V4. |
+| `yamaha_xtz125` | Yamaha XTZ125 | SV; vigente sin año | Fallback pendiente | [Fuente](https://mimoto.com.sv/producto/yamaha-xtz-125/). Modelo y distribuidor localizados; no trasladar la referencia visual encontrada de Filipinas. |
+
+Fuentes complementarias y contradicciones:
+- [Ignitor PDF SV publicado 2023](https://heromotos.com.sv/wp-content/uploads/2023/08/EL-SALVADOR_Ignitor125_agosto10_2023.pdf): disco delantero y doble amortiguador. No confirma modelo 2025.
+- [Eco Deluxe PDF](https://heromotos.com.sv/wp-content/uploads/2024/10/FichaTecnicaEcoDeluxe.pdf): dos tambores y doble amortiguador; advierte variaciones por país.
+- [NS200 FI ABS, UMA SV](https://grupouma.com/elsalvador/motos/pulsar/pulsar-ns200-fi-abs/): corrobora horquilla invertida de la oferta actual.
+- [GN125F Suzuki Guatemala](https://tienda.suzuki.com.gt/tienda/producto/todos/se-puede-vender/motocicletas/suzuki-gn125f/4): corrobora aleación y escape cromado; no se importan especificaciones de otro mercado.
+- [Prado SV / Serpento](https://www.prado.com.sv/catalogoserpento): Aspid 150 y Krait 200 en oferta reciente, no sustituyen Aspid 125 ni Krait 150.
+- [Katana SMX150, Siman](https://sv.siman.com/motocicleta-katana-smx-150-823469675/p): entrega vía Moto City, monoshock; no prueba plataforma compartida con SMX200.
+- [Crux Rev, Siman SV](https://sv.siman.com/motocicleta-yamaha-crux-rev-823475874/p): corrobora tambores y doble amortiguador, sin año de modelo verificable.
+
+### Implementación y superficies
+
+`MotorcycleArtworks` resuelve exclusivamente IDs canónicos (incluye alias legado).
+Cada uno de los ocho modelos tiene trazos propios de tanque, lateral, máscara,
+asiento, motor y escape. No se deduce plataforma compartida por cilindrada o marca.
+Se reutilizan operaciones Canvas para círculos/líneas, no un vector de carrocería
+entre modelos. Los Path se construyen con remember por ID, sin red, imágenes,
+dependencias, 3D ni animación. Colores siguen utilizando Glass y la personalización
+existente. Ficha y editor pasan el ID al mismo composable. Los estilos libres solo
+se habilitan en registro manual: una elección antigua de scooter no convierte una
+Ignitor en scooter. Se conserva la foto opcional y no se cambia repositorio/SQLite.
+No hay efecto en permisos, GPS, voz, notificaciones ni otras pantallas.
+La deuda histórica de arte común indicada arriba queda parcialmente resuelta **solo
+en Mi Moto**; el avatar del mapa queda fuera de alcance.
+
+### Pruebas de esta revisión
+
+- Añadidas `MotorcycleArtworkTest` (asignación independiente, alias, 22 pendientes,
+  ID desconocido/manual, rasgos mecánicos) y `MotorcycleArtworkUiTest` (ficha/editor
+  y fallback explícito con estilo guardado incompatible).
+- Intentado únicamente `:app:testFullDebugUnitTest --tests '*MotorcycleArtwork*'`.
+  Bloqueado antes de compilar: Gradle no está instalado/cacheado y su wrapper
+  devuelve `UnknownHostException: services.gradle.org`. El entorno reiniciado
+  tampoco dispone de javac ni SDK Android verificados. No se afirma tests OK.
+- Sin suite completa, APK, descargas de fotos ni colecciones de capturas. No se
+  pudo inspeccionar captura local: el entorno no estaba preparado para renderizar.
+- Pendiente: compilar y ejecutar ambos tests en el entorno Android preparado,
+  revisar un render pequeño, confirmar perfiles actuales y ampliar los 22 pendientes.

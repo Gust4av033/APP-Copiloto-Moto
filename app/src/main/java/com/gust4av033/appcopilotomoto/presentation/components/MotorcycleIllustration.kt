@@ -3,6 +3,15 @@ package com.gust4av033.appcopilotomoto.presentation.components
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.graphics.vector.PathParser
+import com.gust4av033.appcopilotomoto.MotorcycleArtworks
+import com.gust4av033.appcopilotomoto.MotorcycleCatalog
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -32,7 +41,7 @@ fun MotorcyclePaint.color(): Color = when (this) {
 
 /** Local vector art, independent of maps, photos and animation frames. */
 @Composable
-fun MotorcycleIllustration(appearance: MotorcycleAppearance, modifier: Modifier = Modifier) {
+private fun GenericMotorcycleIllustration(appearance: MotorcycleAppearance, modifier: Modifier = Modifier) {
     val description = stringResource(R.string.motorcycle_catalog_art)
     val body = appearance.body.color()
     val accent = appearance.accent.color()
@@ -129,5 +138,83 @@ fun MotorcycleIllustration(appearance: MotorcycleAppearance, modifier: Modifier 
             if (dual) line(252f, 104f, 299f, 109f, body, 6f)
             else drawArc(body, 205f, 130f, false, Offset(245f, 113f), Size(74f, 74f), style = Stroke(5f))
         }
+    }
+}
+
+/** Both hero and editor use this resolver. Saved style never changes a referenced model's outline. */
+@Composable
+fun MotorcycleIllustration(appearance: MotorcycleAppearance, modifier: Modifier = Modifier, catalogId: String? = null) {
+    val art = MotorcycleArtworks.find(catalogId)
+    val entry = MotorcycleCatalog.find(catalogId)
+    Column(modifier) {
+        if (art == null) {
+            GenericMotorcycleIllustration(if (catalogId == null) appearance else appearance.copy(style = MotorcycleStyle.COMMUTER),
+                Modifier.fillMaxWidth().testTag("motorcycle_art_fallback"))
+        } else {
+            val paths = remember(art.id) { listOf(art.tank, art.side, art.cowl, art.seat, art.engine, art.exhaust).map { PathParser().parsePathString(it).toPath() } }
+            val body = appearance.body.color()
+            val trim = appearance.accent.color()
+            val rubber = Glass.motorcycleRubber
+            val metal = Glass.motorcycleMetal
+            val description = stringResource(R.string.motorcycle_art_reference, entry?.model.orEmpty())
+            Canvas(Modifier.fillMaxWidth().aspectRatio(1.8f).testTag("motorcycle_art_${art.id}")
+                .semantics { contentDescription = description }) {
+                val unit = minOf(size.width / 360f, size.height / 210f)
+                withTransform({
+                    translate((size.width - 360f * unit) / 2f, (size.height - 210f * unit) / 2f)
+                    scale(unit, unit, Offset.Zero)
+                }) {
+                    fun line(x: Float, y: Float, x2: Float, y2: Float, ink: Color, width: Float) =
+                        drawLine(ink, Offset(x, y), Offset(x2, y2), width, StrokeCap.Round)
+                    val rear = Offset(78f, 157f)
+                    val front = Offset(280f, 157f)
+                    listOf(rear to art.rearRadius, front to art.frontRadius).forEach { (center, radius) ->
+                        drawCircle(rubber, radius, center)
+                        drawCircle(metal, radius - 7f, center, style = Stroke(2f))
+                        repeat(art.spokes) { i ->
+                            val angle = i * 2 * Math.PI / art.spokes
+                            val end = center + Offset(kotlin.math.cos(angle).toFloat(), kotlin.math.sin(angle).toFloat()) * (radius - 9f)
+                            drawLine(metal, center, end, if (art.spokes > 8) 1f else 3f)
+                        }
+                        drawCircle(metal, 5f, center)
+                    }
+                    if (art.frontDisc) drawCircle(metal, 15f, front, style = Stroke(3f))
+                    line(78f,157f,166f,150f,metal,7f)
+                    line(118f,99f,166f,150f,rubber,7f)
+                    line(166f,150f,222f,91f,rubber,7f)
+                    if (art.monoshock) line(132f,123f,160f,100f,trim,6f)
+                    else {
+                        line(87f,150f,113f,104f,metal,7f)
+                        for (i in 0..7) line(94f+i*2f,140f-i*4f,102f+i*2f,144f-i*4f,trim,2f)
+                    }
+                    line(235f,85f,280f,157f,metal,6f)
+                    line(235f,85f,257f,121f,if (art.invertedFork) trim else rubber,if (art.invertedFork) 9f else 5f)
+                    drawPath(paths[4], rubber)
+                    drawPath(paths[4], metal, style=Stroke(1f))
+                    for (y in 112..132 step 5) line(150f,y.toFloat(),185f,y.toFloat(),metal,2f)
+                    drawCircle(metal,12f,Offset(171f,143f))
+                    drawCircle(rubber,7f,Offset(171f,143f))
+                    // Each model supplies independent body and headlamp outlines; only drawing operations are shared.
+                    paths.take(3).forEach { path -> drawPath(path,body); drawPath(path,metal,style=Stroke(1f)) }
+                    drawPath(paths[0], trim, style = Stroke(2f))
+                    val seatY = if (art.monoshock) 85f else if (art.id == "suzuki_gn125f") 98f else 92f
+                    drawPath(paths[3], rubber)
+                    drawPath(paths[3], metal, style=Stroke(1f))
+                    line(68f,seatY-12f,49f,seatY-12f,metal,3f)
+                    line(49f,seatY-12f,45f,seatY,metal,3f)
+                    line(229f,72f,219f,48f,metal,4f)
+                    line(219f,48f,201f,48f,rubber,5f)
+                    line(213f,47f,207f,31f,metal,2f)
+                    drawOval(rubber, Offset(195f,25f), Size(20f,9f))
+                    line(246f,75f,249f,87f,Glass.motorcycleLight,4f)
+                    line(62f,seatY+5f,69f,seatY+6f,Glass.motorcycleRed,4f)
+                    drawPath(paths[5], if (art.id == "suzuki_gn125f") metal else rubber)
+                    drawPath(paths[5], metal, style=Stroke(1f))
+                    drawArc(body,210f,120f,false,Offset(240f,117f),Size(80f,80f),style=Stroke(5f))
+                }
+            }
+        }
+        Text(stringResource(if (art == null) R.string.motorcycle_art_pending else R.string.motorcycle_art_partial),
+            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }

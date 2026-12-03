@@ -154,4 +154,8 @@
     <string name="motorcycle_color_black">Negro</string>
     <string name="motorcycle_selected_mark">✓</string>
     <string name="motorcycle_photo_pending">Foto seleccionada. Se importará al guardar Mi Moto.</string>
+    <string name="motorcycle_art_reference">Ilustración de referencia de %1$s</string>
+    <string name="motorcycle_art_partial">Ilustración aproximada según referencias; detalles y año de la unidad pueden variar.</string>
+    <string name="motorcycle_art_pending">Dibujo genérico: silueta de este modelo pendiente de verificar.</string>
+    <string name="motorcycle_art_locked">El modelo determina la silueta. Podés personalizar sus colores; los estilos libres son para registros manuales.</string>
 </resources>

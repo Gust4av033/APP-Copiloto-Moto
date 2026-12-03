@@ -183,7 +183,7 @@ private fun MotorcycleHero(state: CopilotUiState, editable: Boolean, customize: 
                     Image(state.motorcycle.photo, stringResource(R.string.motorcycle_photo_description),
                         Modifier.fillMaxWidth().heightIn(max = Glass.motorcyclePhotoHeight)
                             .clip(RoundedCornerShape(Glass.controlRadius)), contentScale = ContentScale.Fit)
-                } else MotorcycleIllustration(profile.appearance, Modifier.fillMaxWidth())
+                } else MotorcycleIllustration(profile.appearance, Modifier.fillMaxWidth(), profile.catalogId)
                 Text(entry?.model ?: profile.model.ifBlank { profile.name }, style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold)
                 Text(stringResource(R.string.motorcycle_nickname, profile.name), color = Glass.accent(),
@@ -382,7 +382,7 @@ private fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActio
             SupportingText(stringResource(moto.messageRes ?: R.string.motorcycle_save_error))
             ActionButton(stringResource(R.string.motorcycle_retry), enabled = !moto.working, onClick = actions.onRefreshMotorcycle)
         }
-        MotorcycleIllustration(appearance, Modifier.fillMaxWidth())
+        MotorcycleIllustration(appearance, Modifier.fillMaxWidth(), catalogId)
         if (!visualOnly) {
             Text(entry?.model ?: model.ifBlank { stringResource(R.string.motorcycle_catalog_unselected) },
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -418,10 +418,11 @@ private fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActio
                 MotoField(plate, { plate = it }, R.string.motorcycle_plate_optional, editable, max = 20)
             }
         }
+        if (catalogId != null) SupportingText(stringResource(R.string.motorcycle_art_locked))
         Text(stringResource(R.string.motorcycle_visual_style), style = MaterialTheme.typography.titleMedium)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             MotorcycleStyle.entries.forEach { option ->
-                FilterChip(selected = style == option, enabled = editable, onClick = { style = option; usePhoto = false },
+                FilterChip(selected = style == option, enabled = editable && catalogId == null, onClick = { style = option; usePhoto = false },
                     label = { Text(stringResource(option.label())) }, modifier = Modifier.heightIn(min = Glass.iconButtonSize))
             }
         }
