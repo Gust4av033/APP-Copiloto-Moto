@@ -23,14 +23,17 @@ $kt=Get-Content -Raw -Encoding UTF8 $Kotlin
 $kPaths=([regex]::Matches($kt,'SvgPathElement\(')).Count
 $kCirc=([regex]::Matches($kt,'SvgCircleElement\(')).Count
 $kEll=([regex]::Matches($kt,'SvgEllipseElement\(')).Count
+$kRect=([regex]::Matches($kt,'SvgRectElement\(')).Count
 $oPaths=@($orig | Where-Object {$_.n -eq 'path'}).Count
 $oCirc=@($orig | Where-Object {$_.n -eq 'circle'}).Count
 $oEll=@($orig | Where-Object {$_.n -eq 'ellipse'}).Count
+$oRect=@($orig | Where-Object {$_.n -eq 'rect'}).Count
 
 $ok=$true
 if($kPaths -ne $oPaths){ "PATH COUNT $kPaths vs $oPaths"; $ok=$false }
 if($kCirc -ne $oCirc){ "CIRCLE COUNT $kCirc vs $oCirc"; $ok=$false }
 if($kEll -ne $oEll){ "ELLIPSE COUNT $kEll vs $oEll"; $ok=$false }
+if($kRect -ne $oRect){ "RECT COUNT $kRect vs $oRect"; $ok=$false }
 
 foreach($e in $orig){
     if($e.n -eq 'path'){ $needle='d = "' + $e.d + '"'; if($kt -notmatch [regex]::Escape($needle)){ "MISSING d: $($e.d)"; $ok=$false } }

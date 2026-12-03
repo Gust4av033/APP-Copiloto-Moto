@@ -23,7 +23,7 @@ $forbiddenPatterns = @(
     '(?i)<script', '(?i)<image', '(?i)<style', '(?i)<filter', '(?i)<foreignObject',
     '(?i)<use\b', '(?i)<text', '(?i)<tspan', '(?i)<defs', '(?i)<symbol', '(?i)<pattern',
     '(?i)<linearGradient', '(?i)<radialGradient', '(?i)<clipPath', '(?i)<mask',
-    '(?i)<rect', '(?i)<line\b', '(?i)<polygon', '(?i)<polyline',
+    '(?i)<line\b', '(?i)<polygon', '(?i)<polyline',
     '(?i)\btransform\s*=', '(?i)\bstyle\s*=', '(?i)\b(href|xlink:href)\s*=',
 '(?i)\bfill-opacity\s*=', '(?i)\bstroke-opacity\s*=',
     '(?i)<!\[CDATA', '(?i)&#'
@@ -100,9 +100,9 @@ function Map-FillRule($v) {
     }
 }
 
-$supportedElements = @('path', 'circle', 'ellipse')
+$supportedElements = @('path', 'circle', 'ellipse', 'rect')
 $supportedAttrs = @('id', 'd', 'cx', 'cy', 'r', 'rx', 'ry', 'fill', 'stroke', 'stroke-width',
-    'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-rule', 'stroke-dasharray', 'stroke-dashoffset')
+    'stroke-linecap', 'stroke-linejoin', 'opacity', 'fill-rule', 'stroke-dasharray', 'stroke-dashoffset', 'x', 'y', 'width', 'height', 'rx', 'ry')
 
 function Emit-Style($el) {
     $fillAttr = $el.GetAttribute('fill'); if ($fillAttr -eq '') { $fillAttr = $null }
@@ -155,6 +155,17 @@ function Emit-Element($el) {
             $ry = $el.GetAttribute('ry'); if ($ry -eq '') { throw "<ellipse> without ry" }
             "SvgEllipseElement(id = $idK, cx = $(F $cx), cy = $(F $cy), rx = $(F $rx), ry = $(F $ry), style = $style)"
         }
+        'rect' {
+            $rx = $el.GetAttribute('x'); if ($rx -eq '') { $rx = '0' }
+            $ry = $el.GetAttribute('y'); if ($ry -eq '') { $ry = '0' }
+            $w = $el.GetAttribute('width'); if ($w -eq '') { throw "<rect> without width" }
+            $h = $el.GetAttribute('height'); if ($h -eq '') { throw "<rect> without height" }
+            $rrx = $el.GetAttribute('rx'); $rry = $el.GetAttribute('ry')
+            if ($rrx -eq '' -and $rry -eq '') { $rrx = '0'; $rry = '0' }
+            elseif ($rrx -eq '') { $rrx = $rry }
+            elseif ($rry -eq '') { $rry = $rrx }
+            "SvgRectElement(id = $idK, x = $(F $rx), y = $(F $ry), width = $(F $w), height = $(F $h), rx = $(F $rrx), ry = $(F $rry), style = $style)"
+        }
         default { throw "Unsupported element <$($el.Name)>" }
     }
 }
@@ -201,6 +212,7 @@ $sb = New-Object System.Text.StringBuilder
 [void]$sb.AppendLine("import com.gust4av033.appcopilotomoto.SvgFillRule")
 [void]$sb.AppendLine("import com.gust4av033.appcopilotomoto.SvgGroup")
 [void]$sb.AppendLine("import com.gust4av033.appcopilotomoto.SvgPaintStyle")
+[void]$sb.AppendLine("import com.gust4av033.appcopilotomoto.SvgRectElement")
 [void]$sb.AppendLine("import com.gust4av033.appcopilotomoto.SvgPathElement")
 [void]$sb.AppendLine("import com.gust4av033.appcopilotomoto.SvgStrokeCap")
 [void]$sb.AppendLine("import com.gust4av033.appcopilotomoto.SvgStrokeJoin")
