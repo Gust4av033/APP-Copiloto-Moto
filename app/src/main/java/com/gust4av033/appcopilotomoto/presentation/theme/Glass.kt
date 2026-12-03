@@ -141,6 +141,12 @@ object Glass {
     val mapLandscapeDockWidth = 240.dp
     val mapDetailsGap = 12.dp
     const val mapRouteWidth = 4f
+    const val ownRoadRouteWidth = 6f
+    const val ownRoadRouteColor = "#2F6BFF"
+    const val ownRoadRouteRim = "#D4F3FF"
+    const val ownRoadRouteRimWidth = 9f
+    const val roadDialogHeightFraction = .9f
+    val roadDialogMaxWidth = 480.dp
     const val mapPointRadius = 7f
     const val mapPointRimWidth = 2f
     const val mapFitPadding = 40

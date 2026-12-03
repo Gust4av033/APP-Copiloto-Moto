@@ -94,7 +94,8 @@ internal fun RideMapScreen(
                         top = Glass.iconButtonSize + Glass.mapScreenInset * 2,
                         end = Glass.iconButtonSize + Glass.mapScreenInset * 2,
                         bottom = (if (withDockInset) dockHeight + Glass.mapDockOuterInset else 0.dp) + Glass.iconButtonSize + Glass.mapScreenInset),
-                    LocalTripMapActive provides state.tripActive
+                    LocalTripMapActive provides state.tripActive,
+                    LocalOwnRoadRoute provides if (gps && state.tripActive) state.navigationContext.roadRouting.validPlan(now) else null
                 ) {
                     key(gps) {
                         LocalTripMapRenderer.current.Render(mappedSession, now, state.mapOnlineEnabled)
@@ -105,6 +106,17 @@ internal fun RideMapScreen(
                     enabled = stopped, onClick = { detailsOpen = true },
                     modifier = Modifier.align(Alignment.TopStart).padding(Glass.mapScreenInset)
                         .widthIn(max = statusMaxWidth))
+                state.navigationContext.roadRouting.validPlan(now)?.takeIf { gps && state.tripActive }?.let { plan ->
+                    GlassPanel(Modifier.align(Alignment.TopStart).padding(start = Glass.mapScreenInset,
+                        top = Glass.iconButtonSize + Glass.mapScreenInset * 2).widthIn(max = statusMaxWidth),
+                        mode = GlassMode.LITE) {
+                        Column(Modifier.padding(Glass.mapDetailsGap)) {
+                            Text(stringResource(R.string.road_route_title), style = MaterialTheme.typography.labelMedium)
+                            Text(stringResource(R.string.road_route_estimate, plan.distanceMeters / 1000.0,
+                                (plan.durationSeconds + 59) / 60), style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+                }
             }
         }
         val dock: @Composable (Modifier) -> Unit = { area ->
@@ -198,6 +210,7 @@ private fun MapDetailsDialog(
                 HorizontalDivider()
                 MapHint(stringResource(R.string.weather_title))
                 MapWeatherDetails(state, actions)
+                TripDestinationCard(state, actions)
 
                 HorizontalDivider()
                 Row(
@@ -260,7 +273,7 @@ private fun MapDetailsDialog(
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.ride_done)) }
+            GlassIconButton(R.drawable.ic_arrow_back, stringResource(R.string.ride_done), onClick = onDismiss)
         }
     )
 }

@@ -26,13 +26,14 @@ data class TripNavigationContext(
     /** APP's chosen destination; an external dispatch is not a route of APP. */
     val ownDestination: TargetDestination? = null,
     val ownDestinationSetAtEpochMs: Long = 0L,
-    val ownDestinationSetAtElapsedMs: Long = 0L
+    val ownDestinationSetAtElapsedMs: Long = 0L,
+    val roadRouting: RoadRoutingState = RoadRoutingState()
 ) {
     fun record(session: String?, dispatch: NavigationDispatch): TripNavigationContext =
         if (sessionId != null && session == sessionId) {
             if (dispatch.kind == NavigationRequestKind.FAVORITE && ownDestination != null &&
                 ownDestination != dispatch.target) copy(lastDispatch = dispatch, ownDestination = null,
-                ownDestinationSetAtEpochMs = 0, ownDestinationSetAtElapsedMs = 0)
+                ownDestinationSetAtEpochMs = 0, ownDestinationSetAtElapsedMs = 0, roadRouting = RoadRoutingState())
             else copy(lastDispatch = dispatch)
         } else this
 
@@ -40,7 +41,8 @@ data class TripNavigationContext(
         nowEpoch: Long = 0L, nowElapsed: Long = 0L): TripNavigationContext =
         if (sessionId != null && session == sessionId) copy(ownDestination = destination,
             ownDestinationSetAtEpochMs = if (destination == null) 0 else nowEpoch,
-            ownDestinationSetAtElapsedMs = if (destination == null) 0 else nowElapsed) else this
+            ownDestinationSetAtElapsedMs = if (destination == null) 0 else nowElapsed,
+            roadRouting = RoadRoutingState()) else this
 }
 
 /** Main-thread session state, observed by UI. Not persisted as a live route across process death. */
@@ -49,6 +51,7 @@ object TripNavigationState {
         private set
 
     fun beginSession(destination: TargetDestination? = null) {
+        RoadRoutingRuntime.cancel()
         val nowElapsed = SystemClock.elapsedRealtime()
         context = TripNavigationContext(sessionId = UUID.randomUUID().toString(),
             startedAtElapsedRealtimeMs = nowElapsed, ownDestination = destination,
@@ -57,9 +60,16 @@ object TripNavigationState {
         WazeNotificationObservation.beginSession(context.sessionId)
         WazeScreenState.session(context.sessionId)
     }
-    fun endSession() { context = TripNavigationContext(); WazeNotificationObservation.endSession(); WazeScreenState.session(null) }
-    fun record(session: String?, dispatch: NavigationDispatch) { context = context.record(session, dispatch) }
+    fun endSession() { RoadRoutingRuntime.cancel(); context = TripNavigationContext(); WazeNotificationObservation.endSession(); WazeScreenState.session(null) }
+    internal fun routing(state: RoadRoutingState) { context = context.copy(roadRouting = state) }
+    fun record(session: String?, dispatch: NavigationDispatch) {
+        val next = context.record(session, dispatch)
+        if (next.ownDestination != context.ownDestination) RoadRoutingRuntime.cancel()
+        context = next
+    }
     fun chooseOwnDestination(session: String?, destination: TargetDestination?) {
+        if (session != context.sessionId || session == null) return
+        RoadRoutingRuntime.cancel()
         context = context.chooseOwnDestination(session, destination,
             System.currentTimeMillis(), SystemClock.elapsedRealtime())
     }

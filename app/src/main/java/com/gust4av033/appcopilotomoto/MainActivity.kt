@@ -56,6 +56,8 @@ import com.gust4av033.appcopilotomoto.presentation.components.ProminentDisclosur
 import java.util.concurrent.Executors
 
 class MainActivity : ComponentActivity() {
+    private var roadRoutingConfiguration by mutableStateOf(ValhallaConfiguration("", "", false))
+    private var roadRoutingConsented by mutableStateOf(false)
     companion object {
         // Process-owned serial worker keeps photo/DB changes ordered across Activity recreation.
         private val motorcycleWorker = Executors.newSingleThreadExecutor()
@@ -518,6 +520,8 @@ class MainActivity : ComponentActivity() {
             wazeScreenGranted = wazeScreenGranted,
             wazeScreen = WazeScreenState.snapshot,
             navigationContext = TripNavigationState.context,
+            roadRoutingConfiguration = roadRoutingConfiguration,
+            roadRoutingConsented = roadRoutingConsented,
             observedRoute = observedRoute,
             observedRouteAtElapsedMs = routeNow,
             navigationNoticesReady = WazeObservationAccess.allowed(this@MainActivity),
@@ -802,7 +806,21 @@ class MainActivity : ComponentActivity() {
                         }.onSuccess { refreshSavedCoordinates() }
                     }
                 },
-                onTripDestinationChange = { destination ->
+                onCalculateRoadRoute = { RoadRoutingRuntime.calculate(this@MainActivity) },
+                onCancelRoadRoute = { RoadRoutingRuntime.cancel() },
+                onRoadRoutingConfiguration = { config, consent ->
+                    if (roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
+                        RoadRoutingPreferences(this@MainActivity).save(config, consent)
+                        roadRoutingConfiguration = config
+                        roadRoutingConsented = consent
+                        configurationNotice = getString(if (consent) R.string.road_route_scope else R.string.road_route_consent_required)
+                    } else configurationNotice = getString(R.string.road_route_stop_required)
+                },
+                onTripDestinationChange = destinationChange@{ destination ->
+                    if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
+                        configurationNotice = getString(R.string.road_route_stop_required)
+                        return@destinationChange
+                    }
                     val chosen = destination?.let { NavigationPreferences.coordinates(this@MainActivity, it) }
                     if (destination != null && chosen == null) {
                         configurationNotice = getString(R.string.trip_destination_missing_coordinates)
@@ -816,6 +834,7 @@ class MainActivity : ComponentActivity() {
                 onTripLocationChange = { enabled ->
                     if (!audioBusy()) {
                         if (!enabled) {
+                            RoadRoutingRuntime.cancel()
                             settingsStore.setTripLocationEnabled(false)
                             tripLocationEnabled = false
                             tripLocationAvailable = false
@@ -1047,6 +1066,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        roadRoutingConfiguration = RoadRoutingPreferences(this).configuration()
+        roadRoutingConsented = RoadRoutingPreferences(this).consented()
         mapOnlineEnabled = TripMapPreferences(this).onlineEnabled()
         if (selectedScreen == CopilotScreen.MOTORCYCLE) motorcycleWork()
         tripLocationEnabled = settingsStore.tripLocationEnabled()

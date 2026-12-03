@@ -1,0 +1,30 @@
+<resources>
+    <string name="road_route_title">Ruta de APP · experimental</string>
+    <string name="road_route_calculate">Calcular ruta propia</string>
+    <string name="road_route_cancel">Cancelar ruta propia</string>
+    <string name="road_route_configure">Configurar motor propio</string>
+    <string name="road_route_calculating">Calculando ruta de APP…</string>
+    <string name="road_route_ready">Ruta calculada · sin seguimiento ni voz</string>
+    <string name="road_route_estimate">Estimación inicial: %1$.1f km · %2$d min</string>
+    <string name="road_route_source">Valhalla motorcycle beta · OSM %1$s</string>
+    <string name="road_route_expired">La ruta venció. Detenete y calculá de nuevo.</string>
+    <string name="road_route_coverage">Sin ruta o sin cobertura del motor. Podés abrir Waze o Maps.</string>
+    <string name="road_route_network">No se pudo contactar al motor. Revisá conexión y servidor; reintentá detenido.</string>
+    <string name="road_route_invalid">El motor devolvió una ruta no válida. No se mostrará.</string>
+    <string name="road_route_stop_required">Detenete para elegir destino, configurar o calcular. Durante el viaje hace falta velocidad GPS precisa y reciente.</string>
+    <string name="road_route_requirements">Iniciá una sesión, elegí Casa o Trabajo con coordenadas y esperá GPS preciso.</string>
+    <string name="road_route_consent_required">Autorizá por separado el envío al motor de rutas.</string>
+    <string name="road_route_unconfigured">Motor propio sin configurar. Waze y Maps siguen disponibles.</string>
+    <string name="road_route_endpoint">Servidor propio (https://…)</string>
+    <string name="road_route_graph">Versión del grafo OSM del servidor</string>
+    <string name="road_route_beta">Acepto probar motorcycle beta en un servidor que lo soporta</string>
+    <string name="road_route_consent">Permitir envío de origen y destino a este servidor</string>
+    <string name="road_route_disclosure">Al pulsar Calcular, APP enviará tu posición GPS y las coordenadas del destino al servidor indicado. El operador también recibe tu IP; revisá su política de retención antes de autorizar. No se envían nombres, historial, audio ni identificadores de sesión. La autorización es independiente de GPS y mapas. Podés revocarla aquí; se cancela y borra la ruta en memoria. No hay servidor predeterminado. No habilita tráfico comunitario.</string>
+    <string name="road_route_scope">Planificación manual experimental. La distancia y el tiempo son del cálculo inicial: no indican avance, hora de llegada ni tráfico. Sin giros hablados ni recálculo automático.</string>
+    <string name="road_route_save">Guardar configuración</string>
+    <string name="road_route_config_invalid">Usá HTTPS, sin claves, usuario, ruta ni parámetros, una versión de grafo válida y aceptá el perfil beta. No se admiten servidores de demostración.</string>
+    <string name="road_style_normal">Normal · OpenFreeMap</string>
+    <string name="road_style_satellite">Satélite · no disponible</string>
+    <string name="road_style_hybrid">Híbrido · no disponible</string>
+    <string name="road_style_pending">Satélite e híbrido requieren proveedor autorizado, cobertura verificada, atribución y configuración. Normal funciona de forma independiente.</string>
+</resources>

@@ -1,6 +1,6 @@
 package com.gust4av033.appcopilotomoto
 
-/** Domain contract for a future local or self-hosted road engine; no network is used here. */
+/** Shared contract for a local or explicitly consented self-hosted road engine. */
 data class RoutePoint(val latitude: Double, val longitude: Double) {
     init { require(latitude in -90.0..90.0 && longitude in -180.0..180.0) }
 }
@@ -12,7 +12,8 @@ data class RoadRouteRequest(val sessionId: String, val origin: RoutePoint,
     val requestedAtElapsedMs: Long, val profile: RouteVehicleProfile = RouteVehicleProfile.MOTORCYCLE)
 
 data class RoadRouteManeuver(val instruction: String, val point: RoutePoint,
-    val distanceFromStartMeters: Int) {
+    val distanceFromStartMeters: Int, val type: Int? = null, val beginShapeIndex: Int? = null,
+    val endShapeIndex: Int? = null, val lengthMeters: Int? = null, val durationSeconds: Int? = null) {
     init { require(instruction.isNotBlank() && distanceFromStartMeters >= 0) }
 }
 

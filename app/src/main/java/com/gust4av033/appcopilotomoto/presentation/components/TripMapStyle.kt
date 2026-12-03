@@ -11,6 +11,8 @@ internal data class TripMapPaint(val background: String, val route: String, val 
 
 internal object TripMapStyle {
     const val ROUTE = "trip-recorded-route"
+    const val OWN_ROUTE = "app-planned-road-route"
+    const val OWN_ROUTE_RIM = "app-planned-road-route-rim"
     const val FIX = "trip-observed-fix"
     const val LAND = "world-land"
     const val VECTOR = "openmaptiles"
@@ -19,6 +21,13 @@ internal object TripMapStyle {
     const val MOTO = "trip-motorcycle-3d"
     const val MAX_LATITUDE = 85.05112878
     fun emptyCollection() = JSONObject().put("type", "FeatureCollection").put("features", JSONArray())
+    fun ownRoute(plan: com.gust4av033.appcopilotomoto.RoadRoutePlan?): String {
+        if (plan == null || plan.isSimulated || plan.shape.any { it.latitude !in -MAX_LATITUDE..MAX_LATITUDE }) return emptyCollection().toString()
+        return JSONObject().put("type", "Feature").put("properties", JSONObject().put("source", "APP_ROAD_ROUTE"))
+            .put("geometry", JSONObject().put("type", "LineString").put("coordinates", JSONArray().also { line ->
+                plan.shape.forEach { line.put(JSONArray().put(it.longitude).put(it.latitude)) }
+            })).toString()
+    }
     fun route(session: TripMapSession): String {
         val lines = JSONArray()
         session.segments.filter { it.size >= 2 }.forEach { segment ->
@@ -102,7 +111,7 @@ internal object TripMapStyle {
         if (online && base != null) roadLegibility(result)
         val sources = result.optJSONObject("sources") ?: JSONObject()
         if (online && version != null) sources.put(VECTOR, version.source())
-        for (id in listOf(ROUTE, FIX, MOTO, TREES)) sources.put(id,
+        for (id in listOf(ROUTE, OWN_ROUTE, FIX, MOTO, TREES)) sources.put(id,
             JSONObject().put("type", "geojson").put("data", emptyCollection()))
         val layers = result.optJSONArray("layers") ?: JSONArray().put(JSONObject().put("id", "background").put("type", "background")
             .put("paint", JSONObject().put("background-color", paint.background)))
@@ -124,6 +133,12 @@ internal object TripMapStyle {
         layers.put(JSONObject().put("id", ROUTE).put("type", "line").put("source", ROUTE)
             .put("layout", JSONObject().put("line-cap", "round").put("line-join", "round"))
             .put("paint", JSONObject().put("line-color", paint.route).put("line-width", paint.lineWidth)))
+        layers.put(JSONObject().put("id", OWN_ROUTE_RIM).put("type", "line").put("source", OWN_ROUTE)
+            .put("layout", JSONObject().put("line-cap", "round").put("line-join", "round"))
+            .put("paint", JSONObject().put("line-color", Glass.ownRoadRouteRim).put("line-width", Glass.ownRoadRouteRimWidth)))
+        layers.put(JSONObject().put("id", OWN_ROUTE).put("type", "line").put("source", OWN_ROUTE)
+            .put("layout", JSONObject().put("line-cap", "round").put("line-join", "round"))
+            .put("paint", JSONObject().put("line-color", Glass.ownRoadRouteColor).put("line-width", Glass.ownRoadRouteWidth)))
         layers.put(JSONObject().put("id", FIX).put("type", "circle").put("source", FIX)
             .put("paint", JSONObject().put("circle-color", paint.current).put("circle-radius", paint.pointRadius)
                 .put("circle-stroke-color", paint.rim).put("circle-stroke-width", paint.rimWidth)))

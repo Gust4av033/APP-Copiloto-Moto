@@ -173,6 +173,7 @@ class TripVoiceService : Service() {
     }
     private var lastOverlayRouteReadAt = 0L
     private var cachedOverlayRouteSummary: OverlayRouteSummary? = null
+    private var lastRoadRoutingState: RoadRoutingState? = null
     private val overlayTick = object : Runnable {
         override fun run() {
             if (!active) return
@@ -181,6 +182,11 @@ class TripVoiceService : Service() {
                 !getSystemService(KeyguardManager::class.java).isKeyguardLocked
             val observerEnabled = visible
             val now = SystemClock.elapsedRealtime()
+            val ownRouting = TripNavigationState.context.roadRouting
+            if (lastRoadRoutingState != ownRouting) {
+                lastRoadRoutingState = ownRouting
+                updateNotification(TripTestState.status)
+            }
             if (observerEnabled && (lastOverlayRouteReadAt == 0L || now - lastOverlayRouteReadAt >= 2_000L)) {
                 cachedOverlayRouteSummary = overlayRouteSummary(
                     TripContextCollector.routeCardSnapshot(this@TripVoiceService, nowElapsed = now), now)
@@ -188,6 +194,10 @@ class TripVoiceService : Service() {
             } else if (!observerEnabled) {
                 cachedOverlayRouteSummary = null
                 lastOverlayRouteReadAt = 0L
+            }
+            if (observerEnabled && ownRouting.status != RoadRouteStatus.IDLE && cachedOverlayRouteSummary == null) {
+                cachedOverlayRouteSummary = OverlayRouteSummary(getString(R.string.road_route_title),
+                    getString(ownRouting.messageResource(now)))
             }
             overlay.render(visible, TripOverlaySnapshot(wakeAudioMode, TripTestState.interactionPhase,
                 TripTestState.callPhase, armed && !TripTestState.switchingMode && !callPending,
@@ -2206,6 +2216,9 @@ class TripVoiceService : Service() {
             .setContentText(detail)
             .setContentIntent(open)
             .setOngoing(true)
+        TripNavigationState.context.roadRouting.takeIf { it.status != RoadRouteStatus.IDLE }?.let {
+            notice.setSubText(getString(it.messageResource(SystemClock.elapsedRealtime())))
+        }
         if (effectiveAudioMode == WakeAudioMode.BUTTON) {
             val listen = PendingIntent.getService(this, 2,
                 Intent(this, TripVoiceService::class.java).setAction(ACTION_MANUAL_COMMAND),

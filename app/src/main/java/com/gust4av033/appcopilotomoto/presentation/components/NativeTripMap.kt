@@ -89,6 +89,7 @@ val LocalTripMapNavigator = staticCompositionLocalOf<(() -> Unit)?> { null }
 val LocalTripMapNavigatorLabel = staticCompositionLocalOf { "" }
 val LocalTripMapCameraInsets = staticCompositionLocalOf { androidx.compose.foundation.layout.PaddingValues() }
 val LocalTripMapActive = staticCompositionLocalOf { false }
+val LocalOwnRoadRoute = staticCompositionLocalOf<com.gust4av033.appcopilotomoto.RoadRoutePlan?> { null }
 val LocalTripMapRenderer = staticCompositionLocalOf<TripMapRenderer> { TripMapRenderer { session, now, online ->
     NativeTripMap(session, now, online)
 } }
@@ -118,6 +119,8 @@ internal class NativeTripMapController(context: Context, first: TripMapSession, 
     private var now = 0L
     private var lastApplied: TripMapSession? = null
     private var lastFresh: Boolean? = null
+    private var ownRoute: com.gust4av033.appcopilotomoto.RoadRoutePlan? = null
+    private var lastOwnRoute: com.gust4av033.appcopilotomoto.RoadRoutePlan? = null
     private val marker = ImageView(context).apply {
         setImageResource(R.drawable.ic_ignitor_vector)
         id = R.id.trip_map_motorcycle_marker
@@ -184,7 +187,7 @@ internal class NativeTripMapController(context: Context, first: TripMapSession, 
         ready.setStyle(Style.Builder().fromJson(TripMapStyle.json(vector, paint, base, version))
             .withImage("app-road-direction", direction)) {
             if (!destroyed) {
-                lastApplied = null; modelKey = null; applyData()
+                lastApplied = null; lastOwnRoute = null; modelKey = null; applyData()
                 ready.moveCamera(CameraUpdateFactory.newCameraPosition(camera))
                 updateModel(); syncVegetation()
                 report(if (vector) R.string.trip_map_loading_tiles else R.string.trip_map_local_only)
@@ -224,10 +227,18 @@ internal class NativeTripMapController(context: Context, first: TripMapSession, 
         map?.setPadding(left, top, right, bottom)
         if (cameraMode != TripMapCameraMode.FREE) followPosition()
     }
-    fun update(session: TripMapSession, elapsedMs: Long) { data = session; now = elapsedMs; applyData() }
+    fun update(session: TripMapSession, elapsedMs: Long, plan: com.gust4av033.appcopilotomoto.RoadRoutePlan? = null) {
+        data = session; now = elapsedMs
+        ownRoute = plan?.takeIf { !it.isSimulated && it.observation().freshness(elapsedMs) != com.gust4av033.appcopilotomoto.Freshness.EXPIRED }
+        applyData()
+    }
     private fun applyData() {
         val ready = map ?: return
         val style = ready.style?.takeIf { it.isFullyLoaded } ?: return
+        if (lastOwnRoute != ownRoute || lastApplied == null) {
+            style.getSourceAs<GeoJsonSource>(TripMapStyle.OWN_ROUTE)?.setGeoJson(TripMapStyle.ownRoute(ownRoute))
+            lastOwnRoute = ownRoute
+        }
         val fresh = data.currentFix(now) != null
         if (lastApplied != data || lastFresh != fresh) {
             if (ready.maxZoomLevel != maxZoom(data)) ready.setMaxZoomPreference(maxZoom(data))
@@ -371,6 +382,7 @@ private fun NativeTripMap(session: TripMapSession, now: Long, online: Boolean) {
     var attributionOpen by remember { mutableStateOf(false) }
     var inclined by rememberSaveable { mutableStateOf(true) }
     val tripActive = LocalTripMapActive.current
+    val ownRoadRoute = LocalOwnRoadRoute.current
     val stopped = LocalTripMapStopped.current
     val navigator = LocalTripMapNavigator.current
     val navigatorLabel = LocalTripMapNavigatorLabel.current
@@ -409,7 +421,7 @@ private fun NativeTripMap(session: TripMapSession, now: Long, online: Boolean) {
                             cameraInsets.calculateBottomPadding().roundToPx())
                     }
                     controller.setPerspective(inclined)
-                    controller.update(session, now)
+                    controller.update(session, now, ownRoadRoute)
                 }, modifier = Modifier.fillMaxSize().onGloballyPositioned {
                     val bounds = it.boundsInWindow()
                     controller.visible(bounds.width > 0 && bounds.height > 0)
