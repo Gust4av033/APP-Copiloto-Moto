@@ -20,6 +20,15 @@ internal fun MapLayersDialog(online: Boolean, vegetation: Boolean, result: MapCa
     onRefresh: () -> Unit, onFitTrace: (() -> Unit)?, onDismiss: () -> Unit) {
     AlertDialog(onDismissRequest = onDismiss, title = { Text(stringResource(R.string.map_layers_title), maxLines = 2) }, text = {
         Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(Glass.mapDetailsGap)) {
+            for ((mode, label) in listOf(TripBasemap.NORMAL to R.string.road_style_normal,
+                TripBasemap.SATELLITE to R.string.road_style_satellite, TripBasemap.HYBRID to R.string.road_style_hybrid)) {
+                Row(Modifier.fillMaxWidth().heightIn(min = Glass.iconButtonSize), verticalAlignment = Alignment.CenterVertically) {
+                    RadioButton(mode == TripBasemap.NORMAL, onClick = null, enabled = TripBasemapPreparation.available(mode))
+                    Text(stringResource(label), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            MapHint(stringResource(R.string.road_style_pending))
+            HorizontalDivider()
             ToggleSettingRow(stringResource(R.string.map_vegetation_title), vegetation, onCheckedChange = onVegetation)
             MapHint(stringResource(R.string.map_vegetation_hint))
             HorizontalDivider()
@@ -49,5 +58,5 @@ internal fun MapLayersDialog(online: Boolean, vegetation: Boolean, result: MapCa
             if (!online) MapHint(stringResource(R.string.map_update_offline))
             MapHint(stringResource(R.string.map_update_explanation))
         }
-    }, confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.ride_done)) } })
+    }, confirmButton = { GlassIconButton(R.drawable.ic_arrow_back, stringResource(R.string.ride_done), onClick = onDismiss) })
 }
