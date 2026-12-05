@@ -92,7 +92,9 @@ android {
     }
 
     // Device smoke tests target a separate, release-optimized copy and preserve existing installs.
-    testBuildType = "candidate"
+    testBuildType = providers.gradleProperty("testBuildType").orElse("candidate").get().also {
+        require(it in setOf("candidate", "fieldTest"))
+    }
     testOptions { unitTests.isIncludeAndroidResources = true }
 
     compileOptions {

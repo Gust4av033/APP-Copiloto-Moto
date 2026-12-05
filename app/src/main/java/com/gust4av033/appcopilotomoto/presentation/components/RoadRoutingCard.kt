@@ -7,6 +7,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -29,6 +30,7 @@ fun RoadRouteSummary(routing: RoadRoutingState, now: Long) {
 
 @Composable
 fun RoadRoutingCard(state: CopilotUiState, actions: CopilotActions) {
+    val contentDensity = LocalDensity.current
     var configure by remember { mutableStateOf(false) }
     val routing = state.navigationContext.roadRouting
     val allowed = roadRouteManualAllowed(state.tripActive, state.observedRoute, state.observedRouteAtElapsedMs)
@@ -55,6 +57,7 @@ fun RoadRoutingCard(state: CopilotUiState, actions: CopilotActions) {
         var consent by remember { mutableStateOf(state.roadRoutingConsented) }
         val config = ValhallaConfiguration(endpoint.trim(), graph.trim(), beta)
         Dialog(onDismissRequest = { configure = false }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+            CompositionLocalProvider(LocalDensity provides contentDensity) {
             Surface(Modifier.widthIn(max = Glass.roadDialogMaxWidth).fillMaxWidth()
                 .padding(Glass.mapScreenInset).fillMaxHeight(Glass.roadDialogHeightFraction),
                 shape = MaterialTheme.shapes.large) {
@@ -76,6 +79,7 @@ fun RoadRoutingCard(state: CopilotUiState, actions: CopilotActions) {
                 }
                 ActionButton(stringResource(R.string.road_route_save), enabled = !consent || config.routeUrl() != null,
                     primary = true, onClick = { actions.onRoadRoutingConfiguration(config, consent); configure = false })
+            }
             }
             }
         }

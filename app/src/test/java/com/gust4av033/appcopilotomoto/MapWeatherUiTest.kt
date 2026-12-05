@@ -62,7 +62,7 @@ class MapWeatherUiTest {
         assertEquals(WeatherArea.HERE, area)
         assertEquals(false, weatherEnabled)
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.weather_attribution)).assertExists()
-        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.ride_done)).performClick()
+        compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.ride_done)).performClick()
         compose.runOnIdle { data.value = weather.copy(nowElapsedMs = 61_000) }
         compose.onNodeWithText("24 °C").assertDoesNotExist()
         compose.onNodeWithTag("map_status_pill").performClick()

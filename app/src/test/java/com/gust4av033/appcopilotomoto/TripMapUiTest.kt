@@ -118,7 +118,7 @@ class TripMapUiTest {
         ))
         compose.onNodeWithTag("map_status_pill").performClick()
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.map_enable_location))
-            .performClick()
+            .performScrollTo().performClick()
         assertEquals(true, enabledGps)
         assertEquals(0, audioActions)
     }

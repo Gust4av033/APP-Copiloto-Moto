@@ -149,22 +149,29 @@ public final class TripMapRenderSmoke {
                     new com.gust4av033.appcopilotomoto.presentation.components.MapBounds(-90.501,14.6002,-90.499,14.6013),18.0,true);
                 org.maplibre.android.style.sources.GeoJsonSource trees = map.getStyle().getSourceAs("map-stylised-vegetation");
                 trees.setGeoJson(forest);
+                // Explicit synthetic planned line in the separate production source; no trip state/GPS data.
+                org.maplibre.android.style.sources.GeoJsonSource planned = map.getStyle().getSourceAs("app-planned-road-route");
+                if (planned == null || map.getStyle().getLayer("app-planned-road-route") == null)
+                    throw new IllegalStateException("Missing independent planned-route layer");
+                planned.setGeoJson("{\"type\":\"Feature\",\"properties\":{\"fixture\":true},\"geometry\":{\"type\":\"LineString\",\"coordinates\":[[-90.5002,14.60025],[-90.4997,14.60035]]}}");
 
             });
             int expected = target.getIntent().getIntExtra("fixture_route_color", 0);
             if (expected == 0) throw new IllegalStateException("Fixture route color unavailable");
             Bitmap bitmap = displayedFrame(instrumentation, target, map, expected, null);
             saveFrame(target, bitmap, "trip-map-native.png");
+            instrumentation.runOnMainSync(() -> {
+                PointF plannedPoint = map.getProjection().toScreenLocation(new org.maplibre.android.geometry.LatLng(14.60030, -90.49995));
+                if (map.queryRenderedFeatures(plannedPoint, "app-planned-road-route").isEmpty())
+                    throw new IllegalStateException("Planned route not rendered");
+            });
             instrumentation.runOnMainSync(() -> map.moveCamera(org.maplibre.android.camera.CameraUpdateFactory
                 .newLatLng(new org.maplibre.android.geometry.LatLng(14.60058, -90.49972))));
             Bitmap afterPan = displayedFrame(instrumentation, target, map, expected, bitmap);
             saveFrame(target, afterPan, "trip-map-panned.png");
+            saveFrame(target, afterPan, "trip-map-native-screen.png");
             afterPan.recycle();
-            Bitmap screen = instrumentation.getUiAutomation().takeScreenshot();
-            if (screen != null) try (FileOutputStream file = new FileOutputStream(new File(instrumentation.getTargetContext().getFilesDir(), "trip-map-native-screen.png"))) {
-                screen.compress(Bitmap.CompressFormat.PNG, 100, file);
-            }
-            result.putString("stream", "Native 3D motorcycle visible above the projected fix before and after moving the 52-degree camera; trace rendered; prefetch off; online source absent; GPS/audio never opened.\n");
+            result.putString("stream", "Native 3D motorcycle visible above the projected fix before and after moving the 52-degree camera; trace and independent synthetic planned route rendered; prefetch off; online source absent; GPS/audio never opened.\n");
             resultCode = Activity.RESULT_OK;
         } catch (Throwable failure) {
             result.putString("stream", "Map render FAILED: " + failure.getClass().getSimpleName() + ": " + failure.getMessage());

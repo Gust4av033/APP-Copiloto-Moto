@@ -39,7 +39,7 @@ class RoadRoutingUiTest {
     }
     @Test fun renderNeverDispatchesAndUnconfiguredCalculateIsDisabled() {
         var dispatched = 0
-        render(CopilotUiState(), CopilotActions(onCalculateRoadRoute = { dispatched++ }))
+        render(CopilotUiState(), CopilotActions(onCalculateRoadRoute = { dispatched++ }), 2f)
         compose.onNodeWithText("Calcular ruta propia").assertIsNotEnabled()
         compose.onNodeWithText("Configurar motor propio").performScrollTo().performClick()
         compose.onNodeWithText("Permitir envío de origen y destino a este servidor").performScrollTo().assertExists()

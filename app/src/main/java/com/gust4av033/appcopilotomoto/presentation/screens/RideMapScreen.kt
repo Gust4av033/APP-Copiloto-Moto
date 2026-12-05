@@ -210,7 +210,6 @@ private fun MapDetailsDialog(
                 HorizontalDivider()
                 MapHint(stringResource(R.string.weather_title))
                 MapWeatherDetails(state, actions)
-                TripDestinationCard(state, actions)
 
                 HorizontalDivider()
                 Row(
@@ -270,6 +269,7 @@ private fun MapDetailsDialog(
                     iconRes = R.drawable.ic_settings,
                     onClick = { onDismiss(); navigate(CopilotScreen.SETTINGS) }
                 )
+                TripDestinationCard(state, actions)
             }
         },
         confirmButton = {

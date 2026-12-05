@@ -34,9 +34,9 @@ class TripMapCaptureActivity : ComponentActivity() {
             CopilotTheme { CopilotBackdrop {
                 val routeColor = if (LocalGlassDark.current) android.graphics.Color.parseColor(Glass.nightRoute) else MaterialTheme.colorScheme.primary.toArgb()
                 SideEffect { intent.putExtra("fixture_route_color", routeColor) }
-                Column(Modifier.fillMaxSize()) {
+                Column(Modifier.fillMaxSize().safeDrawingPadding()) {
                     Text("PRUEBA NATIVA · ESCENA Y CLIMA SINTÉTICOS", Modifier.padding(8.dp),
-                        style = MaterialTheme.typography.labelSmall)
+                        style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onBackground)
                     val epoch = System.currentTimeMillis()
                     CopilotApp(CopilotUiState(tripMap = session, observedRouteAtElapsedMs = now,
                         tripLocationEnabled = true, tripLocationAvailable = true,

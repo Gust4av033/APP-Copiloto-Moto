@@ -14,13 +14,16 @@ import java.util.Collections;
 /** Synthetic inference only. Java avoids Kotlin helpers removed from the R8 target APK. */
 public final class ModelCompatibilityInstrumentation extends Instrumentation {
     private boolean captureMap;
+    private boolean captureRoadControls;
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         captureMap = arguments != null && "true".equals(arguments.getString("captureMap"));
+        captureRoadControls = arguments != null && "true".equals(arguments.getString("captureRoadControls"));
         start();
     }
 
     @Override public void onStart() {
+        if (captureRoadControls) { RoadRouteUiSmoke.run(this); return; }
         if (captureMap) { TripMapRenderSmoke.run(this); return; }
         Bundle result = new Bundle();
         try {

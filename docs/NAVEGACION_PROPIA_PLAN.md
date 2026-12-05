@@ -1,10 +1,192 @@
 # Camino hacia navegación propia de APP
 
-Estado: arquitectura y contrato mínimo de código registrados el 15 de octubre
-de 2026 para entregas posteriores. No activa un motor de rutas, una cuenta de
-Google Cloud ni un backend en Fase 2. El trabajo continúa en
-`feature/ui-storm-refined`; `main` permanece estable hasta la validación física
-del PR #22.
+Actualización: 5 de diciembre de 2026. Rama `codex/valhalla-ruta-propia`, creada
+desde la baseline limpia `cockpit-profix` / `388ead1`, que conserva MapLibre,
+clima y Mi Moto. No se cambió `main`. Esta es la única nota técnica de esta entrega.
+
+## Entrega Valhalla: alcance real y trazabilidad
+
+Se implementó planificación manual experimental, **no navegación guiada**.
+`ValhallaRoadRouteEngine` usa POST `/route`, dos destinos `break`, `motorcycle`,
+polyline6 y español. Valida límites de respuesta, números finitos, unidades km/mi,
+geometría y proximidad de extremos (250 m), distancia geométrica, índices de
+maniobras, sumas de distancia/tiempo y `travel_type=motorcycle`. Rechaza fallback
+silencioso a automóvil. Errores de cobertura, transporte y contenido son distintos.
+No hay servidor predeterminado, caché, redirecciones, reintentos ni registros de
+coordenadas; el cliente de rutas no cancela audio, clima ni mapas.
+
+El perfil sigue [beta según Valhalla](https://valhalla.github.io/valhalla/api/route/api-reference/#motorcycle-costing-options-beta).
+La compatibilidad declarada y la respuesta tipada no validan su comportamiento en
+calles reales: siguen pendientes sentidos, restricciones, vías de moto, accesos,
+giros y cobertura de San Salvador. No se ofrecen giros hablados ni recálculo.
+
+| Capacidad | Estado/UI real | Evidencia y límite |
+| --- | --- | --- |
+| Cálculo propio | Mi ruta y detalles de Mapa: Casa/Trabajo con coordenadas, configurar, calcular, cancelar y recuperar de errores | `ValhallaRoadRouteEngineTest`, `RoadRoutingUiTest`; requiere servidor HTTPS propio |
+| Autorización | Consentimiento independiente al servidor indicado; apagado por defecto; cambiar servidor/grafo exige autorizar otra vez | Configuración sin claves; GPS preciso autorizado, real y menor de 10 s; precisión ≤25 m |
+| Seguridad de interacción | Selección/configuración antes del viaje o con velocidad real ≤0,5 m/s y precisión de velocidad ≤1 m/s | Velocidad ausente, vieja o simulada bloquea edición; cancelar sigue disponible |
+| Estado compartido | `TripNavigationContext.roadRouting`: Inicio, Viaje, Mapa y notificación | ID de sesión/destino, generación y cancelación HTTP; revocar GPS/consentimiento elimina el plan; TTL 5 min |
+| Mapa | Fuente/capas `app-planned-road-route` separadas de `trip-recorded-route`; ruta azul con borde claro | Se conserva la moto 3D, clima, atribución OSM y trazo. Estimación **inicial**, sin progreso ni hora de llegada |
+| Burbuja y voz | Burbuja conserva prioridad de observaciones externas; presenta estado propio si no hay otro resumen. Notificación usa subtexto | Sin nueva captura, foco, voz, comandos o cambio de aplicación al dibujar/calcular. Waze/Maps siguen disponibles |
+| Satélite/híbrido | Opciones identificadas como no disponibles; preparador de estilos conserva fuentes de ruta/GPS/moto y etiquetas viales en híbrido | `TripBasemapPreparationTest`; no proveedor, clave, descarga ni autorización de red nueva |
+| MOD-009 | Contratos y políticas locales sin conexiones ni productores de datos | `CommunityRoadContractsTest`; reservado, sin cambiar fases oficiales |
+
+El grafo se identifica por la revisión suministrada por su operador, distinta del
+catálogo OpenFreeMap de visualización. El operador debe servir esa revisión de
+forma inmutable y cambiar la configuración al actualizarla; no se implementó
+descubrimiento automático de versiones de grafo. El plan solo vive en memoria.
+El proveedor remoto recibe origen, destino e IP, nunca etiquetas, audio, historial
+ni ID de sesión. Su retención depende del operador y se explica antes del opt-in.
+El consentimiento de mapas o clima no autoriza este envío.
+
+### Entorno local preparado, aún sin ejecutar
+
+Docker no está disponible en este equipo. `tools/valhalla/compose.yaml`, su
+Dockerfile y script preparan una imagen upstream fijada por digest, comprueban el
+SHA256 del PBF y recortan San Salvador a `[-89.35,13.58,-89.05,13.85]`, manteniendo
+vías completas. El servicio solo se publica en `127.0.0.1:8002`, con límites de
+CPU/memoria; no es un despliegue de producción. La instalación de `osmium-tool`
+usa el repositorio de la imagen: para una reproducción binaria estricta falta
+fijar también el snapshot de paquetes y registrar su versión.
+
+Preparación cuando haya Docker: colocar un PBF autorizado de
+[El Salvador](https://download.geofabrik.de/central-america/el-salvador.html) en
+`tools/valhalla/input/el-salvador.osm.pbf`, registrar su fecha/licencia y SHA256,
+crear `tools/valhalla/graph`, definir `OSM_SHA256` y ejecutar
+`docker compose -f tools/valhalla/compose.yaml up --build`. Un grafo distinto
+requiere otro directorio vacío; el script no elimina grafos anteriores.
+La receta se basa en las [herramientas oficiales](https://github.com/valhalla/valhalla/blob/master/docker/README.md).
+Falta ejecutar construcción y `/route` con el extracto real. Android requiere
+un endpoint HTTPS con certificado confiable: no se debilitó TLS ni el manifiesto
+para conectar el teléfono al puerto HTTP de laboratorio.
+
+### Evaluación preliminar de fotografía
+
+[MapTiler Satellite](https://docs.maptiler.com/schema-raster/satellite/) declara
+imágenes de 1 m/píxel en muchas áreas pobladas de Centroamérica y 2 m en otras,
+con mezcla de fechas y proveedores. Esto **no certifica** resolución ni fecha
+de una calle concreta de El Salvador: no se verificaron teselas de San Salvador.
+Su catálogo ofrece Satellite Plain y Hybrid. Falta obtener evidencia local de
+cobertura/fecha, cuenta autorizada, clave pública restringida, consentimiento,
+allowlist de red y atribuciones antes de habilitarlo en APP.
+
+La [tarifa consultada](https://www.maptiler.com/cloud/pricing/) ofrece Free para
+prueba/uso personal o no comercial y Flex desde USD 30/mes, con consumo adicional.
+Las [condiciones](https://www.maptiler.com/terms/) exigen atribución enlazada y,
+en Free, logo. No se contrató nada. Normal/OpenFreeMap es independiente. No se
+extraen imágenes de Google ni se incluyen credenciales privadas. El cambio real
+de estilo con cámara/GPS en el S22+ sigue pendiente; por ahora solo se prueban
+la composición y preservación de fuentes sin red.
+
+### MOD-009: límites comunitarios
+
+Contratos separados para velocidad de motos, candidatos de congestión, incidentes
+(accidente/obra/obstáculo), cierre/reapertura, dirección, semáforo y respuestas
+Sí/No. Cada evidencia conserva fuente, época, reloj monotónico, confianza, TTL,
+simulación y segmento OSM versionado. Los seudónimos se limitan por tramo y a un
+máximo de 24 h; la independencia es un requisito de un futuro emisor verificado,
+no una propiedad demostrada por cinco cadenas de texto diferentes.
+
+Cinco observaciones independientes, precisas y recientes, detenidas al menos
+90 s, junto con una referencia habitual de moto vigente, producen solo un
+**candidato**. Semáforo, estacionamiento, parada voluntaria y GPS impreciso se
+excluyen. La calibración desde historial autorizado se marca local y no representa
+a la comunidad. No se usan datos de tráfico automovilístico.
+
+Las respuestas se deduplican por seudónimo; discrepancias incluso del mismo
+emisor son contradictorias. Tres coincidencias necesitan revisión independiente;
+cierres/reaperturas/sentidos requieren además corroboración cartográfica/oficial.
+Ni siquiera un estado local validado cambia el enrutamiento en esta entrega.
+TTL distintos: congestión 15 min, accidentes/obstáculos 2 h, obras 24 h,
+cierres/reaperturas 1 h y atributos persistentes 30 días. Conflictos y vencimiento
+solo señalan una futura verificación voluntaria antes/después o estacionado;
+no existe un programador ni preguntas espontáneas en marcha.
+
+`VerifiedRoadIncidentProvider` es la interfaz reservada para distinguir datos
+oficiales, reportes provisionales, observaciones verificadas y restricciones
+confirmadas. Una futura integración deberá resolver segmentos contra la revisión
+del grafo, verificar vigencia y autoridad, y probar las capacidades de exclusión
+de Valhalla antes de entregar restricciones. No se pasan hoy penalizaciones,
+sentidos ni cierres al motor, ni se modifica OSM automáticamente.
+
+El preparador puro de trazas exige opt-in separado, rechaza replay, recorta
+≥300 m de ambos extremos y cuantiza a 0,001 grados; también comprueba la distancia
+de los puntos redondeados a ambos extremos. Viajes ≤600 m no se comparten. No hay
+invocación desde GPS/historial, persistencia, cuenta, backend ni envío comunitario.
+
+### Validación de esta entrega
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| 9 suites focalizadas Full y Play | 59 pruebas por variante, 0 fallos, 0 omitidas: adaptador, sesión, cancelación, privacidad, mapa/clima/UI, contratos y `SettingsContrastTest` |
+| Suite completa Full | 458 pruebas, 14 fallos, 2 omitidas |
+| Suite completa Play | 458 pruebas, 14 fallos, 3 omitidas; las 59 afectadas se repitieron después de ajustar la fuente del diálogo y pasaron |
+| Comparación con baseline `388ead1` | Los mismos 14 fallos se reprodujeron en las 16 pruebas de las tres clases de Mi Moto, usando una copia limpia dentro de `build/valhalla-baseline` |
+| Lint Full / Play | 0 errores en ambas variantes; 269 / 311 advertencias y 12 sugerencias por variante. No equivale a una revisión física de permisos |
+| Compilación | APK Campo y Play Debug generados; el comando conjunto termina con error por los 14 tests previos, aunque ensamblado y lint finalizan |
+| S22+ por ADB inalámbrico, Android 16/API 36 | Instalación Campo preservando datos; ocho capturas de controles/configuración claro/oscuro y fuente 100/200 %, inspeccionadas; apertura de configuración comprobada |
+| MapLibre nativo en S22+ | Moto 3D y trazo conservados al mover cámara a 52°; fuente de ruta planificada sintética independiente visible, comprobada con consulta al renderer y captura |
+
+La suite completa **no está verde**. Los fallos previos son uno en
+`MotorcycleArtworkUiTest` (timeout de captura), dos en `MotorcyclePhotoStoreTest`
+(limpieza de archivos temporales en Windows) y once en `MotorcycleUiTest`
+(controles/visibilidad esperados por las pruebas). No se cambió Mi Moto para
+ocultarlos. La primera pasada detectó además dos expectativas de UI afectadas
+por esta entrega: se actualizaron el cierre accesible y el desplazamiento a GPS;
+ambas pasan en Full y Play.
+
+La prueba de diálogo Robolectric detectó un timeout del diálogo inicial; se
+corrigió con altura limitada y desplazamiento independiente. Se prueba con
+gráficos nativos. El diálogo conserva la densidad de contenido, también en la
+escena de fuente al 200 %, y deja el cierre y Guardar fuera del área desplazable.
+
+Evidencia local, excluida de Git: `build/valhalla-final-resumed.log`,
+`build/valhalla-focused-final.log`, `build/valhalla-baseline.log`, XML de la
+suite Play completa en `build/valhalla-initial-results/play`, resultados Full y
+focalizados Play en `app/build/test-results`. Las pruebas usan datos sintéticos
+identificados; no son respuestas obtenidas de un servidor real.
+
+Las nueve capturas finales están en `build/phone-valhalla`: controles y
+configuración `night/day-100/200`, más `trip-map-native-screen.png`. Se copia
+únicamente la ventana de APP para excluir notificaciones de otras aplicaciones.
+La fuente al 200 % se inyecta en la escena, sin cambiar ajustes globales del
+teléfono. La actividad de captura es privada y exclusiva de Campo; no forma
+parte de Play. No se iniciaron GPS, micrófono, audio, sesión ni solicitudes de ruta.
+
+APK finales disponibles en `app/build/outputs/apk/full/fieldTest/app-full-fieldTest.apk`
+y `app/build/outputs/apk/playstore/debug/app-playstore-debug.apk`. Campo quedó
+instalado mediante actualización, sin borrar datos. Play se compiló, no se instaló.
+
+Para repetir estas pruebas físicas: compilar `:app:assembleFullFieldTest` y
+`:app:assembleFullFieldTestAndroidTest -PtestBuildType=fieldTest`, instalar ambos
+APK y ejecutar el runner `ModelCompatibilityInstrumentation` de
+`com.gust4av033.appcopilotomoto.pruebas.test`, con `-e captureRoadControls true`
+o `-e captureMap true`. El valor predeterminado de `testBuildType` sigue siendo
+`candidate`; la propiedad solo permite `candidate` o `fieldTest`.
+
+Commits de implementación: `ec7851e` (adaptador, estado, mapa y UI) y `c161e38`
+(estilos preparados, contratos comunitarios y receta Docker). La verificación y
+esta nota se registran en el siguiente commit de la misma rama.
+
+Próximo bloque concreto: disponer de Docker, construir y registrar el extracto
+OSM de San Salvador, servirlo con HTTPS confiable, configurar esa revisión y
+autorizar el envío independiente. Después validar rutas reales contra calles,
+sentidos y accesos de moto antes de añadir seguimiento o navegación hablada.
+No se compró ni habilitó ningún servicio de pago.
+
+Pendiente físico: ruta real del servidor, cobertura/manejo beta, seguimiento,
+audio Y12 Pro, Bluetooth, consumo y recorrido real GPS. Capturas de escenas
+identificadas no equivalen a validar esos puntos. La receta Docker no se declara
+probada. No se modificaron permisos de Full/Play, dependencias ni política de audio.
+Los colores nuevos son exclusivos de la línea cartográfica; el vidrio compartido
+y la burbuja LITE mantienen sus tokens. Deuda fuera del alcance: controles antiguos
+de cierre en diálogos no tocados; satélite real y estados de ruta con cobertura física.
+
+## Referencia histórica anterior a esta entrega
+
+Las secciones siguientes conservan la decisión de arquitectura de octubre de 2026.
+Sus menciones a motor no conectado y ramas antiguas describen ese momento, no la
+baseline ni la funcionalidad actual descritas arriba.
 
 ## Cimientos implementados sin servicio de pago
 
