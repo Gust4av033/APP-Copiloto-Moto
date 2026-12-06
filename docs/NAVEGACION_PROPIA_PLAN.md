@@ -4,6 +4,65 @@ Actualización: 5 de diciembre de 2026. Rama `codex/valhalla-ruta-propia`, cread
 desde la baseline limpia `cockpit-profix` / `388ead1`, que conserva MapLibre,
 clima y Mi Moto. No se cambió `main`. Esta es la única nota técnica de esta entrega.
 
+## Buscador de destinos dentro de APP (rama `codex/buscador-destinos`)
+
+Mapa → lupa → escribir lugar/dirección → **Buscar** → resultados propios →
+«Usar como destino». Abrir Waze/Maps ya no satisface esta búsqueda: solo se
+conserva como alternativa visible en los detalles del mapa. La hoja reutiliza la
+presentación de `feature/map-place-search` (`c38b150`, sin cherry-pick), pero su
+indicador `sent=true` se sustituyó por estado real del proveedor.
+
+**Proveedor elegido, sin contratación ni claves.** `NominatimPlaceSearchProvider`
+(adaptador de la nueva interfaz desacoplada `PlaceSearchProvider`; el contrato
+`PlacesProvider` por zona/ruta de Fase 7 queda intacto y sin red). Se consultó la
+[política oficial de uso de Nominatim](https://operations.osmfoundation.org/policies/nominatim/):
+máximo 1 petición/s en total, User-Agent válido que identifica a APP, atribución
+visible «© OpenStreetMap contributors» (ODbL), sin autocompletado ni uso masivo, y
+la app debe poder cambiar de servicio sin actualizarse. Por eso el endpoint HTTPS
+es configurable en el propio teléfono (por defecto `nominatim.openstreetmap.org`,
+sustituible por un Nominatim propio/proxy) y las respuestas se cachean solo en
+memoria. Es uso moderado y disparado por la persona, no un SLA de producción:
+escalar exige servidor/proxy propio, pendiente declarado.
+
+**Privacidad y consentimiento.** Antes de la primera consulta se explica qué se
+envía y se pide un opt-in (`place_search_consent_v1`) **separado** de Valhalla,
+mapas y clima. Solo viaja el texto escrito (≤160 caracteres) con sesgo —no
+restricción— hacia El Salvador (`viewbox`, `bounded=0`); nunca GPS, sesión,
+historial ni audio, y ni consultas ni coordenadas se escriben en diagnóstico.
+Sin consentimiento o con endpoint no HTTPS no hay red: la UI muestra el requisito
+pendiente y nunca inventa resultados. Hay estados reales de carga, vacío, error
+(red/límite/respuesta/consent/configuración) con reintento y cancelación; una
+respuesta tardía de una consulta ya cancelada/sustituida se descarta por
+generación. Teclear no busca: solo el botón lleva `q`.
+
+**Destino arbitrario.** «Usar como destino» entrega un `TargetDestination` con
+coordenadas reales del resultado (nombre, dirección y procedencia visibles) sin
+iniciar viaje ni cálculo. Antes del viaje queda preparado
+(`next_custom_*`, exclusivo con el favorito Casa/Trabajo próximo, cuyos datos
+guardados se conservan) y `TripNavigationState.beginSession` lo consume al
+iniciar, igual que los favoritos. En sesión lo fija `chooseOwnDestination`, que
+invalida la ruta anterior; cambiar/cancelar destino invalida ruta y peticiones
+previas. Búsqueda, edición y selección exigen `roadRouteManualAllowed` en UI
+(lupa/hoja se cierran en marcha o sin lectura fiable de detenido) y al ejecutar
+en `MainActivity`. Al abrir/dibujar no se activa GPS, micrófono, voz ni audio.
+El cálculo sigue siendo Valhalla, con su servidor HTTPS y consentimiento
+propios: geocodificar y enrutar son servicios distintos.
+
+| Comprobación | Resultado observado |
+| --- | --- |
+| Focalizadas Full Debug (`PlaceSearchProviderTest` 6, `PlaceSearchDestinationTest` 4, `MapSearchUiTest` 9, `SettingsContrastTest`) | 24/24, 0 fallos: parseo solo con coordenadas finitas, URL sin GPS, 429/consentimiento, caché, cancelación y respuestas obsoletas, destino arbitrario antes/durante sesión e invalidación, consentimiento separado, resultados/error/reintento/cancelación, fuente 200 % retrato y paisaje |
+| Focalizadas Play Debug (mismas suites) | 24/24, 0 fallos |
+| Regresión Full Debug (`TripMapUiTest` 17, `RoadRoutingUiTest` 2, `NavigationProviderChoiceTest` 6) | 25/25, 0 fallos |
+| Compilación y lint | `assembleFullFieldTest` + `assemblePlaystoreDebug` OK; `lintFullDebug`/`lintPlaystoreDebug` sin errores |
+| S22+ por ADB inalámbrico | APK Campo instalado con `-r` preservando datos; el teléfono quedó bloqueado con credencial («No se detectó ningún rostro») y ADB no puede desbloquearlo: **pendientes** capturas claro/oscuro/fuente 200 % y búsqueda real contra el servicio |
+
+Las pruebas usan fixtures identificados con forma Nominatim; no son respuestas
+de red ni validan cobertura real en El Salvador. La suite completa conserva los
+14 fallos previos de Mi Moto ya reproducidos en baseline (no investigados aquí).
+Pendiente real de producción: instancia/proxy Nominatim propio si crece el uso,
+validación física y de cobertura, y decisión sobre aviso de clave pública si se
+contrata un proveedor privado en el futuro.
+
 ## Entrega Valhalla: alcance real y trazabilidad
 
 Se implementó planificación manual experimental, **no navegación guiada**.
