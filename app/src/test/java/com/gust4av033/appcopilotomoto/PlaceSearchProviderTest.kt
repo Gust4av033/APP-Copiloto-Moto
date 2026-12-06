@@ -1,0 +1,158 @@
+package com.gust4av033.appcopilotomoto
+
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.yield
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class PlaceSearchProviderTest {
+
+    // Fixture identificado con forma Nominatim jsonv2; no es una respuesta real de red.
+    private val fixture = """
+        [{"name":"Plaza Central","display_name":"Plaza Central, San Salvador, El Salvador","lat":"13.6929","lon":"-89.2182"},
+         {"name":"","display_name":"Calle Fixture 12, Santa Ana, El Salvador","lat":"13.9947","lon":"-89.5597"},
+         {"name":"Mala","display_name":"Sin coordenadas válidas","lat":"999","lon":"-89.0"},
+         {"name":"SinDatos","display_name":""}]
+    """.trimIndent()
+
+    @Test fun parseKeepsOnlyRealFiniteCoordinatesWithNameAddressAndSource() {
+        val results = NominatimPlaceSearchProvider.parseResults(fixture)
+        assertEquals(2, results.size)
+        assertEquals("Plaza Central", results[0].name)
+        assertEquals("Plaza Central, San Salvador, El Salvador", results[0].address)
+        assertEquals(13.6929, results[0].latitude, 0.0001)
+        assertEquals(-89.2182, results[0].longitude, 0.0001)
+        assertEquals("openstreetmap_nominatim", results[0].providerId)
+        assertEquals("© OpenStreetMap contributors", results[0].attribution)
+        // Sin nombre explícito se usa el primer segmento de display_name.
+        assertEquals("Calle Fixture 12", results[1].name)
+        assertEquals(TargetDestination("Plaza Central", 13.6929, -89.2182), results[0].toTargetDestination())
+    }
+
+    @Test fun invalidJsonIsInvalidResponseNotInventedResults() {
+        val error = assertThrows(PlaceSearchException::class.java) {
+            NominatimPlaceSearchProvider.parseResults("not json")
+        }
+        assertEquals(PlaceSearchFailure.INVALID_RESPONSE, error.failure)
+        assertThrows(PlaceSearchException::class.java) {
+            NominatimPlaceSearchProvider.parseResults("{\"error\":\"x\"}")
+        }
+    }
+
+    @Test fun urlSendsOnlyQueryTextWithElSalvadorBiasAndHttps() {
+        val url = NominatimPlaceSearchProvider.searchUrl("https://nominatim.openstreetmap.org", "plaza central")
+        assertEquals("https", url!!.scheme)
+        assertEquals("/search", url.encodedPath)
+        assertEquals("plaza central", url.queryParameter("q"))
+        assertEquals("8", url.queryParameter("limit"))
+        assertEquals(NominatimPlaceSearchProvider.EL_SALVADOR_VIEWBOX, url.queryParameter("viewbox"))
+        assertEquals("0", url.queryParameter("bounded"))
+        // Nunca GPS ni sesión en la consulta.
+        assertNull(url.queryParameter("lat")); assertNull(url.queryParameter("lon"))
+        assertNull(url.queryParameter("session"))
+        assertNull(NominatimPlaceSearchProvider.searchUrl("http://nominatim.openstreetmap.org", "plaza"))
+        assertNull(NominatimPlaceSearchProvider.searchUrl("https://user@openstreetmap.org", "plaza"))
+        assertNull(NominatimPlaceSearchProvider.searchUrl("", "plaza"))
+    }
+
+    @Test fun providerMapsTransportRateLimitAndConsentWithoutSendingGps() = runBlocking {
+        var allowed = true
+        var code = 200
+        var body = fixture
+        var calls = 0
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            calls++
+            assertEquals("GET", chain.request().method)
+            assertEquals("/search", chain.request().url.encodedPath)
+            assertTrue(chain.request().url.query!!.contains("q="))
+            assertFalse(chain.request().url.query!!.contains("lat="))
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(code).message("fixture").body(body.toResponseBody()).build()
+        }.build()
+        val provider = NominatimPlaceSearchProvider({ allowed }, { "https://nominatim.openstreetmap.org" }, client)
+
+        assertEquals(2, provider.search("plaza").size)
+        // Misma consulta: caché en memoria, sin segunda petición (política Nominatim).
+        assertEquals(2, provider.search("  PLAZA ").size)
+        assertEquals(1, calls)
+
+        code = 429; body = "[]"
+        assertEquals(PlaceSearchFailure.RATE_LIMITED, assertThrows(PlaceSearchException::class.java) {
+            runBlocking { provider.search("otra") }
+        }.failure)
+        code = 200; body = "{\"error\":1}"
+        assertEquals(PlaceSearchFailure.INVALID_RESPONSE, assertThrows(PlaceSearchException::class.java) {
+            runBlocking { provider.search("otra2") }
+        }.failure)
+        allowed = false
+        assertEquals(PlaceSearchFailure.CONSENT, assertThrows(PlaceSearchException::class.java) {
+            runBlocking { provider.search("otra3") }
+        }.failure)
+        client.dispatcher.executorService.shutdown()
+    }
+
+    @Test fun cancelledOrSupersededSearchCannotPublishLateResult() = runBlocking {
+        val states = mutableListOf<PlaceSearchSessionState>()
+        val coordinator = PlaceSearchCoordinator(this, states::add)
+        val pending = CompletableDeferred<List<PlaceSearchResult>>()
+        val late = object : PlaceSearchProvider {
+            override suspend fun search(query: String): List<PlaceSearchResult> =
+                withContext(NonCancellable) { pending.await() }
+        }
+        coordinator.search("plaza", late); yield()
+        coordinator.cancel()
+        pending.complete(listOf(PlaceSearchResult("Tardío", "Dirección tardía", 13.7, -89.2))); yield(); yield()
+        assertEquals(PlaceSearchStatus.IDLE, states.last().status)
+        assertFalse(states.any { it.status == PlaceSearchStatus.RESULTS })
+
+        // Una búsqueda nueva invalida la anterior aunque la vieja termine tarde.
+        val pending2 = CompletableDeferred<List<PlaceSearchResult>>()
+        val late2 = object : PlaceSearchProvider {
+            override suspend fun search(query: String): List<PlaceSearchResult> =
+                withContext(NonCancellable) { pending2.await() }
+        }
+        val fast = object : PlaceSearchProvider {
+            override suspend fun search(query: String) = listOf(
+                PlaceSearchResult("Nuevo", "Dirección nueva", 13.7, -89.2))
+        }
+        coordinator.search("vieja", late2); yield()
+        coordinator.search("nueva", fast); yield()
+        pending2.complete(listOf(PlaceSearchResult("Viejo", "Dirección vieja", 13.0, -89.0))); yield(); yield()
+        assertEquals(PlaceSearchStatus.RESULTS, states.last().status)
+        assertEquals("Nuevo", states.last().results.single().name)
+        coordinator.cancel()
+    }
+
+    @Test fun coordinatorPublishesLoadingEmptyAndErrors() = runBlocking {
+        val states = mutableListOf<PlaceSearchSessionState>()
+        val coordinator = PlaceSearchCoordinator(this, states::add)
+        val empty = object : PlaceSearchProvider { override suspend fun search(query: String) = emptyList<PlaceSearchResult>() }
+        coordinator.search("nada", empty); yield()
+        assertEquals(PlaceSearchStatus.EMPTY, states.last().status)
+        val failing = object : PlaceSearchProvider {
+            override suspend fun search(query: String): List<PlaceSearchResult> =
+                throw PlaceSearchException(PlaceSearchFailure.NETWORK)
+        }
+        coordinator.search("plaza", failing); yield()
+        assertEquals(PlaceSearchStatus.ERROR, states.last().status)
+        assertEquals(PlaceSearchFailure.NETWORK, states.last().failure)
+        assertTrue(states.any { it.status == PlaceSearchStatus.LOADING })
+        coordinator.cancel()
+    }
+}
