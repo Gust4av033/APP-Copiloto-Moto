@@ -58,6 +58,8 @@ import java.util.concurrent.Executors
 class MainActivity : ComponentActivity() {
     private var roadRoutingConfiguration by mutableStateOf(ValhallaConfiguration("", "", false))
     private var roadRoutingConsented by mutableStateOf(false)
+    private var placeSearchConsented by mutableStateOf(false)
+    private var placeSearchEndpoint by mutableStateOf(PlaceSearchPreferences.DEFAULT_ENDPOINT)
     companion object {
         // Process-owned serial worker keeps photo/DB changes ordered across Activity recreation.
         private val motorcycleWorker = Executors.newSingleThreadExecutor()
@@ -71,7 +73,7 @@ class MainActivity : ComponentActivity() {
         val fix = if (tripLocationEnabled && TripLocationAccess.available(this)) TripRecordingState.mapSession.currentFix(now) else null
         val here = fix?.takeIf { !it.isSimulated }?.let { TargetDestination("", it.latitude, it.longitude) }
         val destination = if (TripTestState.running) TripNavigationState.context.ownDestination
-            else nextTripDestination?.let { NavigationPreferences.coordinates(this, it) }
+            else nextTripTarget ?: nextTripDestination?.let { NavigationPreferences.coordinates(this, it) }
         weatherController.update(selectedScreen == CopilotScreen.MAP, here, destination)
     }
     private var mapOnlineEnabled by mutableStateOf(false)
@@ -195,6 +197,7 @@ class MainActivity : ComponentActivity() {
     private var navigationHomeCoordinates by mutableStateOf("")
     private var navigationWorkCoordinates by mutableStateOf("")
     private var nextTripDestination by mutableStateOf<NavigationDestination?>(null)
+    private var nextTripTarget by mutableStateOf<TargetDestination?>(null)
     private var tripContextReport by mutableStateOf("")
     private fun refreshSavedCoordinates() {
         navigationHomeCoordinates = NavigationPreferences.coordinates(this, NavigationDestination.HOME)
@@ -202,6 +205,7 @@ class MainActivity : ComponentActivity() {
         navigationWorkCoordinates = NavigationPreferences.coordinates(this, NavigationDestination.WORK)
             ?.let { "${it.latitude},${it.longitude}" }.orEmpty()
         nextTripDestination = NavigationPreferences.nextTripDestination(this)
+        nextTripTarget = NavigationPreferences.nextTripTarget(this)
     }
     private var tripLocationEnabled by mutableStateOf(false)
     private var tripLocationAvailable by mutableStateOf(false)
@@ -522,6 +526,10 @@ class MainActivity : ComponentActivity() {
             navigationContext = TripNavigationState.context,
             roadRoutingConfiguration = roadRoutingConfiguration,
             roadRoutingConsented = roadRoutingConsented,
+            placeSearch = PlaceSearchRuntime.state,
+            placeSearchConsented = placeSearchConsented,
+            placeSearchEndpoint = placeSearchEndpoint,
+            nextTripTarget = nextTripTarget,
             observedRoute = observedRoute,
             observedRouteAtElapsedMs = routeNow,
             navigationNoticesReady = WazeObservationAccess.allowed(this@MainActivity),
@@ -806,6 +814,36 @@ class MainActivity : ComponentActivity() {
                         }.onSuccess { refreshSavedCoordinates() }
                     }
                 },
+                onPlaceSearch = { query ->
+                    if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
+                        configurationNotice = getString(R.string.road_route_stop_required)
+                    } else PlaceSearchRuntime.search(this@MainActivity, query)
+                },
+                onPlaceSearchCancel = { PlaceSearchRuntime.cancel() },
+                onPlaceSearchConfiguration = { endpoint, consent ->
+                    if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
+                        configurationNotice = getString(R.string.road_route_stop_required)
+                    } else runCatching {
+                        PlaceSearchPreferences(this@MainActivity).save(endpoint, consent)
+                    }.onSuccess {
+                        placeSearchEndpoint = PlaceSearchPreferences(this@MainActivity).endpoint()
+                        placeSearchConsented = PlaceSearchPreferences(this@MainActivity).consented()
+                    }.onFailure { configurationNotice = getString(R.string.place_search_error_configuration) }
+                },
+                // Solo fija el destino propio (sesión o preparado); no inicia viaje ni cálculo.
+                // Cambiarlo/cancelarlo invalida la ruta anterior vía TripNavigationState/prefs.
+                onUseAsDestination = { target ->
+                    if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
+                        configurationNotice = getString(R.string.road_route_stop_required)
+                    } else if (TripTestState.running) {
+                        TripNavigationState.chooseOwnDestination(TripNavigationState.context.sessionId, target)
+                    } else runCatching {
+                        NavigationPreferences.planNextCustomDestination(this@MainActivity, target)
+                    }.onSuccess {
+                        nextTripDestination = null
+                        nextTripTarget = target
+                    }.onFailure { configurationNotice = it.message.orEmpty() }
+                },
                 onCalculateRoadRoute = { RoadRoutingRuntime.calculate(this@MainActivity) },
                 onCancelRoadRoute = { RoadRoutingRuntime.cancel() },
                 onRoadRoutingConfiguration = { config, consent ->
@@ -828,7 +866,7 @@ class MainActivity : ComponentActivity() {
                         TripNavigationState.chooseOwnDestination(TripNavigationState.context.sessionId, chosen)
                     } else runCatching {
                         NavigationPreferences.planNextTripDestination(this@MainActivity, destination)
-                    }.onSuccess { nextTripDestination = destination }
+                    }.onSuccess { refreshSavedCoordinates() }
                         .onFailure { configurationNotice = it.message.orEmpty() }
                 },
                 onTripLocationChange = { enabled ->
@@ -1068,6 +1106,8 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         roadRoutingConfiguration = RoadRoutingPreferences(this).configuration()
         roadRoutingConsented = RoadRoutingPreferences(this).consented()
+        placeSearchEndpoint = PlaceSearchPreferences(this).endpoint()
+        placeSearchConsented = PlaceSearchPreferences(this).consented()
         mapOnlineEnabled = TripMapPreferences(this).onlineEnabled()
         if (selectedScreen == CopilotScreen.MOTORCYCLE) motorcycleWork()
         tripLocationEnabled = settingsStore.tripLocationEnabled()
@@ -1106,6 +1146,7 @@ class MainActivity : ComponentActivity() {
         navigationHomeAddress = NavigationPreferences.address(this, NavigationDestination.HOME)
         navigationWorkAddress = NavigationPreferences.address(this, NavigationDestination.WORK)
         nextTripDestination = NavigationPreferences.nextTripDestination(this)
+        nextTripTarget = NavigationPreferences.nextTripTarget(this)
         lastNavigationRequest = NavigationRequestStore.last(this, navigationProvider)
         wazeObservationEnabled = WazeObservationAccess.enabled(this)
         wazeObservationGranted = WazeObservationAccess.granted(this)

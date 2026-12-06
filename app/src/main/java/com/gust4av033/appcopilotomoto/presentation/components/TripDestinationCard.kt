@@ -11,7 +11,7 @@ import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 @Composable
 fun TripDestinationCard(state: CopilotUiState, actions: CopilotActions) {
     val chosen = if (state.tripActive) state.navigationContext.ownDestination?.label
-    else state.nextTripDestination?.label
+    else state.nextTripTarget?.label ?: state.nextTripDestination?.label
     val homeReady = state.navigationHomeCoordinates.isNotBlank()
     val workReady = state.navigationWorkCoordinates.isNotBlank()
     val allowed = com.gust4av033.appcopilotomoto.roadRouteManualAllowed(state.tripActive, state.observedRoute, state.observedRouteAtElapsedMs)

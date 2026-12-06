@@ -82,6 +82,8 @@ enum class NavigationApp(val id: String, val label: String, val packageName: Str
 object NavigationPreferences {
     private const val PREFS = "navigation_preferences"
     private const val NEXT_TRIP_DESTINATION = "next_trip_destination"
+    private const val NEXT_CUSTOM_COORDS = "next_custom_coords"
+    private const val NEXT_CUSTOM_LABEL = "next_custom_label"
     fun validAddress(address: String): Boolean = address.trim().let { it.isEmpty() || PlaceSearchParser.valid(it) }
     fun selected(context: Context): NavigationApp = NavigationApp.fromId(
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("provider", null))
@@ -123,14 +125,45 @@ object NavigationPreferences {
         require(destination == null || coordinates(context, destination) != null) {
             "Guardá coordenadas para fijar este destino en APP."
         }
+        // Un favorito y un destino buscado son exclusivos: fijar uno cancela el otro.
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString(NEXT_TRIP_DESTINATION, destination?.name).apply()
+            .putString(NEXT_TRIP_DESTINATION, destination?.name)
+            .remove(NEXT_CUSTOM_COORDS).remove(NEXT_CUSTOM_LABEL).apply()
     }
 
+    /** Destino arbitrario elegido en el buscador propio, listo para el próximo viaje. */
+    fun nextCustomDestination(context: Context): TargetDestination? {
+        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        val raw = prefs.getString(NEXT_CUSTOM_COORDS, null) ?: return null
+        val label = prefs.getString(NEXT_CUSTOM_LABEL, null)?.trim().orEmpty()
+        return parseCoordinates(label, raw)?.let {
+            if (it.label.isBlank()) TargetDestination("Destino buscado", it.latitude, it.longitude) else it
+        }
+    }
+
+    fun planNextCustomDestination(context: Context, destination: TargetDestination?) {
+        require(destination == null || (destination.latitude.isFinite() && destination.longitude.isFinite() &&
+            destination.label.isNotBlank() && destination.label.length <= 160)) {
+            "El destino buscado no es válido."
+        }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(NEXT_TRIP_DESTINATION)
+            .putString(NEXT_CUSTOM_COORDS,
+                destination?.let { "${it.latitude},${it.longitude}" })
+            .putString(NEXT_CUSTOM_LABEL, destination?.label?.trim())
+            .apply()
+    }
+
+    /** Preparado (buscado o favorito) sin consumirlo; null si no hay ninguno. */
+    fun nextTripTarget(context: Context): TargetDestination? =
+        nextCustomDestination(context) ?: nextTripDestination(context)?.let { coordinates(context, it) }
+
     fun consumeNextTripDestination(context: Context): TargetDestination? {
+        val custom = nextCustomDestination(context)
         val destination = nextTripDestination(context)
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().remove(NEXT_TRIP_DESTINATION).apply()
-        return destination?.let { coordinates(context, it) }
+        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+            .remove(NEXT_TRIP_DESTINATION).remove(NEXT_CUSTOM_COORDS).remove(NEXT_CUSTOM_LABEL).apply()
+        return custom ?: destination?.let { coordinates(context, it) }
     }
 }
 
