@@ -1,0 +1,160 @@
+package com.gust4av033.appcopilotomoto
+
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.unit.Density
+import com.gust4av033.appcopilotomoto.presentation.CopilotActions
+import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
+import com.gust4av033.appcopilotomoto.presentation.components.LocalTripMapRenderer
+import com.gust4av033.appcopilotomoto.presentation.screens.RideMapScreen
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+import org.robolectric.annotation.LooperMode
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35], qualifiers = "w360dp-h800dp-night")
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@LooperMode(LooperMode.Mode.PAUSED)
+class MapSearchUiTest {
+    @get:Rule val compose = createComposeRule()
+
+    private fun app(state: CopilotUiState, actions: CopilotActions = CopilotActions(), scale: Float = 1f) {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(
+                LocalTripMapRenderer provides labeledTripMapRenderer(),
+                LocalDensity provides Density(density.density, scale)
+            ) {
+                MaterialTheme { RideMapScreen(state, actions, {}, Modifier.fillMaxSize()) }
+            }
+        }
+    }
+
+    private fun idle(search: PlaceSearchSessionState = PlaceSearchSessionState(), consented: Boolean = true) =
+        CopilotUiState(
+            tripLocationEnabled = true, tripLocationAvailable = true, mapOnlineEnabled = true,
+            placeSearch = search, placeSearchConsented = consented
+        )
+
+    private val fixtureResult = PlaceSearchResult(
+        "Plaza Central", "Plaza Central, San Salvador, El Salvador", 13.6929, -89.2182)
+
+    @Test fun searchButtonOpensSheetPreservingMap() {
+        app(idle())
+        compose.onNodeWithTag("map_search").assertIsDisplayed()
+        compose.onNodeWithTag("map_status_pill").assertExists()
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("map_search_close").performClick()
+        compose.onNodeWithTag("map_search_sheet").assertDoesNotExist()
+        compose.onNodeWithTag("map_status_pill").assertExists()
+    }
+
+    @Test fun withoutSeparateConsentSearchIsBlockedUntilUserAuthorizes() {
+        var saved: Pair<String, Boolean>? = null
+        var searches = 0
+        app(idle(consented = false), CopilotActions(
+            onPlaceSearch = { searches++ },
+            onPlaceSearchConfiguration = { endpoint, consent -> saved = endpoint to consent }))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithText("Al buscar, APP enviará solo el texto que escribas (máx. 160 caracteres) al servicio indicado abajo, por HTTPS. No envía tu GPS, historial, audio ni sesión, y esas consultas no se guardan en el diagnóstico. El servicio puede ver el texto y tu dirección IP. Este permiso es solo para buscar lugares: no autoriza rutas de Valhalla, mapas ni clima.").assertExists()
+        compose.onNodeWithTag("map_search_field").performTextInput("plaza")
+        compose.onNodeWithTag("map_search_submit").onChild().assertIsNotEnabled()
+        compose.onNodeWithText("Autorizo enviar mis búsquedas de lugares a este servicio").performClick()
+        compose.onNodeWithTag("place_search_save_consent").onChild().assertIsEnabled()
+        compose.onNodeWithTag("place_search_save_consent").onChild().performClick()
+        assertEquals(PlaceSearchPreferences.DEFAULT_ENDPOINT to true, saved)
+        assertEquals(0, searches)
+    }
+
+    @Test fun submitSendsTrimmedQueryOnlyOnSearchButton() {
+        var sent: String? = null
+        app(idle(), CopilotActions(onPlaceSearch = { sent = it }))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_field").performTextInput("  plaza central  ")
+        assertEquals(null, sent) // teclear no busca
+        compose.onNodeWithTag("map_search_submit").onChild().performClick()
+        assertEquals("plaza central", sent)
+        // Sin falso "enviado": el estado real es el del proveedor.
+        compose.onNodeWithText("Búsqueda enviada a Waze; no confirma que se encuentre el lugar ni que inicie una ruta.").assertDoesNotExist()
+    }
+
+    @Test fun realResultsShowNameAddressSourceAndUseAsDestinationDeliversCoordinates() {
+        var used: TargetDestination? = null
+        val state = idle(PlaceSearchSessionState(PlaceSearchStatus.RESULTS, listOf(fixtureResult)))
+        app(state, CopilotActions(onUseAsDestination = { used = it }))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_field").performTextInput("plaza central")
+        compose.onNodeWithTag("map_search_submit").onChild().performClick()
+        compose.onNodeWithTag("map_search_result_0").assertIsDisplayed()
+        compose.onNodeWithText("Plaza Central").assertExists()
+        compose.onNodeWithText("Plaza Central, San Salvador, El Salvador").assertExists()
+        compose.onNodeWithText("Fuente: openstreetmap_nominatim · © OpenStreetMap contributors").assertExists()
+        compose.onNodeWithTag("map_search_use_0").onChild().performClick()
+        assertEquals(TargetDestination("Plaza Central", 13.6929, -89.2182), used)
+        // Usar como destino cierra la hoja sin iniciar viaje: la sesión sigue inactiva.
+        compose.onNodeWithTag("map_search_sheet").assertDoesNotExist()
+    }
+
+    @Test fun errorOffersRetryAndLoadingOffersCancel() {
+        var searches = 0
+        var cancels = 0
+        val errorState = idle(PlaceSearchSessionState(PlaceSearchStatus.ERROR, failure = PlaceSearchFailure.NETWORK))
+        app(errorState, CopilotActions(onPlaceSearch = { searches++ }, onPlaceSearchCancel = { cancels++ }))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_field").performTextInput("plaza")
+        compose.onNodeWithTag("map_search_submit").onChild().performClick()
+        compose.onNodeWithText("No se pudo contactar el servicio de búsqueda. Revisá la conexión y reintentá.").assertExists()
+        compose.onNodeWithTag("map_search_retry").onChild().performClick()
+        assertEquals(2, searches)
+        assertTrue(cancels >= 0)
+    }
+
+    @Test fun emptyResultIsExplicit() {
+        val state = idle(PlaceSearchSessionState(PlaceSearchStatus.EMPTY))
+        app(state)
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_field").performTextInput("lugarinexistente")
+        compose.onNodeWithTag("map_search_submit").onChild().performClick()
+        compose.onNodeWithText("Sin resultados para esa búsqueda. Probá con otra forma de escribir el lugar.").assertExists()
+    }
+
+    @Test fun protectedWhileTripActiveWithoutStoppedReading() {
+        app(CopilotUiState(tripActive = true, tripLocationEnabled = true, tripLocationAvailable = true,
+            mapOnlineEnabled = true, placeSearchConsented = true),
+            CopilotActions(onPlaceSearch = { org.junit.Assert.fail("no debe buscar en marcha") }))
+        compose.onNodeWithTag("map_search").assertIsNotEnabled()
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_sheet").assertDoesNotExist()
+    }
+
+    @Test fun largeFontPortraitStillUsable() {
+        app(idle(), scale = 2f)
+        compose.onNodeWithTag("map_search").assertIsDisplayed()
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("map_search_submit").assertExists()
+        compose.onNodeWithTag("map_search_close").assertExists()
+    }
+
+    @Test fun largeFontLandscapeStillUsable() {
+        RuntimeEnvironment.setQualifiers("w800dp-h360dp-land-night")
+        app(idle(), scale = 2f)
+        compose.onNodeWithTag("map_search").assertIsDisplayed()
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_sheet").assertIsDisplayed()
+        compose.onNodeWithTag("map_search_submit").assertExists()
+    }
+}

@@ -74,8 +74,16 @@ internal fun RideMapScreen(
     val density = LocalDensity.current
     var dockHeight by remember { mutableStateOf(0.dp) }
     var detailsOpen by rememberSaveable { mutableStateOf(false) }
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    val manualAllowed = com.gust4av033.appcopilotomoto.roadRouteManualAllowed(
+        state.tripActive, state.observedRoute, state.observedRouteAtElapsedMs)
 
     LaunchedEffect(stopped) { if (!stopped) detailsOpen = false }
+    // En marcha (o sin lectura fiable de detenido) no se abre ni queda abierta la búsqueda.
+    LaunchedEffect(state.tripActive, stopped, manualAllowed) {
+        if (state.tripActive && !stopped) searchOpen = false
+        if (!manualAllowed) searchOpen = false
+    }
 
     BoxWithConstraints(modifier) {
         val landscape = maxWidth > maxHeight && maxWidth >= 520.dp
@@ -106,6 +114,17 @@ internal fun RideMapScreen(
                     enabled = stopped, onClick = { detailsOpen = true },
                     modifier = Modifier.align(Alignment.TopStart).padding(Glass.mapScreenInset)
                         .widthIn(max = statusMaxWidth))
+                GlassIconButton(
+                    iconRes = R.drawable.ic_search,
+                    description = stringResource(R.string.map_search_open),
+                    enabled = manualAllowed,
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .padding(top = Glass.iconButtonSize + Glass.mapScreenInset * 2 + Glass.mapControlGap,
+                            end = Glass.mapScreenInset + Glass.iconButtonSize + Glass.mapScreenInset + Glass.mapControlGap)
+                        .testTag("map_search"),
+                    onClick = { searchOpen = true }
+                )
                 state.navigationContext.roadRouting.validPlan(now)?.takeIf { gps && state.tripActive }?.let { plan ->
                     GlassPanel(Modifier.align(Alignment.TopStart).padding(start = Glass.mapScreenInset,
                         top = Glass.iconButtonSize + Glass.mapScreenInset * 2).widthIn(max = statusMaxWidth),
@@ -139,6 +158,20 @@ internal fun RideMapScreen(
                     .verticalScroll(rememberScrollState())
             )
         }
+    }
+
+    if (searchOpen && manualAllowed) {
+        MapSearchSheet(
+            consented = state.placeSearchConsented,
+            endpoint = state.placeSearchEndpoint,
+            search = state.placeSearch,
+            manualAllowed = manualAllowed,
+            onDismiss = { searchOpen = false },
+            onSearch = actions.onPlaceSearch,
+            onCancel = actions.onPlaceSearchCancel,
+            onConfiguration = actions.onPlaceSearchConfiguration,
+            onUseAsDestination = actions.onUseAsDestination
+        )
     }
 
     if (detailsOpen && stopped) {
