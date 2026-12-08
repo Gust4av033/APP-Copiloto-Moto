@@ -109,8 +109,8 @@ class MotorcycleUiTest {
         compose.onNode(hasText("Capacidad del tanque (L)") and hasSetTextAction()).assertDoesNotExist()
         compose.onNodeWithContentDescription("Cerrar y volver a Mi Moto").performClick()
         compose.onNodeWithTag("settings_content").performScrollToIndex(0)
-        compose.onNodeWithContentDescription("Volver a Ajustes").performClick()
-        assertEquals(CopilotScreen.SETTINGS, back)
+        compose.onNodeWithText("Inicio").performClick()
+        assertEquals(CopilotScreen.HOME, back)
     }
 
     @Test fun aNewBikeIsChosenFromTheCatalogueAndSavedWithoutPhotoAccess() {

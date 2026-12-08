@@ -2,9 +2,14 @@ package com.gust4av033.appcopilotomoto.presentation.screens
 
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Text
@@ -14,8 +19,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.TripMapSession
@@ -28,8 +36,16 @@ import com.gust4av033.appcopilotomoto.presentation.VoiceRouteUi
 import com.gust4av033.appcopilotomoto.presentation.components.JourneyHero
 import com.gust4av033.appcopilotomoto.presentation.components.QuickLink
 import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
+import com.gust4av033.appcopilotomoto.presentation.components.ActionTone
 import com.gust4av033.appcopilotomoto.presentation.components.ActivationSummary
 import com.gust4av033.appcopilotomoto.presentation.components.AudioLevels
+import com.gust4av033.appcopilotomoto.presentation.components.ConfirmActionDialog
+import com.gust4av033.appcopilotomoto.presentation.components.EmptyStateCard
+import com.gust4av033.appcopilotomoto.presentation.components.GlassIconButton
+import com.gust4av033.appcopilotomoto.presentation.components.InlineNotice
+import com.gust4av033.appcopilotomoto.presentation.components.LoadingBlock
+import com.gust4av033.appcopilotomoto.presentation.components.NoticeTone
+import com.gust4av033.appcopilotomoto.presentation.components.StatusPill
 import com.gust4av033.appcopilotomoto.presentation.components.DiagnosticsReportCard
 import com.gust4av033.appcopilotomoto.presentation.components.CommandInterpretation
 import com.gust4av033.appcopilotomoto.presentation.components.PendingAppCard
@@ -43,6 +59,8 @@ import com.gust4av033.appcopilotomoto.presentation.components.SectionCard
 import com.gust4av033.appcopilotomoto.presentation.components.SessionStatus
 import com.gust4av033.appcopilotomoto.presentation.components.SupportingText
 import com.gust4av033.appcopilotomoto.presentation.components.ToggleSettingRow
+import com.gust4av033.appcopilotomoto.presentation.theme.Glass
+import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 import java.util.Locale
 
 fun LazyListScope.TripScreen(
@@ -58,6 +76,9 @@ fun LazyListScope.TripScreen(
     }
     item(key = "trip_last_trip_summary") {
         LastTripSummary(state.tripMap, state.observedRouteAtElapsedMs, state.tripActive, onViewMap)
+    }
+    if (!state.tripActive) item(key = "trip_history") {
+        TripHistoryCard(state, actions)
     }
     if (state.tripActive && state.buttonMode && !state.canRequestTripCommand) item(key = "waiting") {
         SupportingText(stringResource(R.string.trip_wait_ready))
@@ -144,6 +165,113 @@ private fun LastTripSummary(session: TripMapSession, now: Long, tripActive: Bool
             iconRes = R.drawable.ic_map,
             onClick = onViewMap
         )
+    }
+}
+
+@Composable
+private fun TripHistoryCard(state: CopilotUiState, actions: CopilotActions) {
+    val history = state.tripHistory
+    var pendingDelete by rememberSaveable { mutableStateOf<String?>(null) }
+    var visibleCount by rememberSaveable { mutableStateOf(10) }
+    GlassPanel(modifier = Modifier.fillMaxWidth()) {
+        Column(Modifier.padding(Glass.panelPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.trip_history_title), style = MaterialTheme.typography.titleMedium)
+                    if (history.loaded) SupportingText(pluralStringResource(R.plurals.trip_history_count,
+                        history.items.size, history.items.size))
+                }
+                GlassIconButton(R.drawable.ic_history, stringResource(R.string.trip_history_refresh),
+                    enabled = !state.busy && !history.loading, onClick = actions.onRefreshTripHistory)
+            }
+            SupportingText(stringResource(R.string.trip_history_retention))
+            if (history.items.any { it.traceAvailable }) {
+                SupportingText(stringResource(R.string.trip_history_export_hint))
+            }
+            if (history.failed) {
+                InlineNotice(stringResource(R.string.trip_history_error), NoticeTone.ERROR)
+                ActionButton(stringResource(R.string.common_retry), tone = ActionTone.SECONDARY,
+                    enabled = !state.busy, onClick = actions.onRefreshTripHistory)
+            }
+            when {
+                history.items.isEmpty() && history.failed -> Unit
+                !history.loaded -> LoadingBlock(stringResource(R.string.trip_history_loading))
+                history.items.isEmpty() -> EmptyStateCard(R.drawable.ic_history,
+                    stringResource(R.string.trip_history_empty_title),
+                    stringResource(R.string.trip_history_empty_body),
+                    actionLabel = stringResource(R.string.trip_history_refresh),
+                    actionEnabled = !state.busy && !history.loading,
+                    onAction = actions.onRefreshTripHistory)
+                else -> {
+                    history.items.take(visibleCount).forEachIndexed { index, trip ->
+                        androidx.compose.runtime.key(trip.id) {
+                            if (index > 0) HorizontalDivider()
+                            TripHistoryRow(trip, state.busy || history.loading, actions,
+                                onDelete = { pendingDelete = trip.id })
+                        }
+                    }
+                    if (history.items.size > visibleCount) {
+                        ActionButton(stringResource(R.string.common_view_all), tone = ActionTone.TERTIARY,
+                            onClick = { visibleCount = history.items.size })
+                    }
+                }
+            }
+            SupportingText(stringResource(R.string.trip_history_scope))
+        }
+    }
+    pendingDelete?.let { id ->
+        ConfirmActionDialog(
+            title = stringResource(R.string.trip_history_delete_title),
+            body = stringResource(R.string.trip_history_delete_body),
+            confirmLabel = stringResource(R.string.trip_history_delete),
+            onConfirm = { actions.onDeleteTrip(id); pendingDelete = null },
+            onDismiss = { pendingDelete = null }
+        )
+    }
+}
+
+@Composable
+private fun TripHistoryRow(
+    trip: com.gust4av033.appcopilotomoto.presentation.TripHistoryItemUi,
+    busy: Boolean,
+    actions: CopilotActions,
+    onDelete: () -> Unit
+) {
+    var menuOpen by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxWidth().testTag("trip_history_row"), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(formatDate(trip.startedAtEpochMs), style = MaterialTheme.typography.titleSmall)
+                Text("${formatDistance(trip.distanceMeters)} · ${formatDuration(trip.durationMs)}",
+                    style = MaterialTheme.typography.titleMedium)
+                SupportingText(pluralStringResource(R.plurals.trip_history_samples, trip.samples, trip.samples))
+                StatusPill(if (trip.traceAvailable) stringResource(R.string.trip_history_trace_ready_short)
+                    else stringResource(R.string.trip_history_trace_expired_short),
+                    tone = if (trip.traceAvailable) NoticeTone.SUCCESS else NoticeTone.WARNING)
+            }
+            Box {
+                GlassIconButton(R.drawable.ic_more_options,
+                    stringResource(R.string.trip_history_actions), enabled = !busy,
+                    onClick = { menuOpen = true })
+                DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.trip_history_export_gpx)) },
+                        enabled = trip.traceAvailable && !busy,
+                        onClick = { menuOpen = false; actions.onExportTrip(trip.id, true) })
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.trip_history_export_json)) },
+                        enabled = trip.traceAvailable && !busy,
+                        onClick = { menuOpen = false; actions.onExportTrip(trip.id, false) })
+                    HorizontalDivider()
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.trip_history_delete),
+                            color = MaterialTheme.colorScheme.error) },
+                        enabled = !busy,
+                        onClick = { menuOpen = false; onDelete() })
+                }
+            }
+        }
     }
 }
 

@@ -7,15 +7,35 @@ import com.gust4av033.appcopilotomoto.MusicPlayer
 import com.gust4av033.appcopilotomoto.TripCallPhase
 
 enum class CopilotScreen(val titleRes: Int, val iconRes: Int, val inMainNavigation: Boolean = true) {
-    MAP(R.string.nav_map, R.drawable.ic_map),
     HOME(R.string.nav_home, R.drawable.ic_home),
+    MAP(R.string.nav_map, R.drawable.ic_map),
+    MOTORCYCLE(R.string.module_motorcycle, R.drawable.ic_motorcycle),
     TRIP(R.string.nav_trip, R.drawable.ic_trip),
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
-    MOTORCYCLE(R.string.module_motorcycle, R.drawable.ic_motorcycle, inMainNavigation = false),
+    WEATHER(R.string.weather_title, R.drawable.ic_weather, inMainNavigation = false),
     COMMANDS(R.string.nav_commands, R.drawable.ic_commands, inMainNavigation = false),
     DIAGNOSTICS(R.string.settings_basic_help, R.drawable.ic_help, inMainNavigation = false),
     TESTS(R.string.nav_tests, R.drawable.ic_tests, inMainNavigation = false)
 }
+
+/** Índice local de viajes reales; la UI nunca inventa trayectos ni distancias. */
+@Immutable
+data class TripHistoryItemUi(
+    val id: String,
+    val startedAtEpochMs: Long,
+    val distanceMeters: Double,
+    val durationMs: Long,
+    val samples: Int,
+    val traceAvailable: Boolean
+)
+
+@Immutable
+data class TripHistoryUi(
+    val items: List<TripHistoryItemUi> = emptyList(),
+    val loaded: Boolean = false,
+    val loading: Boolean = false,
+    val failed: Boolean = false
+)
 
 @Immutable
 data class ChoiceUi(val id: String, val titleRes: Int, val descriptionRes: Int? = null)
@@ -156,6 +176,7 @@ data class CopilotUiState(
     val tripLocationEnabled: Boolean = false,
     val tripLocationAvailable: Boolean = false,
     val tripMap: com.gust4av033.appcopilotomoto.TripMapSession = com.gust4av033.appcopilotomoto.TripMapSession(),
+    val tripHistory: TripHistoryUi = TripHistoryUi(),
     val mapOnlineEnabled: Boolean = false,
     val roadRoutingConfiguration: com.gust4av033.appcopilotomoto.ValhallaConfiguration = com.gust4av033.appcopilotomoto.ValhallaConfiguration("", "", false),
     val roadRoutingConsented: Boolean = false,
@@ -247,6 +268,9 @@ data class CopilotActions(
     val onRoadRoutingConfiguration: (com.gust4av033.appcopilotomoto.ValhallaConfiguration, Boolean) -> Unit = { _, _ -> },
     val onTripLocationChange: (Boolean) -> Unit = {},
     val onForgetTripHistory: () -> Unit = {},
+    val onRefreshTripHistory: () -> Unit = {},
+    val onDeleteTrip: (String) -> Unit = {},
+    val onExportTrip: (String, Boolean) -> Unit = { _, _ -> },
     val onExportLastTrip: (Boolean) -> Unit = {},
     val onWazeObservationChange: (Boolean) -> Unit = {},
     val onWazeScreenChange: (Boolean) -> Unit = {},

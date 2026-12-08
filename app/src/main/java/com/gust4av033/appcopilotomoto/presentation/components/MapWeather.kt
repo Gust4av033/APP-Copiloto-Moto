@@ -117,7 +117,7 @@ internal fun MapWeatherDetails(state: CopilotUiState, actions: CopilotActions) {
 internal fun MapWeatherTemperature(state: CopilotUiState): String? =
     state.weather.usable?.temperatureCelsius?.let(::weatherTemperature)
 
-private fun weatherStatus(state: CopilotUiState): Int {
+internal fun weatherStatus(state: CopilotUiState): Int {
     val weather = state.weather
     val observation = weather.usable
     return when {

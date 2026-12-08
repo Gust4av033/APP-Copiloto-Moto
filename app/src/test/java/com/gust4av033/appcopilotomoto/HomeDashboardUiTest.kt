@@ -53,6 +53,31 @@ class HomeDashboardUiTest {
         assert(callbacks == 0)
     }
 
+    @Test fun homeDashboardExposesSearchWeatherHistoryAndAllFiveDestinations() {
+        app()
+        compose.onNodeWithTag("home_search").assertExists()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_search_title))
+            .assertExists()
+        listOf("home", "map", "motorcycle", "trip", "settings").forEach {
+            compose.onNodeWithTag("nav_$it").assertExists()
+        }
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_weather_open))
+            .assertExists()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_history))
+            .assertExists()
+    }
+
+    @Test fun homeSearchOpensRealSearchSheetWithoutSubmitting() {
+        var searches = 0
+        app(actions = CopilotActions(onPlaceSearch = { searches++ }))
+        compose.onNodeWithTag("home_search").performClick()
+        compose.onNodeWithTag("map_search_sheet").assertExists()
+        compose.onNodeWithTag("map_search_field").performTextInput("plaza")
+        assert(searches == 0)
+        compose.onNodeWithTag("map_search_close").performClick()
+        compose.onNodeWithTag("map_search_sheet").assertDoesNotExist()
+    }
+
     @Test fun explicitMainMapDockStartStartsTripWithoutNavigating() {
         var starts = 0
         var screen: CopilotScreen? = null

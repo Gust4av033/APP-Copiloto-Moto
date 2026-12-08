@@ -46,6 +46,8 @@ import com.gust4av033.appcopilotomoto.presentation.AudioDevicesUi
 import com.gust4av033.appcopilotomoto.presentation.CopilotApp
 import com.gust4av033.appcopilotomoto.presentation.CopilotScreen
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
+import com.gust4av033.appcopilotomoto.presentation.TripHistoryItemUi
+import com.gust4av033.appcopilotomoto.presentation.TripHistoryUi
 import com.gust4av033.appcopilotomoto.presentation.ProbeUi
 import com.gust4av033.appcopilotomoto.presentation.TripMetricsUi
 import com.gust4av033.appcopilotomoto.presentation.VoiceRouteUi
@@ -75,7 +77,8 @@ class MainActivity : ComponentActivity() {
         val here = fix?.takeIf { !it.isSimulated }?.let { TargetDestination("", it.latitude, it.longitude) }
         val destination = if (TripTestState.running) TripNavigationState.context.ownDestination
             else nextTripTarget ?: nextTripDestination?.let { NavigationPreferences.coordinates(this, it) }
-        weatherController.update(selectedScreen == CopilotScreen.MAP, here, destination)
+        weatherController.update(selectedScreen == CopilotScreen.MAP || selectedScreen == CopilotScreen.WEATHER,
+            here, destination)
     }
     private var mapOnlineEnabled by mutableStateOf(false)
     private var firstRunGuideVisible by mutableStateOf(false)
@@ -236,6 +239,62 @@ class MainActivity : ComponentActivity() {
         buttonProbeMessage = status
     } }
     private var selectedScreen by mutableStateOf(CopilotScreen.MAP)
+    private var tripHistory by mutableStateOf(TripHistoryUi())
+    private var tripHistoryRead = 0
+
+    private fun refreshTripHistory() {
+        val request = ++tripHistoryRead
+        tripHistory = tripHistory.copy(loading = true, failed = false)
+        val appContext = applicationContext
+        motorcycleWorker.execute {
+            val result = runCatching { TripRepository(appContext.filesDir).history() }
+            mainHandler.post {
+                if (!isDestroyed && request == tripHistoryRead) tripHistory = result.fold(
+                    onSuccess = { trips ->
+                        TripHistoryUi(items = trips.map {
+                            TripHistoryItemUi(it.id, it.startedAtEpochMs,
+                                it.distanceMeters, it.durationMs, it.samples, it.traceAvailable)
+                        }, loaded = true)
+                    },
+                    onFailure = { tripHistory.copy(loading = false, failed = true) }
+                )
+            }
+        }
+    }
+
+    private fun showTripHistoryNotice(message: Int) {
+        configurationNotice = getString(message)
+        Toast.makeText(this, configurationNotice, Toast.LENGTH_SHORT).show()
+    }
+
+    private fun shareTripExport(payload: String, gpx: Boolean) {
+        runCatching {
+            val share = Intent(Intent.ACTION_SEND).setType(if (gpx) "application/gpx+xml" else "application/json")
+                .putExtra(Intent.EXTRA_TEXT, payload)
+            startActivity(Intent.createChooser(share, getString(R.string.trip_export_chooser)))
+        }.onFailure { showTripHistoryNotice(R.string.trip_export_failed) }
+    }
+
+    private fun exportStoredTrip(id: String?, gpx: Boolean) {
+        if (audioBusy()) return
+        motorcycleWorker.execute {
+            val exported = runCatching {
+                val repository = TripRepository(filesDir)
+                if (id == null) repository.exportLast(gpx) else repository.exportTrip(id, gpx)
+            }
+            mainHandler.post {
+                if (!isDestroyed && !audioBusy() && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) {
+                    exported.fold(
+                        onSuccess = { payload ->
+                            if (payload == null) showTripHistoryNotice(R.string.trip_export_empty)
+                            else shareTripExport(payload, gpx)
+                        },
+                        onFailure = { showTripHistoryNotice(R.string.trip_export_failed) }
+                    )
+                }
+            }
+        }
+    }
     private var result by mutableStateOf<AudioProbeResult?>(null)
     private var pendingAction: (() -> Unit)? = null
 
@@ -402,11 +461,16 @@ class MainActivity : ComponentActivity() {
     @Composable
     private fun AppUi() {
         LaunchedEffect(selectedScreen, tripLocationEnabled, tripLocationAvailable, TripRecordingState.mapSession.lastFix,
-            nextTripDestination, TripNavigationState.context.ownDestination) {
+            nextTripDestination, nextTripTarget, TripNavigationState.context.ownDestination) {
             updateWeather()
-            if (selectedScreen == CopilotScreen.MAP) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            if (selectedScreen == CopilotScreen.MAP || selectedScreen == CopilotScreen.HOME ||
+                selectedScreen == CopilotScreen.WEATHER) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) { updateWeather(); delay(5_000) }
             }
+        }
+        LaunchedEffect(selectedScreen, TripRecordingState.mapSession.endedAtElapsedMs) {
+            if (selectedScreen == CopilotScreen.TRIP || selectedScreen == CopilotScreen.HOME) refreshTripHistory()
+            if (selectedScreen == CopilotScreen.HOME && !motorcycleState.loaded) motorcycleWork()
         }
         var routeRefresh by remember { mutableLongStateOf(0L) }
         LaunchedEffect(TripTestState.running) {
@@ -515,6 +579,7 @@ class MainActivity : ComponentActivity() {
             tripLocationEnabled = tripLocationEnabled,
             tripLocationAvailable = tripLocationAvailable,
             tripMap = TripRecordingState.mapSession,
+            tripHistory = tripHistory,
             mapOnlineEnabled = mapOnlineEnabled,
             weather = weatherController.state,
             tripContextReport = tripContextReport,
@@ -901,25 +966,30 @@ class MainActivity : ComponentActivity() {
                     if (!audioBusy()) {
                         TripRepository(filesDir).forget()
                         TripRecordingState.clear()
+                        tripHistoryRead++
+                        tripHistory = TripHistoryUi(loaded = true)
                         motorcycleWork()
                         configurationNotice = "Historial de viajes eliminado del teléfono."
                     }
                 },
-                onExportLastTrip = { gpx ->
+                onRefreshTripHistory = { if (!audioBusy()) refreshTripHistory() },
+                onDeleteTrip = { id ->
                     if (!audioBusy()) {
-                        val repository = TripRepository(filesDir)
-                        if (repository.lastTripLines().isEmpty()) {
-                            configurationNotice = getString(R.string.trip_export_empty)
-                        } else {
-                            runCatching {
-                                val payload = repository.exportLast(gpx)
-                                val share = Intent(Intent.ACTION_SEND).setType(if (gpx) "application/gpx+xml" else "application/json")
-                                    .putExtra(Intent.EXTRA_TEXT, payload)
-                                startActivity(Intent.createChooser(share, getString(R.string.trip_export_chooser)))
-                            }.onFailure { configurationNotice = getString(R.string.trip_export_failed) }
+                        motorcycleWorker.execute {
+                            val removed = runCatching { TripRepository(filesDir).deleteTrip(id) }.getOrDefault(false)
+                            mainHandler.post {
+                                if (!isDestroyed) {
+                                    showTripHistoryNotice(if (removed) R.string.trip_history_deleted
+                                        else R.string.trip_history_delete_failed)
+                                    refreshTripHistory()
+                                    motorcycleWork()
+                                }
+                            }
                         }
                     }
                 },
+                onExportTrip = { id, gpx -> exportStoredTrip(id, gpx) },
+                onExportLastTrip = { gpx -> exportStoredTrip(null, gpx) },
                 onWazeObservationChange = { enabled ->
                     if ((BuildConfig.IS_PLAYSTORE_BUILD || canRunDeveloperTools()) && !audioBusy()) {
                         WazeObservationAccess.setEnabled(this@MainActivity, enabled)
@@ -1041,15 +1111,17 @@ class MainActivity : ComponentActivity() {
             val snapshot = runCatching {
                 val headsets = BluetoothAudioRouteSelector.availableHeadsets(audioManager)
                 HeadsetControlStore.forgetDisconnected(headsets.map(BluetoothAudioRouteSelector::identity).toSet())
-                val bluetoothOutputs = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
-                    .filter { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                val outputDevices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+                val inputDevices = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
+                val bluetoothOutputs = outputDevices.filter {
+                    it.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
                         it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                        it.type == AudioDeviceInfo.TYPE_BLE_HEADSET }
-                    .map(::audioDeviceLabel).distinct()
-                val bluetoothInputs = audioManager.getDevices(AudioManager.GET_DEVICES_INPUTS)
-                    .filter { it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
-                        it.type == AudioDeviceInfo.TYPE_BLE_HEADSET }
-                    .map(::audioDeviceLabel).distinct()
+                        it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                }.map(::audioDeviceLabel).distinct()
+                val bluetoothInputs = inputDevices.filter {
+                    it.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                        it.type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                }.map(::audioDeviceLabel).distinct()
                 val resolved = BluetoothAudioRouteSelector.communicationHeadset(audioManager)
                 val controlHeadset = resolved?.let(BluetoothAudioRouteSelector::identity)
                 val controls = HeadsetControlStore.read(this, controlHeadset)

@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="home_dashboard_search_title">¿A dónde vas?</string>
+    <string name="home_dashboard_search_hint">Buscá un destino real. Abrir la búsqueda no inicia el viaje, el GPS ni una ruta.</string>
+    <string name="home_dashboard_search_action">Buscar destino</string>
+    <string name="home_dashboard_status_hint">Consultá audio, permisos y ayuda sin iniciar el micrófono.</string>
+    <string name="home_dashboard_ready">Todo preparado para el próximo viaje.</string>
+    <string name="home_dashboard_active">Sesión en curso.</string>
+    <string name="home_dashboard_trip_open">Ver viaje</string>
+    <string name="home_dashboard_destination_title">Destino preparado</string>
+    <string name="home_dashboard_destination_hint">Revisá este destino antes de iniciar el viaje. No se abrió ninguna ruta.</string>
+    <string name="home_dashboard_destination_linear">Distancia en línea recta: %1$s</string>
+    <string name="home_dashboard_view_map">Ver en el mapa</string>
+    <string name="home_dashboard_weather_open">Ver clima</string>
+    <string name="home_dashboard_moto">Mi Moto</string>
+    <string name="nav_moto_short">Moto</string>
+    <string name="home_dashboard_moto_empty">Todavía no cargaste los datos de tu moto.</string>
+    <string name="home_dashboard_moto_open">Abrir Mi Moto</string>
+    <plurals name="home_dashboard_moto_due">
+        <item quantity="one">%1$d revisión pendiente</item>
+        <item quantity="other">%1$d revisiones pendientes</item>
+    </plurals>
+    <string name="home_dashboard_history">Viajes</string>
+    <string name="home_dashboard_history_empty">Todavía no hay viajes reales guardados.</string>
+    <string name="home_dashboard_history_open">Ver historial</string>
+    <string name="home_dashboard_quick">Accesos</string>
+    <plurals name="trip_history_count">
+        <item quantity="one">%1$d viaje guardado</item>
+        <item quantity="other">%1$d viajes guardados</item>
+    </plurals>
+    <string name="trip_history_empty_title">Sin viajes guardados</string>
+    <string name="trip_history_empty_body">El historial solo guarda sesiones reales con GPS válido. Iniciá un viaje con la ubicación activada.</string>
+    <string name="trip_history_loading">Leyendo el historial local…</string>
+    <string name="trip_history_error">No se pudo leer el historial. Volvé a intentarlo.</string>
+    <plurals name="trip_history_samples">
+        <item quantity="one">%1$d muestra de GPS</item>
+        <item quantity="other">%1$d muestras de GPS</item>
+    </plurals>
+    <string name="trip_history_trace_expired_short">Sin traza</string>
+    <string name="trip_history_trace_ready_short">Traza disponible</string>
+    <string name="trip_history_actions">Acciones del viaje</string>
+    <string name="trip_history_delete">Eliminar</string>
+    <string name="trip_history_delete_title">Eliminar este viaje</string>
+    <string name="trip_history_delete_body">Se borrarán el resumen y la traza cruda de este viaje en este teléfono. No se puede deshacer.</string>
+    <string name="trip_history_deleted">Viaje eliminado del teléfono.</string>
+    <string name="trip_history_delete_failed">No se pudo eliminar el viaje.</string>
+    <string name="trip_history_export_gpx">Exportar GPX</string>
+    <string name="trip_history_export_json">Exportar JSON</string>
+    <string name="trip_history_export_hint">La exportación recorta 300 m en cada extremo antes de compartir.</string>
+    <string name="trip_history_refresh">Actualizar historial</string>
+    <string name="trip_history_retention">Solo se guardan viajes reales. Las muestras crudas se eliminan a los 30 días.</string>
+    <string name="trip_history_scope">El resumen no demuestra una ruta vial ni el recorrido del navegador externo.</string>
+
+    <string name="weather_screen_subtitle">Condiciones para tu ubicación o destino, con una sola fuente.</string>
+    <string name="weather_screen_status">Estado del clima</string>
+    <string name="weather_screen_scope">APP no mide el clima con sensores del teléfono; muestra una estimación de Open-Meteo.</string>
+
+    <string name="map_search_suggestions">Sugerencias guardadas</string>
+    <string name="map_search_suggestions_hint">Coincidencias en tus destinos guardados. Escribir no envía nada.</string>
+    <string name="map_search_distance">Distancia en línea recta: %1$s</string>
+    <string name="map_search_distance_unknown">Distancia en línea recta no disponible: falta GPS reciente.</string>
+    <string name="map_search_preview_hint">Revisá nombre, dirección y fuente antes de usar el destino. No inicia el viaje.</string>
+
+    <string name="commands_filter_all">Todo</string>
+    <string name="commands_filter_music">Música</string>
+    <string name="commands_filter_trip">Viaje</string>
+    <string name="commands_filter_chat">Chat</string>
+    <string name="commands_filter_nav">Navegación</string>
+    <string name="commands_assistant_state">Estado del copiloto</string>
+    <string name="commands_state_idle">Sin sesión activa; los comandos se explican aquí.</string>
+    <string name="commands_state_active">Sesión activa. Para dar una orden, usá el modo de activación seleccionado.</string>
+    <string name="commands_state_listening">Escuchando una orden corta.</string>
+    <string name="commands_state_restoring">Restaurando audio; esperá antes de pedir otra orden.</string>
+</resources>

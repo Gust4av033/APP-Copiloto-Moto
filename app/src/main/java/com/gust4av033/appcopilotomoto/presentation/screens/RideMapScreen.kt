@@ -204,6 +204,7 @@ internal fun RideMapScreen(
             homeTarget = parseCoordinates(stringResource(R.string.map_home), state.navigationHomeCoordinates),
             workTarget = parseCoordinates(stringResource(R.string.map_work), state.navigationWorkCoordinates),
             recents = state.placeSearchRecents,
+            reference = sample?.let { TargetDestination(locationLabel, it.latitude, it.longitude) },
             onDismiss = { searchOpen = false },
             onSearch = actions.onPlaceSearch,
             onCancel = actions.onPlaceSearchCancel,
@@ -296,6 +297,9 @@ private fun MapDetailsDialog(
                 MapDetailLine(stringResource(R.string.map_audio_label), stringResource(audioLabel))
                 HorizontalDivider()
                 MapHint(stringResource(R.string.weather_title))
+                ActionButton(stringResource(R.string.home_dashboard_weather_open),
+                    iconRes = R.drawable.ic_weather,
+                    onClick = { onDismiss(); navigate(CopilotScreen.WEATHER) })
                 MapWeatherDetails(state, actions)
 
                 HorizontalDivider()
@@ -345,6 +349,11 @@ private fun MapDetailsDialog(
                     stringResource(R.string.map_trip_details),
                     iconRes = R.drawable.ic_arrow_forward,
                     onClick = { onDismiss(); navigate(CopilotScreen.TRIP) }
+                )
+                ActionButton(
+                    stringResource(R.string.nav_home),
+                    iconRes = R.drawable.ic_home,
+                    onClick = { onDismiss(); navigate(CopilotScreen.HOME) }
                 )
                 ActionButton(
                     stringResource(R.string.module_motorcycle),
