@@ -1,9 +1,10 @@
 package com.gust4av033.appcopilotomoto
 
-import android.util.AtomicFile
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.util.UUID
 
@@ -51,7 +52,7 @@ class TripRepository(private val filesDir: File) {
         private val indexLock = Any()
     }
     private val directory = File(filesDir, "trips")
-    private val index = AtomicFile(File(directory, "trips_index.json"))
+    private val index = File(directory, "trips_index.json")
     private var id: String? = null
     private var startedAt = 0L
     private var lastWriteElapsed = 0L
@@ -246,18 +247,19 @@ class TripRepository(private val filesDir: File) {
         return output.put("samples", array).put("eventsAndEta", observations).toString(2)
     }
     private fun readIndex(): JSONArray =
-        if (index.baseFile.exists() || File(directory, "trips_index.json.bak").exists()) {
-            JSONArray(index.readFully().decodeToString())
-        } else JSONArray()
+        if (index.exists()) JSONArray(index.readText()) else JSONArray()
 
     private fun writeIndex(summaries: JSONArray) {
-        val output = index.startWrite()
+        val replacement = File.createTempFile("trips_index", ".tmp", directory)
         try {
-            output.write(summaries.toString().encodeToByteArray())
-            index.finishWrite(output)
-        } catch (failure: Exception) {
-            index.failWrite(output)
-            throw failure
+            replacement.outputStream().use { output ->
+                output.write(summaries.toString().encodeToByteArray())
+                output.fd.sync()
+            }
+            Files.move(replacement.toPath(), index.toPath(),
+                StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
+        } finally {
+            replacement.delete()
         }
     }
 }
