@@ -128,7 +128,7 @@ A fuente 200 %, Inicio necesita desplazamiento para ver el botón completo en la
 
 ## Límites y validación física pendiente
 
-- Sin dispositivo ADB conectado (`adb devices -l` vacío): no hay validación en Samsung S22+ ni capturas físicas en esta pasada.
+- En la primera pasada no había dispositivo conectado. En la revisión posterior se instaló Full FieldTest por ADB en el Samsung S22+ (`SM-S906U`), en su paquete separado. Se comprobó el arranque en frío en Inicio, el estado vacío del historial, Clima desactivado y el acceso a Mi Moto. También se verificó la hoja de búsqueda en la instalación principal, que ya tenía el tablero pero todavía arrancaba en Mapa. No se inició un viaje ni se modificaron permisos durante esta verificación.
 - Ruta vial real Valhalla/OSM, desvío/recálculo, ETA y tráfico siguen fuera de alcance; la ruta propia es experimental.
 - GPS en movimiento, casco/Bluetooth, foco de audio, ducking y reanudación de música requieren prueba física.
 - La observación de Waze/Maps por notificación/accesibilidad no se modifica aquí; una solicitud despachada no confirma ruta.
