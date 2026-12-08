@@ -5,16 +5,14 @@ package com.gust4av033.appcopilotomoto.presentation.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
@@ -23,23 +21,20 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.PlaceSearchFailure
+import com.gust4av033.appcopilotomoto.MinimalIntentRouter
 import com.gust4av033.appcopilotomoto.PlaceSearchPreferences
 import com.gust4av033.appcopilotomoto.PlaceSearchParser
 import com.gust4av033.appcopilotomoto.PlaceSearchSessionState
@@ -54,6 +49,7 @@ import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 import com.gust4av033.appcopilotomoto.presentation.theme.glassTextFieldColors
 import java.util.Locale
 import kotlin.math.roundToInt
+import kotlinx.coroutines.launch
 
 /**
  * Búsqueda propia de destinos dentro de APP (vidrio Tormenta, LITE). Solo busca al
@@ -84,15 +80,23 @@ internal fun MapSearchSheet(
     var editingConfig by remember { mutableStateOf(!consented) }
     var endpointText by rememberSaveable(endpoint) { mutableStateOf(endpoint) }
     var consentOn by remember { mutableStateOf(consented) }
-    val focusRequester = remember { FocusRequester() }
+    val scroll = rememberScrollState()
+    val scope = rememberCoroutineScope()
     val keyboard = LocalSoftwareKeyboardController.current
     val valid = PlaceSearchParser.valid(query)
     val loading = search.status == PlaceSearchStatus.LOADING
     val resultsForQuery = submitted != null && query.trim() == submitted
     val canSubmit = valid && consented && manualAllowed && !loading && !editingConfig
 
-    LaunchedEffect(Unit) { kotlinx.coroutines.yield(); focusRequester.requestFocus() }
     DisposableEffect(Unit) { onDispose { onCancel() } }
+
+    fun editQuery(value: String) {
+        query = value.take(PlaceSearchParser.MAX_LENGTH)
+        if (query.trim() != submitted) {
+            if (loading && submitted != null) onCancel()
+            submitted = null
+        }
+    }
 
     fun submit() {
         val q = query.trim()
@@ -100,6 +104,7 @@ internal fun MapSearchSheet(
         submitted = q
         onSearch(q)
         keyboard?.hide()
+        scope.launch { scroll.scrollTo(0) }
     }
 
     ModalBottomSheet(
@@ -111,7 +116,7 @@ internal fun MapSearchSheet(
     ) {
         GlassPanel(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(Glass.cardRadius), mode = GlassMode.LITE) {
             Column(
-                Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState())
+                Modifier.fillMaxWidth().imePadding().verticalScroll(scroll)
                     .padding(Glass.mapScreenInset).testTag("map_search_sheet"),
                 verticalArrangement = Arrangement.spacedBy(Glass.mapControlGap)
             ) {
@@ -124,21 +129,18 @@ internal fun MapSearchSheet(
 
                 GlassSearchField(
                     value = query,
-                    onValueChange = {
-                        query = it.take(PlaceSearchParser.MAX_LENGTH)
-                        if (query.trim() != submitted) submitted = null
-                    },
+                    onValueChange = ::editQuery,
                     label = stringResource(R.string.map_search_field),
                     placeholder = stringResource(R.string.map_search_placeholder),
                     enabled = manualAllowed,
                     isError = query.isNotBlank() && !valid,
-                    modifier = Modifier.focusRequester(focusRequester).testTag("map_search_field"),
+                    modifier = Modifier.testTag("map_search_field"),
                     onSearch = { submit() },
                     trailingIcon = if (query.isNotEmpty()) {
                         {
                             GlassIconButton(R.drawable.ic_overlay_close, stringResource(R.string.map_search_clear),
                                 enabled = manualAllowed, modifier = Modifier.testTag("map_search_clear")) {
-                                query = ""; submitted = null
+                                editQuery("")
                             }
                         }
                     } else null
@@ -146,86 +148,74 @@ internal fun MapSearchSheet(
                 if (query.isNotBlank() && !valid) SupportingText(stringResource(R.string.map_search_invalid))
                 if (!manualAllowed) SupportingText(stringResource(R.string.map_search_moving))
 
-                if (editingConfig || !consented) {
-                    HorizontalDivider()
-                    Text(stringResource(R.string.place_search_consent_title), style = MaterialTheme.typography.titleSmall)
-                    SupportingText(stringResource(R.string.place_search_consent_body))
-                    OutlinedTextField(
-                        value = endpointText,
-                        onValueChange = { endpointText = it; consentOn = false },
-                        label = { Text(stringResource(R.string.place_search_endpoint)) },
-                        supportingText = { Text(stringResource(R.string.place_search_endpoint_hint)) },
-                        singleLine = true,
-                        isError = endpointText.isNotBlank() && !PlaceSearchPreferences.validEndpoint(endpointText),
-                        enabled = manualAllowed,
-                        modifier = Modifier.fillMaxWidth().testTag("place_search_endpoint"),
-                        colors = glassTextFieldColors(),
-                        shape = RoundedCornerShape(Glass.controlRadius)
-                    )
-                    ToggleSettingRow(stringResource(R.string.place_search_consent_toggle), consentOn,
-                        enabled = manualAllowed && PlaceSearchPreferences.validEndpoint(endpointText),
-                        onCheckedChange = { consentOn = it })
-                    Box(Modifier.testTag("place_search_save_consent")) {
-                        ActionButton(
-                            label = stringResource(R.string.place_search_consent_save),
-                            enabled = manualAllowed && consentOn && PlaceSearchPreferences.validEndpoint(endpointText),
-                            primary = true,
-                            onClick = { onConfiguration(endpointText.trim(), true); editingConfig = false }
-                        )
-                    }
-                } else {
-                    SupportingText(stringResource(R.string.place_search_consented_endpoint, endpoint))
-                    Box(Modifier.testTag("place_search_revoke")) {
-                        ActionButton(
-                            label = stringResource(R.string.place_search_revoke),
-                            enabled = manualAllowed,
-                            destructive = true,
-                            onClick = {
-                                onConfiguration(endpoint, false)
-                                consentOn = false
-                                editingConfig = true
-                            }
-                        )
-                    }
-                }
-
                 Box(Modifier.testTag("map_search_submit")) {
                     ActionButton(
                         label = stringResource(R.string.map_search_action),
                         enabled = canSubmit,
-                        primary = true,
+                        tone = ActionTone.PRIMARY,
                         iconRes = R.drawable.ic_search,
-                        onClick = { submit() }
+                        onClick = ::submit
                     )
                 }
+                if (resultsForQuery) {
+                    SearchOutcome(search, reference, manualAllowed && consented, onRetry = ::submit,
+                        onCancel = { onCancel(); submitted = null },
+                        onUse = { target -> onUseAsDestination(target); onDismiss() })
+                }
 
-                Text(stringResource(R.string.map_search_categories), style = MaterialTheme.typography.titleSmall)
-                val categories = listOf(
-                    "gasolinera" to stringResource(R.string.map_search_category_fuel),
-                    "farmacia" to stringResource(R.string.map_search_category_pharmacy),
-                    "hospital" to stringResource(R.string.map_search_category_hospital),
-                    "taller de motos" to stringResource(R.string.map_search_category_workshop),
-                    "restaurante" to stringResource(R.string.map_search_category_food)
-                )
-                categories.chunked(3).forEachIndexed { rowIndex, row ->
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Glass.mapControlGap)) {
-                        row.forEachIndexed { columnIndex, (term, label) ->
-                            val index = rowIndex * 3 + columnIndex
-                            Box(Modifier.weight(1f).testTag("map_search_category_$index")) {
-                                GlassChip(label, enabled = manualAllowed, modifier = Modifier.fillMaxWidth()) {
-                                    query = term
-                                    submitted = null
-                                }
-                            }
+                if (editingConfig || !consented) {
+                    ExpandableSectionCard(stringResource(R.string.map_search_authorize)) {
+                        Text(stringResource(R.string.place_search_consent_title), style = MaterialTheme.typography.titleSmall)
+                        SupportingText(stringResource(R.string.place_search_consent_body))
+                        OutlinedTextField(
+                            value = endpointText,
+                            onValueChange = { endpointText = it; consentOn = false },
+                            label = { Text(stringResource(R.string.place_search_endpoint)) },
+                            supportingText = { Text(stringResource(R.string.place_search_endpoint_hint)) },
+                            singleLine = true,
+                            isError = endpointText.isNotBlank() && !PlaceSearchPreferences.validEndpoint(endpointText),
+                            enabled = manualAllowed,
+                            modifier = Modifier.fillMaxWidth().testTag("place_search_endpoint"),
+                            colors = glassTextFieldColors(),
+                            shape = RoundedCornerShape(Glass.controlRadius)
+                        )
+                        ToggleSettingRow(stringResource(R.string.place_search_consent_toggle), consentOn,
+                            enabled = manualAllowed && PlaceSearchPreferences.validEndpoint(endpointText),
+                            onCheckedChange = { consentOn = it })
+                        Box(Modifier.testTag("place_search_save_consent")) {
+                            ActionButton(
+                                label = stringResource(R.string.place_search_consent_save),
+                                enabled = manualAllowed && consentOn && PlaceSearchPreferences.validEndpoint(endpointText),
+                                onClick = { onConfiguration(endpointText.trim(), true); editingConfig = false }
+                            )
                         }
-                        repeat(3 - row.size) { androidx.compose.foundation.layout.Spacer(Modifier.weight(1f)) }
+                    }
+                } else {
+                    ExpandableSectionCard(stringResource(R.string.map_search_service_settings)) {
+                        SupportingText(stringResource(R.string.place_search_consented_endpoint, endpoint))
+                        SupportingText(stringResource(R.string.map_search_attribution))
+                        Box(Modifier.testTag("place_search_revoke")) {
+                            ActionButton(
+                                label = stringResource(R.string.place_search_revoke),
+                                enabled = manualAllowed,
+                                destructive = true,
+                                onClick = {
+                                    onCancel()
+                                    submitted = null
+                                    onConfiguration(endpoint, false)
+                                    consentOn = false
+                                    editingConfig = true
+                                }
+                            )
+                        }
                     }
                 }
-                SupportingText(stringResource(R.string.map_search_categories_hint))
 
+                val normalizedQuery = MinimalIntentRouter.normalize(query.trim())
                 val localMatches = (listOfNotNull(homeTarget, workTarget) + recents)
-                    .filter { query.isNotBlank() && it.label.contains(query.trim(), ignoreCase = true) }
-                    .distinctBy { it.label to it.latitude to it.longitude }
+                    .filter { normalizedQuery.isNotBlank() && MinimalIntentRouter.normalize(it.label)
+                        .contains(normalizedQuery) }
+                    .distinct()
                 val showingSuggestions = localMatches.isNotEmpty() &&
                     (submitted == null || resultsForQuery && search.status != PlaceSearchStatus.RESULTS)
                 val suggestions = if (showingSuggestions) localMatches.take(4) else emptyList()
@@ -236,7 +226,6 @@ internal fun MapSearchSheet(
                     suggestions.forEachIndexed { index, target ->
                         Box(Modifier.testTag("map_search_suggestion_$index")) {
                             CockpitListRow(R.drawable.ic_map_pin, target.label,
-                                subtitle = stringResource(R.string.map_search_distance_unknown).takeIf { reference == null },
                                 meta = reference?.let { ref ->
                                     stringResource(R.string.map_search_distance,
                                         formatLinearDistance(ref, target))
@@ -257,7 +246,6 @@ internal fun MapSearchSheet(
                     savedHome?.let { target ->
                         Box(Modifier.testTag("map_search_home")) {
                             CockpitListRow(R.drawable.ic_home, stringResource(R.string.map_search_home, target.label),
-                                subtitle = stringResource(R.string.map_search_distance_unknown).takeIf { reference == null },
                                 meta = reference?.let { ref ->
                                     stringResource(R.string.map_search_distance, formatLinearDistance(ref, target))
                                 }, enabled = manualAllowed) {
@@ -268,7 +256,6 @@ internal fun MapSearchSheet(
                     savedWork?.let { target ->
                         Box(Modifier.testTag("map_search_work")) {
                             CockpitListRow(R.drawable.ic_map_pin, stringResource(R.string.map_search_work, target.label),
-                                subtitle = stringResource(R.string.map_search_distance_unknown).takeIf { reference == null },
                                 meta = reference?.let { ref ->
                                     stringResource(R.string.map_search_distance, formatLinearDistance(ref, target))
                                 }, enabled = manualAllowed) {
@@ -279,7 +266,6 @@ internal fun MapSearchSheet(
                     savedRecents.forEachIndexed { index, target ->
                         Box(Modifier.testTag("map_search_recent_$index")) {
                             CockpitListRow(R.drawable.ic_history, target.label,
-                                subtitle = stringResource(R.string.map_search_distance_unknown).takeIf { reference == null },
                                 meta = reference?.let { ref ->
                                     stringResource(R.string.map_search_distance, formatLinearDistance(ref, target))
                                 }, enabled = manualAllowed) {
@@ -296,60 +282,87 @@ internal fun MapSearchSheet(
                     SupportingText(stringResource(R.string.map_search_saved_hint))
                 }
 
-                when {
-                    loading && submitted != null -> {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            CircularProgressIndicator(Modifier.testTag("map_search_loading"))
-                            Text(stringResource(R.string.map_search_loading), Modifier.weight(1f))
-                        }
-                        Box(Modifier.testTag("map_search_cancel")) {
-                            ActionButton(stringResource(R.string.map_search_cancel), destructive = true,
-                                onClick = { onCancel(); submitted = null })
-                        }
-                    }
-                    resultsForQuery && search.status == PlaceSearchStatus.ERROR -> {
-                        SupportingText(stringResource((search.failure ?: PlaceSearchFailure.NETWORK).messageRes()))
-                        Box(Modifier.testTag("map_search_retry")) {
-                            ActionButton(stringResource(R.string.map_search_retry),
-                                enabled = manualAllowed && consented, onClick = { submit() })
-                        }
-                    }
-                    resultsForQuery && search.status == PlaceSearchStatus.EMPTY ->
-                        SupportingText(stringResource(R.string.map_search_empty))
-                    resultsForQuery && search.status == PlaceSearchStatus.RESULTS -> {
-                        Text(stringResource(R.string.map_search_own_results), style = MaterialTheme.typography.titleSmall)
-                        SupportingText(stringResource(R.string.map_search_preview_hint))
-                        search.results.forEachIndexed { index, result ->
-                            val target = result.toTargetDestination()
-                            GlassPanel(Modifier.fillMaxWidth().testTag("map_search_result_$index"),
-                                shape = MaterialTheme.shapes.small) {
-                                Column(Modifier.fillMaxWidth().padding(12.dp),
-                                    verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text(result.name, style = MaterialTheme.typography.titleSmall)
-                                    SupportingText(result.address)
-                                    SupportingText(stringResource(R.string.map_search_source,
-                                        "${result.providerId} · ${result.attribution}"))
-                                    SupportingText(reference?.let {
-                                        stringResource(R.string.map_search_distance,
-                                            formatLinearDistance(it, target))
-                                    } ?: stringResource(R.string.map_search_distance_unknown))
-                                    Box(Modifier.testTag("map_search_use_$index")) {
-                                        ActionButton(stringResource(R.string.map_search_use),
-                                            enabled = manualAllowed, primary = true,
-                                            onClick = { onUseAsDestination(target); onDismiss() })
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-
-                if (consented || search.results.isNotEmpty()) {
-                    SupportingText(stringResource(R.string.map_search_attribution))
-                }
-                SupportingText(stringResource(R.string.map_search_external_note))
+                SearchCategories(manualAllowed, ::editQuery)
             }
         }
+    }
+}
+
+@Composable
+private fun SearchCategories(enabled: Boolean, onChoose: (String) -> Unit) {
+    HorizontalDivider()
+    Text(stringResource(R.string.map_search_categories), style = MaterialTheme.typography.titleSmall)
+    val categories = listOf(
+        "gasolinera" to R.string.map_search_category_fuel,
+        "farmacia" to R.string.map_search_category_pharmacy,
+        "hospital" to R.string.map_search_category_hospital,
+        "taller de motos" to R.string.map_search_category_workshop,
+        "restaurante" to R.string.map_search_category_food
+    )
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        categories.forEachIndexed { index, (term, label) ->
+            Box(Modifier.testTag("map_search_category_$index")) {
+                GlassChip(stringResource(label), enabled = enabled, onClick = { onChoose(term) })
+            }
+        }
+    }
+    SupportingText(stringResource(R.string.map_search_categories_hint))
+}
+
+@Composable
+private fun SearchOutcome(
+    search: PlaceSearchSessionState,
+    reference: TargetDestination?,
+    enabled: Boolean,
+    onRetry: () -> Unit,
+    onCancel: () -> Unit,
+    onUse: (TargetDestination) -> Unit
+) {
+    when (search.status) {
+        PlaceSearchStatus.LOADING -> {
+            LoadingBlock(stringResource(R.string.map_search_loading), Modifier.testTag("map_search_loading"))
+            Box(Modifier.testTag("map_search_cancel")) {
+                ActionButton(stringResource(R.string.map_search_cancel), tone = ActionTone.DESTRUCTIVE,
+                    onClick = onCancel)
+            }
+        }
+        PlaceSearchStatus.ERROR -> {
+            InlineNotice(stringResource((search.failure ?: PlaceSearchFailure.NETWORK).messageRes()), NoticeTone.ERROR)
+            Box(Modifier.testTag("map_search_retry")) {
+                ActionButton(stringResource(R.string.map_search_retry), enabled = enabled, onClick = onRetry)
+            }
+            SupportingText(stringResource(R.string.map_search_external_note))
+        }
+        PlaceSearchStatus.EMPTY -> {
+            InlineNotice(stringResource(R.string.map_search_empty))
+            SupportingText(stringResource(R.string.map_search_external_note))
+        }
+        PlaceSearchStatus.RESULTS -> {
+            Text(stringResource(R.string.map_search_own_results), style = MaterialTheme.typography.titleMedium)
+            SupportingText(stringResource(R.string.map_search_preview_hint))
+            if (reference == null) SupportingText(stringResource(R.string.map_search_distance_unknown))
+            search.results.forEachIndexed { index, result ->
+                val target = result.toTargetDestination()
+                GlassPanel(Modifier.fillMaxWidth().testTag("map_search_result_$index"),
+                    shape = MaterialTheme.shapes.small) {
+                    Column(Modifier.fillMaxWidth().padding(Glass.panelPadding),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(result.name, style = MaterialTheme.typography.titleSmall)
+                        SupportingText(result.address)
+                        SupportingText(stringResource(R.string.map_search_source,
+                            "${result.providerId} · ${result.attribution}"))
+                        if (reference != null) SupportingText(stringResource(R.string.map_search_distance,
+                            formatLinearDistance(reference, target)))
+                        Box(Modifier.testTag("map_search_use_$index")) {
+                            ActionButton(stringResource(R.string.map_search_use), enabled = enabled,
+                                iconRes = R.drawable.ic_map_pin, onClick = { onUse(target) })
+                        }
+                    }
+                }
+            }
+        }
+        else -> Unit
     }
 }
 

@@ -1,29 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="home_dashboard_search_title">¿A dónde vas?</string>
-    <string name="home_dashboard_search_hint">Buscá un destino real. Abrir la búsqueda no inicia el viaje, el GPS ni una ruta.</string>
+    <string name="home_dashboard_search_hint">Elegí el destino antes de iniciar el viaje.</string>
     <string name="home_dashboard_search_action">Buscar destino</string>
     <string name="home_dashboard_status_hint">Consultá audio, permisos y ayuda sin iniciar el micrófono.</string>
-    <string name="home_dashboard_ready">Todo preparado para el próximo viaje.</string>
-    <string name="home_dashboard_active">Sesión en curso.</string>
     <string name="home_dashboard_trip_open">Ver viaje</string>
     <string name="home_dashboard_destination_title">Destino preparado</string>
-    <string name="home_dashboard_destination_hint">Revisá este destino antes de iniciar el viaje. No se abrió ninguna ruta.</string>
     <string name="home_dashboard_destination_linear">Distancia en línea recta: %1$s</string>
     <string name="home_dashboard_view_map">Ver en el mapa</string>
     <string name="home_dashboard_weather_open">Ver clima</string>
     <string name="home_dashboard_moto">Mi Moto</string>
     <string name="nav_moto_short">Moto</string>
     <string name="home_dashboard_moto_empty">Todavía no cargaste los datos de tu moto.</string>
-    <string name="home_dashboard_moto_open">Abrir Mi Moto</string>
     <plurals name="home_dashboard_moto_due">
         <item quantity="one">%1$d revisión pendiente</item>
         <item quantity="other">%1$d revisiones pendientes</item>
     </plurals>
     <string name="home_dashboard_history">Viajes</string>
     <string name="home_dashboard_history_empty">Todavía no hay viajes reales guardados.</string>
-    <string name="home_dashboard_history_open">Ver historial</string>
-    <string name="home_dashboard_quick">Accesos</string>
+    <string name="home_dashboard_overview">Resumen del tablero</string>
     <plurals name="trip_history_count">
         <item quantity="one">%1$d viaje guardado</item>
         <item quantity="other">%1$d viajes guardados</item>
@@ -60,6 +55,8 @@
     <string name="map_search_distance">Distancia en línea recta: %1$s</string>
     <string name="map_search_distance_unknown">Distancia en línea recta no disponible: falta GPS reciente.</string>
     <string name="map_search_preview_hint">Revisá nombre, dirección y fuente antes de usar el destino. No inicia el viaje.</string>
+    <string name="map_search_service_settings">Privacidad y proveedor</string>
+    <string name="map_search_authorize">Autorizar búsqueda en Internet</string>
 
     <string name="commands_filter_all">Todo</string>
     <string name="commands_filter_music">Música</string>

@@ -69,6 +69,8 @@ class MapSearchUiTest {
             onPlaceSearch = { searches++ },
             onPlaceSearchConfiguration = { endpoint, consent -> saved = endpoint to consent }))
         compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_submit").onChild().assertIsNotEnabled()
+        compose.onNodeWithText("Autorizar búsqueda en Internet").performClick()
         compose.onNodeWithText("Al buscar, APP enviará solo el texto que escribas (máx. 160 caracteres) al servicio indicado abajo, por HTTPS. No envía tu GPS, historial, audio ni sesión, y esas consultas no se guardan en el diagnóstico. El servicio puede ver el texto y tu dirección IP. Este permiso es solo para buscar lugares: no autoriza rutas de Valhalla, mapas ni clima.").assertExists()
         compose.onNodeWithTag("map_search_field").performTextInput("plaza")
         compose.onNodeWithTag("map_search_submit").onChild().assertIsNotEnabled()
@@ -99,6 +101,10 @@ class MapSearchUiTest {
         compose.onNodeWithTag("map_search_field").performTextInput("plaza central")
         compose.onNodeWithTag("map_search_submit").onChild().performClick()
         compose.onNodeWithTag("map_search_result_0").assertIsDisplayed()
+        val result = compose.onNodeWithTag("map_search_result_0").fetchSemanticsNode().boundsInRoot
+        val categories = compose.onNodeWithTag("map_search_category_0").fetchSemanticsNode().boundsInRoot
+        assertTrue("Los resultados aparecen antes que los atajos de categorías",
+            categories.isEmpty || result.top < categories.top)
         compose.onNodeWithText("Plaza Central").assertExists()
         compose.onNodeWithText("Plaza Central, San Salvador, El Salvador").assertExists()
         compose.onNodeWithText("Fuente: openstreetmap_nominatim · © OpenStreetMap contributors").assertExists()
@@ -124,10 +130,10 @@ class MapSearchUiTest {
         compose.onNodeWithTag("map_search_work").assertExists()
         compose.onNodeWithTag("map_search_recent_0").assertExists()
         compose.onNodeWithTag("map_search_category_0").assertExists()
-        compose.onNodeWithTag("map_search_category_0").onChild().performClick()
+        compose.onNodeWithTag("map_search_category_0").performScrollTo().onChild().performClick()
         compose.onNodeWithTag("map_search_field").assertTextContains("gasolinera")
         assertEquals(0, searches) // categoría solo completa texto
-        compose.onNodeWithTag("map_search_recent_0").onChild().performClick()
+        compose.onNodeWithTag("map_search_recent_0").performScrollTo().onChild().performClick()
         assertEquals(recent, used)
         assertEquals(0, searches)
         assertEquals(0, cleared)
@@ -145,6 +151,20 @@ class MapSearchUiTest {
         compose.onNodeWithTag("map_search_retry").onChild().performClick()
         assertEquals(2, searches)
         assertTrue(cancels >= 0)
+    }
+
+    @Test fun plainTextMatchesAccentedSavedDestinationWithoutRemoteSearch() {
+        val saved = TargetDestination("Café Central", 13.72, -89.22)
+        var used: TargetDestination? = null
+        var searches = 0
+        app(idle(consented = false).copy(placeSearchRecents = listOf(saved)), CopilotActions(
+            onPlaceSearch = { searches++ }, onUseAsDestination = { used = it }
+        ))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_field").performTextInput("cafe")
+        compose.onNodeWithTag("map_search_suggestion_0").onChild().performClick()
+        assertEquals(saved, used)
+        assertEquals(0, searches)
     }
 
     @Test fun emptyResultIsExplicit() {

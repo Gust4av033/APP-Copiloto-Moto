@@ -46,6 +46,8 @@ class HomeDashboardUiTest {
             onManualTripCommand = { callbacks++ }
         ))
         compose.onNodeWithTag("home_map_status").assertExists()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_overview))
+            .performClick()
         compose.onNodeWithText(
             RuntimeEnvironment.getApplication().getString(R.string.home_map_empty_gps_off),
             substring = true
@@ -61,6 +63,13 @@ class HomeDashboardUiTest {
         listOf("home", "map", "motorcycle", "trip", "settings").forEach {
             compose.onNodeWithTag("nav_$it").assertExists()
         }
+        compose.onNodeWithTag("home_search").assertIsDisplayed()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.weather_title))
+            .assertIsDisplayed()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_history))
+            .assertDoesNotExist()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_overview))
+            .performClick()
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_weather_open))
             .assertExists()
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_history))

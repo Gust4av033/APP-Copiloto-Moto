@@ -81,7 +81,7 @@
     <string name="map_search_category_hospital">Hospital</string>
     <string name="map_search_category_workshop">Taller</string>
     <string name="map_search_category_food">Comida</string>
-    <string name="map_search_categories_hint">La categoría solo completa el texto. Revisalo y pulsá Buscar; no se consulta sola.</string>
+    <string name="map_search_categories_hint">Los atajos completan el campo. Pulsá Buscar para consultar.</string>
     <string name="map_search_own_results">Resultados propios de APP</string>
     <string name="map_search_field">Lugar o dirección</string>
     <string name="map_search_placeholder">Ej.: cafetería en Santa Ana</string>
@@ -97,7 +97,7 @@
     <string name="map_search_use">Usar como destino</string>
     <string name="map_search_source">Fuente: %1$s</string>
     <string name="map_search_attribution">© OpenStreetMap contributors</string>
-    <string name="map_search_external_note">Si un resultado no te convence, Waze y Google Maps siguen disponibles desde los detalles del mapa; abrirlos no cambia el destino propio.</string>
+    <string name="map_search_external_note">Podés abrir Waze o Google Maps desde el panel del mapa.</string>
     <string name="map_point_title">Punto en el mapa</string>
     <string name="map_point_body">Este pin es un punto elegido por vos. Fijarlo como destino no confirma una ruta vial, no inicia el viaje y no consulta al motor de rutas.</string>
     <string name="map_point_use">Usar este punto</string>
