@@ -1964,7 +1964,9 @@ class TripVoiceService : Service() {
         mainHandler.removeCallbacks(contextTick)
         tripLocationSource?.stop()
         tripLocationSource = null
-        val tripSummary = tripRepository?.finish()
+        val tripSummary = runCatching { tripRepository?.finish() }
+            .onFailure { android.util.Log.w("TripVoiceService", "Could not save the local trip summary") }
+            .getOrNull()
         TripRecordingState.finishMapSession(SystemClock.elapsedRealtime())
         pendingFarewell = PendingFarewell(expected && !callWasDispatched && pendingDialContact == null,
             movingAtStop, cycleWasActive, locationWasEnabled, tripSummary)
