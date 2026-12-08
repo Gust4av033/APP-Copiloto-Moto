@@ -171,6 +171,22 @@ object Glass {
     val actionHeight = 52.dp
     val pageDot = 8.dp
     val pageActiveWidth = 24.dp
+    // Midnight Cockpit geometry. Multiples of 4 dp, shared by every screen.
+    val contentMaxWidth = 680.dp
+    val screenPadding = 20.dp
+    val dashboardGap = 12.dp
+    val dashboardMapHeight = 236.dp
+    val metricTileHeight = 92.dp
+    val listRowMinHeight = 64.dp
+    val chipHeight = 48.dp
+    val chipHorizontalPadding = 16.dp
+    val segmentedHeight = 48.dp
+    val noticeIconSize = 20.dp
+    val emptyStateIconSize = 56.dp
+    val minTouchTarget = 48.dp
+    val panelPadding = 20.dp
+    const val selectedSurfaceAlpha = .72f
+    const val chipUnselectedAlpha = .52f
     const val pageGlowAlpha = .30f
     const val pressScale = .98f
     const val secondaryButtonAlpha = .72f

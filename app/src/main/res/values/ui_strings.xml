@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <string name="common_clear">Borrar texto</string>
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_loading">Cargando…</string>
+    <string name="common_view_all">Ver todo</string>
+    <string name="common_retry">Reintentar</string>
     <string name="nav_home">Inicio</string>
     <string name="home_copilot">Tu copiloto</string>
     <string name="home_open_trip">Ver viaje</string>
