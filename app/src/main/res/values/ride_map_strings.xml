@@ -69,6 +69,7 @@
     <string name="map_audio_short_headset">Casco</string>
     <string name="map_audio_short_none">Sin casco</string>
     <string name="map_search_open">Buscar un lugar dentro de APP</string>
+    <string name="map_search_prompt">¿A dónde vamos?</string>
     <string name="map_search_title">Buscar destino</string>
     <string name="map_search_saved">Destinos guardados</string>
     <string name="map_search_home">Casa · %1$s</string>

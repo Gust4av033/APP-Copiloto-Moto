@@ -24,6 +24,7 @@ Baseline QA reportada: 458 tests, 14 fallos, 2 omitidos; lint 0 errores / 269 wa
 | Ruta propia no se encuadraba completa al calcular | P0 | implementado | Al aparecer una ruta propia nueva y válida, el mapa hace `fitOwnRoute()` una vez con padding (`Glass.mapFitPadding`) y pasa a modo FREE; no vuelve a seguir GPS automáticamente para no deshacer el encuadre. |
 | TTL/expiración de ruta poco visible y acciones ambiguas | P0 | validado (unit/UI) | `RoadRoutingState` expone `remainingMs/expired` (TTL 300000 ms intacto en `ValhallaRoadRouteEngine`). Card/resumen muestran cuenta regresiva, “Recalcular”, “Cancelar cálculo”, “Borrar ruta calculada”, “Cerrar aviso”. `RoadRoutingTtlTest` + `RoadRoutingUiTest` PASS. |
 | Búsqueda: faltaban Casa/Trabajo/recientes/categorías y etiqueta de resultados propios | P0 | validado (UI) | `MapSearchSheet` muestra Casa/Trabajo guardados, recientes locales (solo dispositivo), categorías, y “Resultados propios de APP”. Nominatim público conserva submit explícito; sugerencias con debounce solo se habilitan para un endpoint alternativo compatible. Se preservan consentimiento separado, cancelación y descarte de respuestas tardías. `MapSearchUiTest` + `PlaceSearchProviderTest` PASS. |
+| Mapa principal: controles superiores densos y búsqueda aislada | P0 | validado (UI/S22+) | Estado y búsqueda comparten una fila superior; capas, perspectiva y navegador quedan a la derecha sobre el dock, con atribución abajo a la izquierda. Home conserva el layout de mini mapa. `TripMapUiTest`, `MapSearchUiTest` y `SettingsContrastTest` PASS; vista Full FieldTest revisada en S22+ a fuente 100/200 %, sin iniciar viaje ni habilitar GPS. |
 | Guardar recientes de búsqueda propia | P0 | implementado | Nuevo `PlaceSearchRecents` local (máx. 5, sin consultas/GPS/red). Se registra al usar destino desde resultado/guardado/punto. Sin test dedicado de persistencia; lógica pequeña y aislada. |
 | Navegación interna primaria / sin auto-abrir navegador externo / panel pasos-maniobras | P1 | pendiente | Requiere cambios de UX/flujo más amplios y validar que no rompa viajes actuales. No realizado para evitar refactor amplio. |
 | Recalcular al desvío >120 m con cooldown 20 s | P1 | pendiente | Hay geometría/route engine, pero falta lógica de desviación/cooldown y evidencia con GPS en movimiento. No realizado. |
@@ -32,7 +33,7 @@ Baseline QA reportada: 458 tests, 14 fallos, 2 omitidos; lint 0 errores / 269 wa
 | Provider POI/clima real (Overpass/Foursquare/OSM/weather) | P1/P2 | bloqueado | Contratos existen (`PlacesProvider`/`WeatherProvider`), pero no hay integración real segura validada aquí. No se inventaron proveedores/datos. |
 | Búsqueda por voz / selector final resultados reales en mapa | P2 | pendiente | UI de voz ya existe en otros flujos; falta integración específica al buscador de mapa y validación física. |
 | Settings > Accesibilidad y flujo permisos por función | P2 | pendiente | Ajustes ya agrupan permisos; no se abrió pantalla sistema específica nueva para no tocar permisos/play disclosures sin evidencia. |
-| Normalizar símbolos/íconos/labels | P2 | pendiente | Se añadieron iconos/labels necesarios para P0; auditoría visual completa pendiente en capturas reales. |
+| Normalizar símbolos/íconos/labels | P2 | parcial | Se revisaron controles del mapa en S22+; la auditoría visual completa del resto de pantallas sigue pendiente. |
 
 ## Verificación ejecutada
 
@@ -60,7 +61,7 @@ Resultado: PASS en los tests ejecutados. No se ejecutó suite completa de 458 te
 - Resultado final real de búsqueda externa Waze/Google Maps y selector final.
 - Cobertura/datos/cache OpenFreeMap y fallback visual en dispositivo real.
 - Batería/temperatura/sol/brillo/guantes en S22 física.
-- Fuente 200% y contraste en dispositivo real (capturas de prueba existentes de Mi Moto; sheet de Compose en Robolectric no escala igual que ventana de diálogo).
+- Contraste claro y demás pantallas a fuente 200% en dispositivo real; el mapa oscuro se revisó en S22+ a 100/200%. La sheet de Compose en Robolectric no escala igual que ventana de diálogo.
 
 ## Siguiente paso concreto
 
@@ -71,4 +72,4 @@ Resultado: PASS en los tests ejecutados. No se ejecutó suite completa de 458 te
 
 ## Seguimiento: Cockpit Medianoche
 
-La evolución posterior a esta pasada P0 está en la [nota de Cockpit Medianoche](docs/NOTA_COCKPIT_MEDIANOCHE_2026-12-08.md). Allí quedan vinculadas las capacidades, las pantallas, los resultados de Full/Playstore y las capturas de la base y la rama de trabajo. La validación física de mapa, GPS en movimiento y audio de casco sigue pendiente.
+La evolución posterior a esta pasada P0 está en la [nota de Cockpit Medianoche](docs/NOTA_COCKPIT_MEDIANOCHE_2026-12-08.md). Allí quedan vinculadas las capacidades, las pantallas, los resultados de Full/Playstore y las capturas de la base y la rama de trabajo. La geometría visual del mapa se revisó físicamente; GPS en movimiento y audio de casco siguen pendientes.

@@ -100,11 +100,12 @@ internal fun RideMapScreen(
         val landscape = maxWidth > maxHeight && maxWidth >= 520.dp
         val bottomMax = maxHeight * .44f
         val statusMaxWidth = maxWidth - (if (landscape) Glass.mapLandscapeDockWidth else 0.dp) -
-            Glass.mapScreenInset * 2 - Glass.mapCameraControlsWidth - Glass.mapControlGap
+            Glass.mapScreenInset * 2
         val mapArea: @Composable (Modifier, Boolean) -> Unit = { area, withDockInset ->
             Box(area.testTag("ride_map_viewport")) {
                 CompositionLocalProvider(
-                    LocalTripMapBottomInset provides if (withDockInset) dockHeight + Glass.mapDockOuterInset else 0.dp,
+                    LocalTripMapBottomInset provides if (withDockInset)
+                        dockHeight + Glass.mapDockOuterInset else Glass.mapScreenInset,
                     LocalTripMapTopInset provides Glass.mapStatusIconGap,
                     LocalTripMapStopped provides (state.tripActive && stopped),
                     LocalTripMapNavigator provides if (state.navigationAvailable) actions.onOpenTripNavigator else null,
@@ -125,22 +126,22 @@ internal fun RideMapScreen(
                         LocalTripMapRenderer.current.Render(mappedSession, now, state.mapOnlineEnabled)
                     }
                 }
-                MapStatusPill(state, positionLabel, audioLabel, compact = state.tripActive && !stopped,
-                    showCondition = statusMaxWidth >= Glass.mapCapsuleConditionWidth,
-                    enabled = stopped, onClick = { detailsOpen = true },
-                    modifier = Modifier.align(Alignment.TopStart).padding(Glass.mapScreenInset)
-                        .widthIn(max = statusMaxWidth))
-                GlassIconButton(
-                    iconRes = R.drawable.ic_search,
-                    description = stringResource(R.string.map_search_open),
-                    enabled = manualAllowed,
-                    modifier = Modifier
-                        .align(Alignment.TopEnd)
-                        .padding(top = Glass.iconButtonSize + Glass.mapScreenInset * 2 + Glass.mapControlGap,
-                            end = Glass.mapScreenInset + Glass.iconButtonSize + Glass.mapScreenInset + Glass.mapControlGap)
-                        .testTag("map_search"),
-                    onClick = { searchOpen = true }
-                )
+                Row(
+                    Modifier.align(Alignment.TopStart).fillMaxWidth()
+                        .padding(horizontal = Glass.mapScreenInset, vertical = Glass.mapScreenInset),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(Glass.mapControlGap)
+                ) {
+                    MapStatusPill(state, positionLabel, audioLabel, compact = state.tripActive && !stopped,
+                        showCondition = statusMaxWidth >= Glass.mapCapsuleConditionWidth,
+                        enabled = stopped, onClick = { detailsOpen = true },
+                        modifier = Modifier.widthIn(max = statusMaxWidth))
+                    MapSearchLaunchButton(
+                        enabled = manualAllowed,
+                        onClick = { searchOpen = true },
+                        modifier = Modifier.weight(1f).testTag("map_search")
+                    )
+                }
                 validPlan?.takeIf { gps && state.tripActive }?.let { plan ->
                     GlassPanel(Modifier.align(Alignment.TopStart).padding(start = Glass.mapScreenInset,
                         top = Glass.iconButtonSize + Glass.mapScreenInset * 2).widthIn(max = statusMaxWidth),
@@ -238,6 +239,35 @@ internal fun RideMapScreen(
             navigate = navigate,
             onDismiss = { detailsOpen = false }
         )
+    }
+}
+
+@Composable
+private fun MapSearchLaunchButton(
+    enabled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val description = stringResource(R.string.map_search_open)
+    GlassPanel(
+        modifier = modifier.height(Glass.iconButtonSize)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .semantics { contentDescription = description },
+        shape = CircleShape,
+        mode = GlassMode.LITE
+    ) {
+        Row(
+            Modifier.fillMaxSize().padding(horizontal = Glass.mapStatusHorizontalPadding),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(Glass.mapStatusIconGap)
+        ) {
+            Icon(painterResource(R.drawable.ic_search), null,
+                Modifier.size(Glass.mapStatusIconSize), tint = MaterialTheme.colorScheme.onSurface)
+            Text(stringResource(R.string.map_search_prompt),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
     }
 }
 
