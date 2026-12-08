@@ -60,6 +60,7 @@ class MainActivity : ComponentActivity() {
     private var roadRoutingConsented by mutableStateOf(false)
     private var placeSearchConsented by mutableStateOf(false)
     private var placeSearchEndpoint by mutableStateOf(PlaceSearchPreferences.DEFAULT_ENDPOINT)
+    private var placeSearchRecents by mutableStateOf<List<TargetDestination>>(emptyList())
     companion object {
         // Process-owned serial worker keeps photo/DB changes ordered across Activity recreation.
         private val motorcycleWorker = Executors.newSingleThreadExecutor()
@@ -529,6 +530,7 @@ class MainActivity : ComponentActivity() {
             placeSearch = PlaceSearchRuntime.state,
             placeSearchConsented = placeSearchConsented,
             placeSearchEndpoint = placeSearchEndpoint,
+            placeSearchRecents = placeSearchRecents,
             nextTripTarget = nextTripTarget,
             observedRoute = observedRoute,
             observedRouteAtElapsedMs = routeNow,
@@ -820,6 +822,10 @@ class MainActivity : ComponentActivity() {
                     } else PlaceSearchRuntime.search(this@MainActivity, query)
                 },
                 onPlaceSearchCancel = { PlaceSearchRuntime.cancel() },
+                onClearPlaceSearchRecents = {
+                    PlaceSearchRecents.clear(this@MainActivity)
+                    placeSearchRecents = emptyList()
+                },
                 onPlaceSearchConfiguration = { endpoint, consent ->
                     if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
                         configurationNotice = getString(R.string.road_route_stop_required)
@@ -837,11 +843,13 @@ class MainActivity : ComponentActivity() {
                         configurationNotice = getString(R.string.road_route_stop_required)
                     } else if (TripTestState.running) {
                         TripNavigationState.chooseOwnDestination(TripNavigationState.context.sessionId, target)
+                        placeSearchRecents = PlaceSearchRecents.record(this@MainActivity, target)
                     } else runCatching {
                         NavigationPreferences.planNextCustomDestination(this@MainActivity, target)
                     }.onSuccess {
                         nextTripDestination = null
                         nextTripTarget = target
+                        placeSearchRecents = PlaceSearchRecents.record(this@MainActivity, target)
                     }.onFailure { configurationNotice = it.message.orEmpty() }
                 },
                 onCalculateRoadRoute = { RoadRoutingRuntime.calculate(this@MainActivity) },
@@ -1108,6 +1116,7 @@ class MainActivity : ComponentActivity() {
         roadRoutingConsented = RoadRoutingPreferences(this).consented()
         placeSearchEndpoint = PlaceSearchPreferences(this).endpoint()
         placeSearchConsented = PlaceSearchPreferences(this).consented()
+        placeSearchRecents = PlaceSearchRecents.list(this)
         mapOnlineEnabled = TripMapPreferences(this).onlineEnabled()
         if (selectedScreen == CopilotScreen.MOTORCYCLE) motorcycleWork()
         tripLocationEnabled = settingsStore.tripLocationEnabled()

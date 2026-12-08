@@ -52,7 +52,7 @@ class RoadRoutingUiTest {
             CopilotActions(onCancelRoadRoute = { cancelled++ }), 2f)
         compose.onNodeWithText("Calcular ruta propia").performScrollTo().assertIsNotEnabled()
         compose.onNodeWithText("Configurar motor propio").performScrollTo().assertIsNotEnabled()
-        compose.onNodeWithText("Cancelar ruta propia").performScrollTo().performClick()
+        compose.onNodeWithText("Cancelar cálculo").performScrollTo().performClick()
         assertEquals(1, cancelled)
     }
 }

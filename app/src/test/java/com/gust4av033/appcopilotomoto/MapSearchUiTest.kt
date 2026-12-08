@@ -102,10 +102,35 @@ class MapSearchUiTest {
         compose.onNodeWithText("Plaza Central").assertExists()
         compose.onNodeWithText("Plaza Central, San Salvador, El Salvador").assertExists()
         compose.onNodeWithText("Fuente: openstreetmap_nominatim · © OpenStreetMap contributors").assertExists()
+        compose.onNodeWithText("Resultados propios de APP").assertExists()
         compose.onNodeWithTag("map_search_use_0").onChild().performClick()
         assertEquals(TargetDestination("Plaza Central", 13.6929, -89.2182), used)
         // Usar como destino cierra la hoja sin iniciar viaje: la sesión sigue inactiva.
         compose.onNodeWithTag("map_search_sheet").assertDoesNotExist()
+    }
+
+    @Test fun savedDestinationsAndCategoriesAreVisibleAndUseDestinationWithoutRemoteSearch() {
+        var used: TargetDestination? = null
+        var searches = 0
+        var cleared = 0
+        val home = TargetDestination("Casa", 13.70, -89.20)
+        val work = TargetDestination("Trabajo", 13.71, -89.21)
+        val recent = TargetDestination("Café", 13.72, -89.22)
+        app(idle().copy(navigationHomeCoordinates = "13.7,-89.2", navigationWorkCoordinates = "13.71,-89.21",
+            placeSearchRecents = listOf(recent)),
+            CopilotActions(onUseAsDestination = { used = it }, onPlaceSearch = { searches++ }, onClearPlaceSearchRecents = { cleared++ }))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_home").assertExists()
+        compose.onNodeWithTag("map_search_work").assertExists()
+        compose.onNodeWithTag("map_search_recent_0").assertExists()
+        compose.onNodeWithTag("map_search_category_0").assertExists()
+        compose.onNodeWithTag("map_search_category_0").onChild().performClick()
+        compose.onNodeWithTag("map_search_field").assertTextContains("gasolinera")
+        assertEquals(0, searches) // categoría solo completa texto
+        compose.onNodeWithTag("map_search_recent_0").onChild().performClick()
+        assertEquals(recent, used)
+        assertEquals(0, searches)
+        assertEquals(0, cleared)
     }
 
     @Test fun errorOffersRetryAndLoadingOffersCancel() {

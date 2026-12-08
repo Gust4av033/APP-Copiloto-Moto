@@ -7,6 +7,7 @@ import android.graphics.Matrix
 import android.media.ExifInterface
 import android.net.Uri
 import java.io.File
+import java.io.FileInputStream
 import java.util.UUID
 
 /** Copies a bounded, resized image to private storage. No URI grant or EXIF location is retained. */
@@ -31,11 +32,11 @@ class MotorcyclePhotoStore(private val context: Context) {
                 }
             } ?: error("Unreadable image")
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
-            BitmapFactory.decodeFile(source.path, bounds)
+            decode(source, bounds)
             require(bounds.outWidth > 0 && bounds.outHeight > 0)
             var sample = 1
             while (maxOf(bounds.outWidth, bounds.outHeight) / sample > 1280) sample *= 2
-            val decoded = BitmapFactory.decodeFile(source.path, BitmapFactory.Options().apply { inSampleSize = sample })
+            val decoded = decode(source, BitmapFactory.Options().apply { inSampleSize = sample })
                 ?: error("Unsupported image")
             try {
                 val orientation = runCatching { ExifInterface(source.path)
@@ -66,10 +67,14 @@ class MotorcyclePhotoStore(private val context: Context) {
         } finally { source.delete() }
     }
 
+    /** Stream decode avoids keeping the private file mapped, so deletion works on every platform. */
+    private fun decode(file: File, options: BitmapFactory.Options? = null): Bitmap? =
+        FileInputStream(file).use { BitmapFactory.decodeStream(it, null, options) }
+
     private fun file(name: String): File {
         require(Regex("moto_[a-f0-9-]+\\.jpg").matches(name))
         return File(directory, name)
     }
-    fun read(name: String): Bitmap? = BitmapFactory.decodeFile(file(name).path)
+    fun read(name: String): Bitmap? = decode(file(name))
     fun delete(name: String) { file(name).delete() }
 }

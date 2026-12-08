@@ -1,3 +1,5 @@
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
+
 package com.gust4av033.appcopilotomoto.presentation.screens
 
 import androidx.compose.foundation.Image
@@ -27,7 +29,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.R
+import com.gust4av033.appcopilotomoto.RoutePoint
+import com.gust4av033.appcopilotomoto.TargetDestination
 import com.gust4av033.appcopilotomoto.TripMapSession
+import com.gust4av033.appcopilotomoto.parseCoordinates
 import com.gust4av033.appcopilotomoto.presentation.*
 import com.gust4av033.appcopilotomoto.presentation.components.*
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
@@ -75,6 +80,12 @@ internal fun RideMapScreen(
     var dockHeight by remember { mutableStateOf(0.dp) }
     var detailsOpen by rememberSaveable { mutableStateOf(false) }
     var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var pendingPoint by remember { mutableStateOf<RoutePoint?>(null) }
+    val routing = state.navigationContext.roadRouting
+    val validPlan = routing.validPlan(now)
+    val routeExpired = routing.expired(now)
+    val pointLabel = stringResource(R.string.map_point_label)
+    val locationLabel = stringResource(R.string.map_my_location_label)
     val manualAllowed = com.gust4av033.appcopilotomoto.roadRouteManualAllowed(
         state.tripActive, state.observedRoute, state.observedRouteAtElapsedMs)
 
@@ -103,7 +114,12 @@ internal fun RideMapScreen(
                         end = Glass.iconButtonSize + Glass.mapScreenInset * 2,
                         bottom = (if (withDockInset) dockHeight + Glass.mapDockOuterInset else 0.dp) + Glass.iconButtonSize + Glass.mapScreenInset),
                     LocalTripMapActive provides state.tripActive,
-                    LocalOwnRoadRoute provides if (gps && state.tripActive) state.navigationContext.roadRouting.validPlan(now) else null
+                    LocalOwnRoadRoute provides if (gps && state.tripActive) validPlan else null,
+                    LocalTripMapDestination provides state.navigationContext.ownDestination,
+                    LocalTripMapPendingPoint provides pendingPoint,
+                    LocalTripMapLongPress provides if (manualAllowed) ({ latitude, longitude ->
+                        pendingPoint = RoutePoint(latitude, longitude)
+                    }) else null
                 ) {
                     key(gps) {
                         LocalTripMapRenderer.current.Render(mappedSession, now, state.mapOnlineEnabled)
@@ -125,7 +141,7 @@ internal fun RideMapScreen(
                         .testTag("map_search"),
                     onClick = { searchOpen = true }
                 )
-                state.navigationContext.roadRouting.validPlan(now)?.takeIf { gps && state.tripActive }?.let { plan ->
+                validPlan?.takeIf { gps && state.tripActive }?.let { plan ->
                     GlassPanel(Modifier.align(Alignment.TopStart).padding(start = Glass.mapScreenInset,
                         top = Glass.iconButtonSize + Glass.mapScreenInset * 2).widthIn(max = statusMaxWidth),
                         mode = GlassMode.LITE) {
@@ -133,6 +149,25 @@ internal fun RideMapScreen(
                             Text(stringResource(R.string.road_route_title), style = MaterialTheme.typography.labelMedium)
                             Text(stringResource(R.string.road_route_estimate, plan.distanceMeters / 1000.0,
                                 (plan.durationSeconds + 59) / 60), style = MaterialTheme.typography.bodySmall)
+                            routing.remainingMs(now)?.let { remaining ->
+                                Text(stringResource(R.string.road_route_ttl_remaining,
+                                    remaining / 60_000, (remaining % 60_000) / 1_000),
+                                    style = MaterialTheme.typography.labelSmall)
+                            }
+                        }
+                    }
+                }
+                if (routeExpired && gps && state.tripActive) {
+                    GlassPanel(Modifier.align(Alignment.TopStart).padding(start = Glass.mapScreenInset,
+                        top = Glass.iconButtonSize + Glass.mapScreenInset * 2).widthIn(max = statusMaxWidth)
+                        .testTag("map_route_expired"), mode = GlassMode.LITE) {
+                        Column(Modifier.padding(Glass.mapDetailsGap),
+                            verticalArrangement = Arrangement.spacedBy(Glass.mapDetailsGap)) {
+                            Text(stringResource(R.string.road_route_expired), style = MaterialTheme.typography.bodySmall)
+                            ActionButton(stringResource(R.string.road_route_recalculate), primary = true,
+                                enabled = manualAllowed, onClick = actions.onCalculateRoadRoute)
+                            ActionButton(stringResource(R.string.road_route_dismiss), destructive = true,
+                                onClick = actions.onCancelRoadRoute)
                         }
                     }
                 }
@@ -166,11 +201,30 @@ internal fun RideMapScreen(
             endpoint = state.placeSearchEndpoint,
             search = state.placeSearch,
             manualAllowed = manualAllowed,
+            homeTarget = parseCoordinates(stringResource(R.string.map_home), state.navigationHomeCoordinates),
+            workTarget = parseCoordinates(stringResource(R.string.map_work), state.navigationWorkCoordinates),
+            recents = state.placeSearchRecents,
             onDismiss = { searchOpen = false },
             onSearch = actions.onPlaceSearch,
             onCancel = actions.onPlaceSearchCancel,
             onConfiguration = actions.onPlaceSearchConfiguration,
-            onUseAsDestination = actions.onUseAsDestination
+            onUseAsDestination = actions.onUseAsDestination,
+            onClearRecents = actions.onClearPlaceSearchRecents
+        )
+    }
+
+    pendingPoint?.let { point ->
+        MapPointSheet(
+            point = point,
+            pointLabel = pointLabel,
+            locationTarget = if (gps && fix != null) TargetDestination(locationLabel, fix.latitude, fix.longitude) else null,
+            locationEnabled = state.tripLocationEnabled,
+            onUseDestination = {
+                actions.onUseAsDestination(it)
+                pendingPoint = null
+            },
+            onEnableLocation = { actions.onTripLocationChange(true) },
+            onDismiss = { pendingPoint = null }
         )
     }
 
@@ -489,6 +543,62 @@ private fun DockDestination(
 }
 
 @Composable
+internal fun MapPointSheet(
+    point: RoutePoint,
+    pointLabel: String,
+    locationTarget: TargetDestination?,
+    locationEnabled: Boolean,
+    onUseDestination: (TargetDestination) -> Unit,
+    onEnableLocation: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface,
+        shape = RoundedCornerShape(Glass.cardRadius),
+        dragHandle = null
+    ) {
+        GlassPanel(Modifier.fillMaxWidth(), shape = RoundedCornerShape(Glass.cardRadius), mode = GlassMode.LITE) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(Glass.mapScreenInset).testTag("map_point_sheet"),
+                verticalArrangement = Arrangement.spacedBy(Glass.mapControlGap)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Glass.mapControlGap)) {
+                    GlassIconButton(R.drawable.ic_moto_back, stringResource(R.string.map_point_close), onClick = onDismiss,
+                        modifier = Modifier.testTag("map_point_close"))
+                    Text(stringResource(R.string.map_point_title), Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge)
+                }
+                Text(String.format(Locale.getDefault(), "%.5f, %.5f", point.latitude, point.longitude),
+                    style = MaterialTheme.typography.bodyLarge)
+                SupportingText(stringResource(R.string.map_point_body))
+                Box(Modifier.testTag("map_point_use")) {
+                    ActionButton(stringResource(R.string.map_point_use), primary = true,
+                        onClick = { onUseDestination(TargetDestination(pointLabel, point.latitude, point.longitude)) })
+                }
+                if (locationEnabled) {
+                    Box(Modifier.testTag("map_point_use_location")) {
+                        ActionButton(stringResource(R.string.map_point_use_location), enabled = locationTarget != null,
+                            onClick = { locationTarget?.let(onUseDestination) })
+                    }
+                    if (locationTarget == null) SupportingText(stringResource(R.string.map_point_waiting_gps))
+                } else {
+                    Box(Modifier.testTag("map_point_enable_location")) {
+                        ActionButton(stringResource(R.string.map_point_enable_location),
+                            iconRes = R.drawable.ic_center_fix, onClick = onEnableLocation)
+                    }
+                }
+                Box(Modifier.testTag("map_point_cancel")) {
+                    ActionButton(stringResource(R.string.map_point_cancel), destructive = true, onClick = onDismiss)
+                }
+            }
+        }
+    }
+}
+
+@Composable
 private fun RideMapDockButton(
     label: String,
     icon: Int,
@@ -526,3 +636,4 @@ private fun RideMapDockButton(
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
+

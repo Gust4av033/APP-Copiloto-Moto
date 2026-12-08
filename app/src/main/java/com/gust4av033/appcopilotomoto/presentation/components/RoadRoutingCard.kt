@@ -21,10 +21,17 @@ import com.gust4av033.appcopilotomoto.presentation.theme.glassTextFieldColors
 fun RoadRouteSummary(routing: RoadRoutingState, now: Long) {
     if (routing.status == RoadRouteStatus.IDLE) return
     SupportingText(stringResource(routing.messageResource(now)))
-    routing.validPlan(now)?.let { plan ->
-        SupportingText(stringResource(R.string.road_route_estimate, plan.distanceMeters / 1000.0,
-            (plan.durationSeconds + 59) / 60))
-        SupportingText(stringResource(R.string.road_route_source, plan.mapVersion))
+    val plan = routing.validPlan(now)
+    plan?.let {
+        SupportingText(stringResource(R.string.road_route_estimate, it.distanceMeters / 1000.0,
+            (it.durationSeconds + 59) / 60))
+        SupportingText(stringResource(R.string.road_route_source, it.mapVersion))
+    }
+    val remaining = routing.remainingMs(now)
+    if (plan != null && remaining != null) {
+        val minutes = remaining / 60_000
+        val seconds = (remaining % 60_000) / 1_000
+        SupportingText(stringResource(R.string.road_route_ttl_remaining, minutes, seconds))
     }
 }
 
@@ -33,20 +40,36 @@ fun RoadRoutingCard(state: CopilotUiState, actions: CopilotActions) {
     val contentDensity = LocalDensity.current
     var configure by remember { mutableStateOf(false) }
     val routing = state.navigationContext.roadRouting
-    val allowed = roadRouteManualAllowed(state.tripActive, state.observedRoute, state.observedRouteAtElapsedMs)
+    val now = state.observedRouteAtElapsedMs
+    val plan = routing.validPlan(now)
+    val expired = routing.expired(now)
+    val allowed = roadRouteManualAllowed(state.tripActive, state.observedRoute, now)
     LaunchedEffect(allowed) { if (!allowed) configure = false }
     SectionCard(stringResource(R.string.road_route_title)) {
-        RoadRouteSummary(routing, state.observedRouteAtElapsedMs)
+        RoadRouteSummary(routing, now)
         if (!allowed) SupportingText(stringResource(R.string.road_route_stop_required))
         if (!state.roadRoutingConsented) SupportingText(stringResource(R.string.road_route_consent_required))
         if (state.roadRoutingConfiguration.routeUrl() == null) SupportingText(stringResource(R.string.road_route_unconfigured))
-        ActionButton(stringResource(R.string.road_route_calculate), primary = true,
+        ActionButton(
+            label = stringResource(if (plan != null || expired) R.string.road_route_recalculate
+                else R.string.road_route_calculate),
+            primary = true,
             enabled = allowed && state.tripActive && state.navigationContext.ownDestination != null &&
                 state.roadRoutingConsented && state.roadRoutingConfiguration.routeUrl() != null &&
                 routing.status != RoadRouteStatus.CALCULATING,
-            onClick = actions.onCalculateRoadRoute)
-        if (routing.status != RoadRouteStatus.IDLE) ActionButton(stringResource(R.string.road_route_cancel),
-            destructive = true, onClick = actions.onCancelRoadRoute)
+            onClick = actions.onCalculateRoadRoute
+        )
+        when {
+            routing.status == RoadRouteStatus.CALCULATING -> ActionButton(
+                stringResource(R.string.road_route_cancel_calculation), destructive = true,
+                onClick = actions.onCancelRoadRoute)
+            plan != null || expired -> ActionButton(
+                stringResource(R.string.road_route_delete), destructive = true,
+                onClick = actions.onCancelRoadRoute)
+            routing.status == RoadRouteStatus.ERROR -> ActionButton(
+                stringResource(R.string.road_route_dismiss), destructive = true,
+                onClick = actions.onCancelRoadRoute)
+        }
         ActionButton(stringResource(R.string.road_route_configure), enabled = allowed, onClick = { configure = true })
         SupportingText(stringResource(R.string.road_route_scope))
     }

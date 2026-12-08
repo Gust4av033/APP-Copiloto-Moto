@@ -2,6 +2,11 @@
     <string name="road_route_title">Ruta de APP · experimental</string>
     <string name="road_route_calculate">Calcular ruta propia</string>
     <string name="road_route_cancel">Cancelar ruta propia</string>
+    <string name="road_route_cancel_calculation">Cancelar cálculo</string>
+    <string name="road_route_delete">Borrar ruta calculada</string>
+    <string name="road_route_dismiss">Cerrar aviso</string>
+    <string name="road_route_recalculate">Recalcular ruta propia</string>
+    <string name="road_route_ttl_remaining">Vigente %1$d:%2$02d · se borra sola al vencer</string>
     <string name="road_route_configure">Configurar motor propio</string>
     <string name="road_route_calculating">Calculando ruta de APP…</string>
     <string name="road_route_ready">Ruta calculada · sin seguimiento ni voz</string>

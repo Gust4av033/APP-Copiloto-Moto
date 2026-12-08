@@ -10,6 +10,14 @@ data class RoadRoutingState(val status: RoadRouteStatus = RoadRouteStatus.IDLE,
     fun validPlan(now: Long): RoadRoutePlan? = plan?.takeIf {
         status == RoadRouteStatus.READY && !it.isSimulated && it.observation().freshness(now) != Freshness.EXPIRED
     }
+
+    /** Milisegundos de vigencia restantes; null si no hay una ruta calculada que mostrar. */
+    fun remainingMs(now: Long): Long? = plan?.takeIf { status == RoadRouteStatus.READY && !it.isSimulated }
+        ?.observation()?.let { (it.ttlMs - it.ageMs(now)).coerceAtLeast(0L) }
+
+    /** La ruta existió y su vigencia terminó: se distingue de cancelar o no haber calculado. */
+    fun expired(now: Long): Boolean = status == RoadRouteStatus.READY && plan != null &&
+        !plan.isSimulated && validPlan(now) == null
 }
 
 /** One operation including its lifetime. Cancellation also rejects non-cooperative late results. */

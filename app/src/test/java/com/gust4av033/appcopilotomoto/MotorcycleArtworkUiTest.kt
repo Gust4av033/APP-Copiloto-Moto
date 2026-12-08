@@ -2,7 +2,10 @@ package com.gust4av033.appcopilotomoto
 
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.MaterialTheme
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
 import com.gust4av033.appcopilotomoto.presentation.*
 import com.gust4av033.appcopilotomoto.presentation.screens.MotorcycleScreen
@@ -31,10 +34,36 @@ class MotorcycleArtworkUiTest {
             }
         }
     }
+    /** Robolectric's captureToImage waits on PixelCopy; draw the window instead and inspect the artwork region. */
+    private fun assertArtworkRendered(tag: String) {
+        val bounds = compose.onNodeWithTag(tag).fetchSemanticsNode().boundsInWindow
+        assertTrue(bounds.width > 1f && bounds.height > 1f)
+        compose.runOnIdle {
+            val view = (compose as AndroidComposeTestRule<*, *>).activity.window.decorView
+            val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(image))
+            val left = bounds.left.toInt().coerceIn(0, image.width - 1)
+            val top = bounds.top.toInt().coerceIn(0, image.height - 1)
+            val right = bounds.right.toInt().coerceIn(left + 1, image.width)
+            val bottom = bounds.bottom.toInt().coerceIn(top + 1, image.height)
+            val colors = HashSet<Int>()
+            var x = left
+            while (x < right) {
+                var y = top
+                while (y < bottom) {
+                    colors.add(image.getPixel(x, y))
+                    y += 4
+                }
+                x += 4
+            }
+            assertTrue("el dibujo debe rasterizar más que un relleno plano", colors.size > 4)
+        }
+    }
+
     @Test fun heroAndEditorRenderSameModelDespiteSavedScooterStyle() {
         show("hero_ignitor_125")
         compose.onNodeWithTag("motorcycle_art_hero_ignitor125").assertExists()
-        assertTrue(compose.onNodeWithTag("motorcycle_art_hero_ignitor125").captureToImage().width > 0)
+        assertArtworkRendered("motorcycle_art_hero_ignitor125")
         compose.onNodeWithTag("motorcycle_art_fallback").assertDoesNotExist()
         compose.onNodeWithText("Editar Mi Moto").performClick()
         compose.onAllNodesWithTag("motorcycle_art_hero_ignitor125").assertCountEquals(2)

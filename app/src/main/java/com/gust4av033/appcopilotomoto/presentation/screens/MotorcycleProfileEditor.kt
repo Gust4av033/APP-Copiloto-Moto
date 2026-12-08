@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -254,7 +255,7 @@ internal fun SpecificationControl(field: MotorcycleSpec, value: String, enabled:
     var exact by rememberSaveable { mutableStateOf(false) }
     val decrease = stringResource(R.string.motorcycle_decrease, stringResource(field.label))
     val increase = stringResource(R.string.motorcycle_increase, stringResource(field.label))
-    MotoPanel {
+    MotoPanel(Modifier.testTag("moto_spec_${field.name}")) {
         Text(stringResource(field.label), style = MaterialTheme.typography.titleMedium)
         if (field == MotorcycleSpec.GEARS) {
             Text(specValue(value), style = MaterialTheme.typography.headlineSmall)

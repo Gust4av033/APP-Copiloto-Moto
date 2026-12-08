@@ -28,6 +28,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -56,8 +57,8 @@ internal fun MotoSheet(title: String, onDismiss: () -> Unit, content: @Composabl
         containerColor = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(Glass.cardRadius),
         dragHandle = null) {
         GlassPanel(shape = RoundedCornerShape(Glass.cardRadius)) {
-            Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(16.dp)
+                .testTag("moto_sheet_content"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     GlassIconButton(R.drawable.ic_moto_back, stringResource(R.string.motorcycle_close), onClick = onDismiss)
                     Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

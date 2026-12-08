@@ -26,6 +26,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -109,7 +110,8 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
                             MotoPanel(Modifier.weight(1f).fillMaxHeight()) {
                                 Column(Modifier.fillMaxWidth().clickable(role = Role.Button) {
                                     addMaintenance = false; destination = module
-                                }.semantics(mergeDescendants = true) {}, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                }.semantics(mergeDescendants = true) {}.testTag("moto_module_${module.name}"),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     MotoModuleIcon(module)
                                     Text(stringResource(module.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text(stringResource(module.subtitle), style = MaterialTheme.typography.bodySmall,

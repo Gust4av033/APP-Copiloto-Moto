@@ -65,11 +65,15 @@ internal fun MapSearchSheet(
     endpoint: String,
     search: PlaceSearchSessionState,
     manualAllowed: Boolean,
+    homeTarget: TargetDestination?,
+    workTarget: TargetDestination?,
+    recents: List<TargetDestination>,
     onDismiss: () -> Unit,
     onSearch: (String) -> Unit,
     onCancel: () -> Unit,
     onConfiguration: (String, Boolean) -> Unit,
-    onUseAsDestination: (TargetDestination) -> Unit
+    onUseAsDestination: (TargetDestination) -> Unit,
+    onClearRecents: () -> Unit
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var submitted by remember { mutableStateOf<String?>(null) }
@@ -191,6 +195,59 @@ internal fun MapSearchSheet(
                     )
                 }
 
+                Text(stringResource(R.string.map_search_categories), style = MaterialTheme.typography.titleSmall)
+                val categories = listOf(
+                    "gasolinera" to stringResource(R.string.map_search_category_fuel),
+                    "farmacia" to stringResource(R.string.map_search_category_pharmacy),
+                    "hospital" to stringResource(R.string.map_search_category_hospital),
+                    "taller de motos" to stringResource(R.string.map_search_category_workshop),
+                    "restaurante" to stringResource(R.string.map_search_category_food)
+                )
+                categories.chunked(3).forEachIndexed { rowIndex, row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Glass.mapControlGap)) {
+                        row.forEachIndexed { columnIndex, (term, label) ->
+                            val index = rowIndex * 3 + columnIndex
+                            Box(Modifier.weight(1f).testTag("map_search_category_$index")) {
+                                ActionButton(label, enabled = manualAllowed, onClick = {
+                                    query = term
+                                    submitted = null
+                                })
+                            }
+                        }
+                    }
+                }
+                SupportingText(stringResource(R.string.map_search_categories_hint))
+
+                if (homeTarget != null || workTarget != null || recents.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text(stringResource(R.string.map_search_saved), style = MaterialTheme.typography.titleSmall)
+                    homeTarget?.let { target ->
+                        Box(Modifier.testTag("map_search_home")) {
+                            ActionButton(stringResource(R.string.map_search_home, target.label),
+                                enabled = manualAllowed, onClick = { onUseAsDestination(target); onDismiss() })
+                        }
+                    }
+                    workTarget?.let { target ->
+                        Box(Modifier.testTag("map_search_work")) {
+                            ActionButton(stringResource(R.string.map_search_work, target.label),
+                                enabled = manualAllowed, onClick = { onUseAsDestination(target); onDismiss() })
+                        }
+                    }
+                    recents.forEachIndexed { index, target ->
+                        Box(Modifier.testTag("map_search_recent_$index")) {
+                            ActionButton(target.label, enabled = manualAllowed,
+                                onClick = { onUseAsDestination(target); onDismiss() })
+                        }
+                    }
+                    if (recents.isNotEmpty()) {
+                        Box(Modifier.testTag("map_search_clear_recents")) {
+                            ActionButton(stringResource(R.string.map_search_clear_recents), destructive = true,
+                                enabled = manualAllowed, onClick = onClearRecents)
+                        }
+                    }
+                    SupportingText(stringResource(R.string.map_search_saved_hint))
+                }
+
                 when {
                     loading && submitted != null -> {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -211,7 +268,8 @@ internal fun MapSearchSheet(
                     }
                     resultsForQuery && search.status == PlaceSearchStatus.EMPTY ->
                         SupportingText(stringResource(R.string.map_search_empty))
-                    resultsForQuery && search.status == PlaceSearchStatus.RESULTS ->
+                    resultsForQuery && search.status == PlaceSearchStatus.RESULTS -> {
+                        Text(stringResource(R.string.map_search_own_results), style = MaterialTheme.typography.titleSmall)
                         search.results.forEachIndexed { index, result ->
                             Column(
                                 Modifier.fillMaxWidth().testTag("map_search_result_$index"),
@@ -229,6 +287,7 @@ internal fun MapSearchSheet(
                                 HorizontalDivider()
                             }
                         }
+                    }
                 }
 
                 if (consented || search.results.isNotEmpty()) {
