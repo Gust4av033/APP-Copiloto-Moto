@@ -68,3 +68,7 @@ Resultado: PASS en los tests ejecutados. No se ejecutó suite completa de 458 te
 2. Implementar panel mínimo de maniobras usando `RoadRoutePlan.maneuvers` (solo texto/distancia de ruta calculada, sin voz).
 3. Implementar desvío >120 m + cooldown 20 s sobre posición GPS fresca y ruta vigente, con tests de lógica pura.
 4. Ejecutar suite completa `:app:testFullDebugUnitTest` y lint/build de variante full antes de cerrar P1.
+
+## Seguimiento: Cockpit Medianoche
+
+La evolución posterior a esta pasada P0 está en la [nota de Cockpit Medianoche](docs/NOTA_COCKPIT_MEDIANOCHE_2026-12-08.md). Allí quedan vinculadas las capacidades, las pantallas, los resultados de Full/Playstore y las capturas de la base y la rama de trabajo. La validación física de mapa, GPS en movimiento y audio de casco sigue pendiente.
