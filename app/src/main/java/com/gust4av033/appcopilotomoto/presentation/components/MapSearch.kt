@@ -39,6 +39,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.gust4av033.appcopilotomoto.PlaceSearchFailure
 import com.gust4av033.appcopilotomoto.PlaceSearchPreferences
 import com.gust4av033.appcopilotomoto.PlaceSearchParser
@@ -57,7 +58,7 @@ import kotlin.math.roundToInt
 
 /**
  * Búsqueda propia de destinos dentro de APP (vidrio Tormenta, LITE). Solo busca al
- * pulsar Buscar (nunca por tecla), muestra resultados reales del proveedor con
+ * sugerencias al escribir después de una pausa breve, muestra resultados reales del proveedor con
  * nombre, dirección y procedencia, y «Usar como destino» entrega coordenadas
  * reales a la sesión/siguiente viaje sin iniciar viaje ni cálculo. Cerrar la hoja
  * cancela la petición en curso; una respuesta tardía de otra consulta se descarta.
@@ -90,8 +91,21 @@ internal fun MapSearchSheet(
     val loading = search.status == PlaceSearchStatus.LOADING
     val resultsForQuery = submitted != null && query.trim() == submitted
     val canSubmit = valid && consented && manualAllowed && !loading && !editingConfig
+    val liveSearchAllowed = endpoint.trim().removeSuffix("/") != PlaceSearchPreferences.DEFAULT_ENDPOINT
 
     LaunchedEffect(Unit) { kotlinx.coroutines.yield(); focusRequester.requestFocus() }
+    LaunchedEffect(query, consented, manualAllowed, editingConfig, liveSearchAllowed) {
+        val liveQuery = query.trim()
+        if (!liveQuery.equals(submitted, ignoreCase = false) &&
+            liveQuery.length >= 2 &&
+            PlaceSearchParser.valid(liveQuery) &&
+            consented && manualAllowed && !editingConfig && liveSearchAllowed
+        ) {
+            delay(1_100)
+            submitted = liveQuery
+            onSearch(liveQuery)
+        }
+    }
     DisposableEffect(Unit) { onDispose { onCancel() } }
 
     fun submit() {
@@ -145,6 +159,12 @@ internal fun MapSearchSheet(
                 )
                 if (query.isNotBlank() && !valid) SupportingText(stringResource(R.string.map_search_invalid))
                 if (!manualAllowed) SupportingText(stringResource(R.string.map_search_moving))
+                if (manualAllowed && consented && !editingConfig) {
+                    SupportingText(stringResource(
+                        if (liveSearchAllowed) R.string.map_search_live_hint
+                        else R.string.map_search_manual_hint
+                    ))
+                }
 
                 if (editingConfig || !consented) {
                     HorizontalDivider()

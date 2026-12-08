@@ -2,6 +2,7 @@ package com.gust4av033.appcopilotomoto
 
 import android.content.Context
 import android.os.SystemClock
+import android.telephony.TelephonyManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -22,6 +23,7 @@ import okhttp3.Response
 import org.json.JSONArray
 import java.io.IOException
 import java.util.concurrent.TimeUnit
+import java.util.Locale
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 
@@ -31,6 +33,7 @@ data class PlaceSearchResult(
     val address: String,
     val latitude: Double,
     val longitude: Double,
+    val countryCode: String = "",
     val providerId: String = NominatimPlaceSearchProvider.PROVIDER_ID,
     val attribution: String = NominatimPlaceSearchProvider.ATTRIBUTION
 ) {
@@ -49,7 +52,7 @@ internal class PlaceSearchException(val failure: PlaceSearchFailure) :
 /**
  * Geocodificación por texto, desacoplada de la UI. Es distinto de [PlacesProvider]
  * (POI por zona/ruta de Fase 7, sin implementación de red): aquí el usuario escribe
- * un lugar y solo se consulta al pulsar Buscar, nunca por tecla ni automáticamente.
+ * un lugar y se consulta con espera breve mientras escribe, además de por botón o teclado.
  */
 internal interface PlaceSearchProvider {
     suspend fun search(query: String): List<PlaceSearchResult>
@@ -58,7 +61,7 @@ internal interface PlaceSearchProvider {
 /**
  * Adaptador Nominatim (OpenStreetMap). Sin clave ni contratación: endpoint público
  * de la OSMF con su política de uso (máx. 1 petición/s en total, User-Agent válido,
- * atribución © OpenStreetMap contributors, sin autocompletado ni bulk; ver la nota
+ * atribución © OpenStreetMap contributors, con espera viva limitada y sin bulk; ver la nota
  * de trazabilidad). El endpoint es configurable en el teléfono para poder cambiar
  * de servicio sin actualizar la app, como exige esa política. No envía GPS, sesión
  * ni historial: solo el texto que la persona escribió.
@@ -66,7 +69,8 @@ internal interface PlaceSearchProvider {
 internal class NominatimPlaceSearchProvider(
     private val allowed: () -> Boolean,
     private val endpoint: () -> String,
-    private val client: OkHttpClient = placeSearchClient(allowed)
+    private val client: OkHttpClient = placeSearchClient(allowed),
+    private val countryCode: () -> String = { "SV" }
 ) : PlaceSearchProvider {
 
     // Caché solo en memoria (la política pide cachear): no persiste consultas ni coordenadas.
@@ -110,7 +114,7 @@ internal class NominatimPlaceSearchProvider(
             })
         }
         if (!allowed()) throw PlaceSearchException(PlaceSearchFailure.CONSENT)
-        val results = parseResults(body)
+        val results = parseResults(body, countryCode())
         synchronized(cache) { cache[trimmed.lowercase()] = results }
         return results
     }
@@ -140,9 +144,9 @@ internal class NominatimPlaceSearchProvider(
         }
 
         /** Parsea la respuesta jsonv2; descarta entradas sin coordenadas finitas válidas. */
-        internal fun parseResults(body: String): List<PlaceSearchResult> = runCatching {
+        internal fun parseResults(body: String, localCountryCode: String = "SV"): List<PlaceSearchResult> = runCatching {
             val array = JSONArray(body)
-            buildList {
+            val parsed = buildList {
                 for (i in 0 until array.length()) {
                     val item = array.optJSONObject(i) ?: continue
                     val lat = item.optString("lat").toDoubleOrNull() ?: continue
@@ -151,9 +155,13 @@ internal class NominatimPlaceSearchProvider(
                     if (display.isEmpty()) continue
                     val name = item.optString("name").trim().ifBlank { display.substringBefore(",").trim() }
                     if (name.isEmpty()) continue
-                    runCatching { add(PlaceSearchResult(name, display, lat, lon)) }
+                    val countryCode = item.optJSONObject("address")?.optString("country_code")
+                        ?.trim()?.uppercase().orEmpty()
+                    runCatching { add(PlaceSearchResult(name, display, lat, lon, countryCode)) }
                 }
             }
+            val local = localCountryCode.trim().uppercase()
+            parsed.sortedWith(compareByDescending<PlaceSearchResult> { it.countryCode == local })
         }.getOrElse { throw PlaceSearchException(PlaceSearchFailure.INVALID_RESPONSE) }
     }
 }
@@ -234,6 +242,19 @@ internal class PlaceSearchCoordinator(
  * ejecuta la consulta escrita que ya pasó el consentimiento, y publica el estado
  * real (cargando/resultados/vacío/error). Éxito de envío a una app externa no cuenta.
  */
+internal fun placeSearchCountryCode(context: Context): String {
+    val networkCode = (context.applicationContext.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)
+        ?.networkCountryIso
+        ?.trim()
+        ?.uppercase(Locale.US)
+        ?.takeIf { it.matches(Regex("[A-Z]{2}")) }
+    if (networkCode != null) return networkCode
+    val localeCode = Locale.getDefault().country
+        .trim().uppercase(Locale.US)
+        .takeIf { it.matches(Regex("[A-Z]{2}")) }
+    return localeCode ?: "SV"
+}
+
 internal object PlaceSearchRuntime {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val coordinator = PlaceSearchCoordinator(scope) { state = it }
@@ -251,7 +272,8 @@ internal object PlaceSearchRuntime {
         if (!PlaceSearchPreferences.validEndpoint(prefs.endpoint())) { publishError(PlaceSearchFailure.CONFIGURATION); return }
         val current = provider ?: NominatimPlaceSearchProvider(
             allowed = { PlaceSearchPreferences(app).consented() },
-            endpoint = { PlaceSearchPreferences(app).endpoint() }
+            endpoint = { PlaceSearchPreferences(app).endpoint() },
+            countryCode = { placeSearchCountryCode(app) }
         ).also { provider = it }
         coordinator.search(query, current)
     }

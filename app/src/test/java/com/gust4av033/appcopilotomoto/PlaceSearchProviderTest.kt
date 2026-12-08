@@ -25,8 +25,8 @@ class PlaceSearchProviderTest {
 
     // Fixture identificado con forma Nominatim jsonv2; no es una respuesta real de red.
     private val fixture = """
-        [{"name":"Plaza Central","display_name":"Plaza Central, San Salvador, El Salvador","lat":"13.6929","lon":"-89.2182"},
-         {"name":"","display_name":"Calle Fixture 12, Santa Ana, El Salvador","lat":"13.9947","lon":"-89.5597"},
+        [{"name":"Plaza Central","display_name":"Plaza Central, San Salvador, El Salvador","lat":"13.6929","lon":"-89.2182","address":{"country_code":"sv"}},
+         {"name":"","display_name":"Calle Fixture 12, Santa Ana, El Salvador","lat":"13.9947","lon":"-89.5597","address":{"country_code":"sv"}},
          {"name":"Mala","display_name":"Sin coordenadas válidas","lat":"999","lon":"-89.0"},
          {"name":"SinDatos","display_name":""}]
     """.trimIndent()
@@ -42,7 +42,21 @@ class PlaceSearchProviderTest {
         assertEquals("© OpenStreetMap contributors", results[0].attribution)
         // Sin nombre explícito se usa el primer segmento de display_name.
         assertEquals("Calle Fixture 12", results[1].name)
+        assertEquals("SV", results[0].countryCode)
         assertEquals(TargetDestination("Plaza Central", 13.6929, -89.2182), results[0].toTargetDestination())
+    }
+
+    @Test fun localCountryResultsArePrioritizedWithoutRemovingForeignResults() {
+        val body = """
+            [
+              {"name":"Mercado extranjero","display_name":"Mercado extranjero, Guatemala","lat":"14.6","lon":"-90.5","address":{"country_code":"GT"}},
+              {"name":"Plaza local","display_name":"Plaza local, San Salvador, El Salvador","lat":"13.7","lon":"-89.2","address":{"country_code":"SV"}},
+              {"name":"Otro exterior","display_name":"Otro exterior, México","lat":"19.4","lon":"-99.1","address":{"country_code":"MX"}}
+            ]
+        """.trimIndent()
+        val results = NominatimPlaceSearchProvider.parseResults(body, "SV")
+        assertEquals(listOf("Plaza local", "Mercado extranjero", "Otro exterior"), results.map { it.name })
+        assertEquals(3, results.size)
     }
 
     @Test fun invalidJsonIsInvalidResponseNotInventedResults() {

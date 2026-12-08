@@ -46,7 +46,8 @@ No se agregó GPS propio, permisos nuevos, dependencias nuevas, `applicationId` 
 
 ### Mapa y búsqueda
 
-- La búsqueda sigue siendo explícita con Nominatim: escribir no consulta; solo el botón o la acción de búsqueda envían el texto recortado.
+- La búsqueda admite sugerencias en vivo para un endpoint alternativo compatible: tras una pausa de escritura se envía el texto recortado una vez; el endpoint público de Nominatim conserva la búsqueda manual por su política contra autocompletado.
+- La prioridad local usa el código de país de red o configuración regional, sin leer GPS ni restringir resultados extranjeros.
 - Se conservan consentimiento separado, endpoint configurable, revocación, cancelación, reintento, estados de carga/error/vacío y atribución exacta.
 - Resultados con nombre, dirección, fuente y acción “Usar como destino”; no inician viaje.
 - Casa, Trabajo y recientes se muestran como filas táctiles; las coincidencias locales aparecen como sugerencias y se evita duplicarlas en la lista guardada.
