@@ -238,7 +238,9 @@ class MainActivity : ComponentActivity() {
         buttonProbeLog = log
         buttonProbeMessage = status
     } }
-    private var selectedScreen by mutableStateOf(CopilotScreen.MAP)
+    private var selectedScreen by mutableStateOf(
+        if (TripTestState.running) CopilotScreen.MAP else CopilotScreen.HOME
+    )
     private var tripHistory by mutableStateOf(TripHistoryUi())
     private var tripHistoryRead = 0
 
@@ -435,7 +437,7 @@ class MainActivity : ComponentActivity() {
         }.getOrDefault(WakeAudioMode.BLUETOOTH)
         savedInstanceState?.let { saved ->
             selectedScreen = runCatching { CopilotScreen.valueOf(saved.getString("ui_screen").orEmpty()) }
-                .getOrDefault(CopilotScreen.MAP)
+                .getOrDefault(selectedScreen)
             wakePhrase = runCatching { WakePhrase.valueOf(saved.getString("ui_phrase").orEmpty()) }
                 .getOrDefault(WakePhrase.ALEXA)
             tripAudioMode = runCatching { WakeAudioMode.valueOf(saved.getString("ui_input").orEmpty()) }

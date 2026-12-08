@@ -15,7 +15,7 @@ No se agregó GPS propio, permisos nuevos, dependencias nuevas, `applicationId` 
 ## Navegación y estado
 
 - `CopilotScreen` ahora promueve `MOTORCYCLE` a la barra principal y agrega `WEATHER` como pantalla secundaria accesible desde Inicio y Mapa.
-- La barra inferior tiene cinco destinos. Mapa conserva su vista a pantalla completa, su dock de conducción y el arranque en frío de la base; desde su panel de estado se accede a Inicio y Clima. Esto evita superponer la barra a los controles de conducción.
+- Sin sesión activa, un arranque en frío muestra Inicio. Si hay una sesión activa, se abre Mapa; una recreación de la actividad conserva la pantalla guardada. Mapa mantiene su vista a pantalla completa y su dock de conducción; desde su panel de estado se accede a Inicio y Clima.
 - Atrás vuelve a Inicio desde las pestañas principales; las pantallas secundarias conservan su origen real (Inicio o Mapa). Si la app se restaura directamente en una secundaria, el origen por defecto es Inicio.
 - El estado del viaje, la sesión, el audio, el mapa, el clima y la moto siguen siendo estado compartido del servicio; la UI no duplica reglas.
 - El historial real se lee de `TripRepository` y viaja a la UI como `TripHistoryUi`; la pantalla no lee archivos directamente.
