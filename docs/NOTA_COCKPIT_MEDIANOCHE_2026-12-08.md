@@ -34,19 +34,17 @@ No se agregó GPS propio, permisos nuevos, dependencias nuevas, `applicationId` 
 
 ### Inicio
 
-- Héroe con estado real del copiloto: sesión, audio, GPS y permiso, sin activar nada al dibujar.
-- Iniciar sesión con acción explícita; detener mediante pulsación sostenida. Ver viaje navega a Viaje.
-- Búsqueda de destino abre la hoja real de búsqueda; no inicia viaje ni ruta. El botón se deshabilita en marcha con la misma política que el mapa.
-- Vista previa del destino preparado o activo con nombre y distancia **en línea recta** cuando hay GPS reciente. Permite abrir el mapa, iniciar la sesión explícitamente o quitar el destino.
-- Tarjeta de mapa real con el estado compartido; sin GPS muestra un estado vacío honesto y no lee ubicación.
-- Tarjetas de clima, Mi Moto e historial real. Con fuente al 200% las tarjetas de clima/moto se apilan.
-- Accesos a Comandos, Ajustes y Ayuda/diagnóstico.
+- «¿A dónde vas?» es la acción principal. Abre el buscador compartido sin iniciar viaje ni ruta. El botón se deshabilita en marcha con la misma política que el mapa.
+- La sesión tiene un panel compacto. Iniciar es una acción explícita; detener requiere pulsación sostenida. El acceso a Viaje abre sus controles completos.
+- El destino preparado o activo aparece solamente cuando existe. Muestra distancia **en línea recta** si hay GPS reciente y permite ver el mapa o quitar el destino. La acción de iniciar se concentra en el panel de sesión.
+- Clima y Comandos quedan a un toque. «Resumen del tablero» permanece plegado hasta que se abre: reúne vista previa de mapa, clima, Mi Moto y último viaje en filas. Sin GPS la vista previa explica qué falta. Los accesos de permisos, ajustes y diagnóstico están en Detalles de estado.
 - Hoja de estado con accesos a permisos, Ajustes y Comandos; abrirla no activa micrófono.
 - Se conservaron los tags `home_map_status`, `home_map_empty_gps_off`, `home_map_sheet_open` y `home_map_sheet_title`.
 
 ### Mapa y búsqueda
 
 - La búsqueda sigue siendo explícita con Nominatim: escribir no consulta; solo el botón o la acción de búsqueda envían el texto recortado.
+- Carga, errores y resultados se muestran debajo de la consulta, antes de guardados y categorías. La hoja abre sin teclado hasta entrar al campo de texto. La autorización y la configuración del proveedor se despliegan a pedido.
 - Se conservan consentimiento separado, endpoint configurable, revocación, cancelación, reintento, estados de carga/error/vacío y atribución exacta.
 - Resultados con nombre, dirección, fuente y acción “Usar como destino”; no inician viaje.
 - Casa, Trabajo y recientes se muestran como filas táctiles; las coincidencias locales aparecen como sugerencias y se evita duplicarlas en la lista guardada.
@@ -104,10 +102,10 @@ Comandos ejecutados en Windows con el wrapper del proyecto:
 
 | Comprobación | Resultado |
 |---|---|
-| `testFullDebugUnitTest` | 489 casos: 487 aprobados, 2 omitidos, 0 fallos |
-| `testPlaystoreDebugUnitTest` | 489 casos: 486 aprobados, 3 omitidos, 0 fallos |
-| `lintFullDebug` | 0 errores, 288 advertencias, 13 sugerencias |
-| `lintPlaystoreDebug` | 0 errores, 330 advertencias, 13 sugerencias |
+| `testFullDebugUnitTest` | 490 casos: 488 aprobados, 2 omitidos, 0 fallos |
+| `testPlaystoreDebugUnitTest` | 490 casos: 487 aprobados, 3 omitidos, 0 fallos |
+| `lintFullDebug` | 0 errores, 289 advertencias, 13 sugerencias |
+| `lintPlaystoreDebug` | 0 errores, 331 advertencias, 13 sugerencias |
 | `assembleFullDebug`, `assembleFullFieldTest`, `assemblePlaystoreDebug` | Correctos |
 
 Las omisiones están condicionadas por variante en `DeveloperRuntimeGateTest` y `SettingsNavigationUiTest`. Las suites incluyen `SettingsContrastTest`, `HomeDashboardUiTest`, `MapSearchUiTest`, `PlaceSearchProviderTest`, `MapWeatherUiTest`, `WeatherProviderTest`, `MotorcycleUiTest`, `TripHistoryRepositoryTest` y `TripHistoryUiTest`.
@@ -124,11 +122,14 @@ Se verificaron las tres firmas con `apksigner verify`. Full Debug y Playstore De
 
 Comparativa de [`antes`](evidencia/cockpit-medianoche/antes/) (`a2ba5a4`) y [`después`](evidencia/cockpit-medianoche/despues/). Los renders del escenario de prueba se generaron con `VisualGlassCaptureTest` en día/noche y al 100/200 %. El mapa del escenario usa un renderer etiquetado de prueba. La corrida completa deja las capturas adicionales en `app/build/reports/glass-v2/`.
 
-A fuente 200 %, Inicio necesita desplazamiento para ver el botón completo en la primera pantalla de 360 × 800 dp. La barra conserva sus cinco destinos. La píldora de estado de Comandos abrevia visualmente el texto largo.
+Pulido revisado en el S22+: [Inicio anterior](evidencia/cockpit-medianoche/pulido-s22/inicio-antes.png), [Inicio compacto](evidencia/cockpit-medianoche/pulido-s22/inicio-despues.png) y [buscador](evidencia/cockpit-medianoche/pulido-s22/buscador.png).
+
+A fuente 200 %, Buscar e Iniciar quedan completos en la primera pantalla de 360 × 800 dp. Los accesos secundarios y el resumen quedan más abajo, y la barra conserva sus cinco destinos. La píldora de estado de Comandos abrevia visualmente el texto largo.
 
 ## Límites y validación física pendiente
 
 - En la primera pasada no había dispositivo conectado. En la revisión posterior se instaló Full FieldTest por ADB en el Samsung S22+ (`SM-S906U`), en su paquete separado. Se comprobó el arranque en frío en Inicio, el estado vacío del historial, Clima desactivado y el acceso a Mi Moto. También se verificó la hoja de búsqueda en la instalación principal, que ya tenía el tablero pero todavía arrancaba en Mapa. No se inició un viaje ni se modificaron permisos durante esta verificación.
+- En el pulido de Inicio se repitió la revisión física en Full FieldTest: búsqueda visible como primera acción, resumen plegado, hoja sin teclado al abrir y categoría Farmacia rellenando el campo. La revisión física no confirmó una respuesta de Nominatim; la presentación de resultados, errores, sugerencias locales y el envío explícito se comprueban en las pruebas automatizadas.
 - Ruta vial real Valhalla/OSM, desvío/recálculo, ETA y tráfico siguen fuera de alcance; la ruta propia es experimental.
 - GPS en movimiento, casco/Bluetooth, foco de audio, ducking y reanudación de música requieren prueba física.
 - La observación de Waze/Maps por notificación/accesibilidad no se modifica aquí; una solicitud despachada no confirma ruta.
