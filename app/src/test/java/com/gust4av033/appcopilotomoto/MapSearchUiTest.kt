@@ -81,12 +81,25 @@ class MapSearchUiTest {
         assertEquals(0, searches)
     }
 
-    @Test fun submitSendsTrimmedQueryOnlyOnSearchButton() {
+    @Test fun liveSearchSendsTrimmedQueryAfterPauseForCompatibleEndpoint() {
+        var sent: String? = null
+        app(idle().copy(placeSearchEndpoint = "https://places.example"),
+            CopilotActions(onPlaceSearch = { sent = it }))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_field").performTextInput("  plaza central  ")
+        compose.mainClock.advanceTimeBy(1_150)
+        compose.waitForIdle()
+        assertEquals("plaza central", sent) // búsqueda viva tras pausa breve
+    }
+
+    @Test fun publicNominatimRemainsManualSearchOnly() {
         var sent: String? = null
         app(idle(), CopilotActions(onPlaceSearch = { sent = it }))
         compose.onNodeWithTag("map_search").performClick()
-        compose.onNodeWithTag("map_search_field").performTextInput("  plaza central  ")
-        assertEquals(null, sent) // teclear no busca
+        compose.onNodeWithTag("map_search_field").performTextInput("plaza central")
+        compose.mainClock.advanceTimeBy(1_500)
+        compose.waitForIdle()
+        assertEquals(null, sent)
         compose.onNodeWithTag("map_search_submit").onChild().performClick()
         assertEquals("plaza central", sent)
         // Sin falso "enviado": el estado real es el del proveedor.

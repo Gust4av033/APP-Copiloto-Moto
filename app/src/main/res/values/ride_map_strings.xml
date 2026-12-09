@@ -69,6 +69,7 @@
     <string name="map_audio_short_headset">Casco</string>
     <string name="map_audio_short_none">Sin casco</string>
     <string name="map_search_open">Buscar un lugar dentro de APP</string>
+    <string name="map_search_prompt">¿A dónde vamos?</string>
     <string name="map_search_title">Buscar destino</string>
     <string name="map_search_saved">Destinos guardados</string>
     <string name="map_search_home">Casa · %1$s</string>
@@ -81,7 +82,9 @@
     <string name="map_search_category_hospital">Hospital</string>
     <string name="map_search_category_workshop">Taller</string>
     <string name="map_search_category_food">Comida</string>
-    <string name="map_search_categories_hint">Los atajos completan el campo. Pulsá Buscar para consultar.</string>
+    <string name="map_search_categories_hint">Los atajos completan el campo; revisalo antes de consultar.</string>
+    <string name="map_search_live_hint">Los resultados aparecen mientras escribís. Se priorizan lugares del país donde usás APP.</string>
+    <string name="map_search_manual_hint">El servicio público de Nominatim requiere búsqueda manual. Usa Buscar para consultar; configura un proveedor compatible para sugerencias en vivo.</string>
     <string name="map_search_own_results">Resultados propios de APP</string>
     <string name="map_search_field">Lugar o dirección</string>
     <string name="map_search_placeholder">Ej.: cafetería en Santa Ana</string>

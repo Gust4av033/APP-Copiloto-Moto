@@ -43,12 +43,14 @@ No se agregó GPS propio, permisos nuevos, dependencias nuevas, `applicationId` 
 
 ### Mapa y búsqueda
 
-- La búsqueda sigue siendo explícita con Nominatim: escribir no consulta; solo el botón o la acción de búsqueda envían el texto recortado.
+- En la vista completa de Mapa, estado y acceso «¿A dónde vamos?» comparten una fila superior; capas, perspectiva y navegador se agrupan abajo a la derecha, encima del dock. La atribución queda abajo a la izquierda. La vista previa compacta de Inicio conserva sus controles superiores.
+- La búsqueda admite sugerencias en vivo para un endpoint alternativo compatible: tras una pausa de escritura se envía el texto recortado una vez; el endpoint público de Nominatim conserva la búsqueda manual por su política contra autocompletado.
+- La prioridad local usa el código de país de red o configuración regional, sin leer GPS ni restringir resultados extranjeros.
 - Carga, errores y resultados se muestran debajo de la consulta, antes de guardados y categorías. La hoja abre sin teclado hasta entrar al campo de texto. La autorización y la configuración del proveedor se despliegan a pedido.
 - Se conservan consentimiento separado, endpoint configurable, revocación, cancelación, reintento, estados de carga/error/vacío y atribución exacta.
 - Resultados con nombre, dirección, fuente y acción “Usar como destino”; no inician viaje.
 - Casa, Trabajo y recientes se muestran como filas táctiles; las coincidencias locales aparecen como sugerencias y se evita duplicarlas en la lista guardada.
-- Distancia **en línea recta** solo si hay un fix fresco; si falta, se dice explícitamente. Las categorías solo completan el texto y no consultan.
+- Distancia **en línea recta** solo si hay un fix fresco; si falta, se dice explícitamente. Las categorías completan el texto; Nominatim público espera la acción Buscar y los endpoints alternativos compatibles consultan tras la pausa de escritura.
 - El pin y la ruta propia siguen siendo la planificación experimental existente; no se declara navegación vial real.
 
 ### Viaje e historial
@@ -110,6 +112,8 @@ Comandos ejecutados en Windows con el wrapper del proyecto:
 
 Las omisiones están condicionadas por variante en `DeveloperRuntimeGateTest` y `SettingsNavigationUiTest`. Las suites incluyen `SettingsContrastTest`, `HomeDashboardUiTest`, `MapSearchUiTest`, `PlaceSearchProviderTest`, `MapWeatherUiTest`, `WeatherProviderTest`, `MotorcycleUiTest`, `TripHistoryRepositoryTest` y `TripHistoryUiTest`.
 
+En el ajuste de Mapa se ejecutaron `TripMapUiTest`, `MapSearchUiTest` y `SettingsContrastTest` (34 pruebas, sin fallos). Se instaló Full FieldTest en el Samsung S22+; la vista completa quedó revisada en modo oscuro con fuente al 100 % y 200 %. GPS permaneció apagado y no se inició sesión. La cartografía local mostrada era el estado esperado sin ubicación.
+
 Los informes HTML están en `app/build/reports/lint-results-fullDebug.html` y `app/build/reports/lint-results-playstoreDebug.html`.
 
 | Variante | APK |
@@ -128,7 +132,7 @@ A fuente 200 %, Buscar e Iniciar quedan completos en la primera pantalla de 360 
 
 ## Límites y validación física pendiente
 
-- En la primera pasada no había dispositivo conectado. En la revisión posterior se instaló Full FieldTest por ADB en el Samsung S22+ (`SM-S906U`), en su paquete separado. Se comprobó el arranque en frío en Inicio, el estado vacío del historial, Clima desactivado y el acceso a Mi Moto. También se verificó la hoja de búsqueda en la instalación principal, que ya tenía el tablero pero todavía arrancaba en Mapa. No se inició un viaje ni se modificaron permisos durante esta verificación.
+- En la primera pasada no había dispositivo conectado. Después se instaló Full FieldTest por ADB en el Samsung S22+ (`SM-S906U`), en su paquete separado. Se revisó en Mapa la nueva distribución a fuente 100 % y 200 %, además del arranque en frío en Inicio, historial vacío, Clima desactivado, acceso a Mi Moto y hoja de búsqueda. No se inició un viaje ni se modificaron permisos durante esta verificación.
 - En el pulido de Inicio se repitió la revisión física en Full FieldTest: búsqueda visible como primera acción, resumen plegado, hoja sin teclado al abrir y categoría Farmacia rellenando el campo. La revisión física no confirmó una respuesta de Nominatim; la presentación de resultados, errores, sugerencias locales y el envío explícito se comprueban en las pruebas automatizadas.
 - Ruta vial real Valhalla/OSM, desvío/recálculo, ETA y tráfico siguen fuera de alcance; la ruta propia es experimental.
 - GPS en movimiento, casco/Bluetooth, foco de audio, ducking y reanudación de música requieren prueba física.

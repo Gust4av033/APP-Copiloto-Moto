@@ -514,14 +514,20 @@ private fun NativeTripMap(session: TripMapSession, now: Long, online: Boolean) {
                     controller.visible(bounds.width > 0 && bounds.height > 0)
                 })
                 MapEdgeScrims()
+                val cameraControlsModifier = if (bottomInset > 0.dp) {
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(end = Glass.mapScreenInset, bottom = bottomInset + Glass.mapControlGap)
+                } else {
+                    Modifier.align(Alignment.TopEnd)
+                        .padding(top = topInset + Glass.mapControlGap, end = Glass.mapScreenInset)
+                }
                 TripMapCameraControls(
                     cameraMode = cameraMode, previousFollowMode = previousFollowMode, inclined = inclined,
                     onPerspectiveChanged = { inclined = it },
                     onCenter = { controller.setCameraMode(previousFollowMode) },
                     onOptions = { layersOpen = true }, riding = tripActive && !stopped,
                     allowLayers = !tripActive, onNavigator = navigator, navigatorLabel = navigatorLabel,
-                    modifier = Modifier.align(Alignment.TopEnd)
-                        .padding(top = topInset + Glass.mapControlGap, end = Glass.mapScreenInset)
+                    modifier = cameraControlsModifier
                 )
                 if (layersOpen && !tripActive) MapLayersDialog(online, trees, catalogResult, catalogBusy,
                     cameraMode, controller::setCameraMode, { trees = it; controller.setVegetationEnabled(it) }, { controller.refreshCatalog(true) },

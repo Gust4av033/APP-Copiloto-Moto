@@ -41,13 +41,19 @@ internal fun labeledTripMapRenderer(): TripMapRenderer = TripMapRenderer { sessi
             "RENDERIZADOR DE PRUEBA\nMapa sustituido; sin cartografía real.",
             Modifier.align(Alignment.Center).padding(20.dp)
         )
+        val controlsModifier = if (LocalTripMapBottomInset.current > 0.dp) {
+            Modifier.align(Alignment.BottomEnd).padding(end = Glass.mapScreenInset,
+                bottom = LocalTripMapBottomInset.current + Glass.mapControlGap)
+        } else {
+            Modifier.align(Alignment.TopEnd)
+                .padding(top = LocalTripMapTopInset.current + Glass.mapControlGap, end = Glass.mapScreenInset)
+        }
         TripMapCameraControls(
             cameraMode = cameraMode, previousFollowMode = previousMode, inclined = inclined,
             onPerspectiveChanged = { inclined = it }, onCenter = { cameraMode = previousMode },
             onOptions = { layers = true }, riding = active && !LocalTripMapStopped.current,
             allowLayers = !active, onNavigator = LocalTripMapNavigator.current, navigatorLabel = LocalTripMapNavigatorLabel.current,
-            modifier = Modifier.align(Alignment.TopEnd)
-                .padding(top = LocalTripMapTopInset.current + Glass.mapControlGap, end = Glass.mapScreenInset))
+            modifier = controlsModifier)
         if (layers && !active) MapLayersDialog(online, trees, null, false, cameraMode,
             { if (it != TripMapCameraMode.FREE) previousMode = it; cameraMode = it }, { trees = it }, {},
             if (session.segments.any { it.size >= 2 }) ({ cameraMode = TripMapCameraMode.FREE; layers = false }) else null,
@@ -128,6 +134,22 @@ class TripMapUiTest {
         app(CopilotUiState(), CopilotActions(onToggleTrip = { sessions++ }))
         compose.onNodeWithTag("map_start").performClick()
         assertEquals(1, sessions)
+    }
+
+    @Test fun searchSharesTopRowAndMapControlsStayAboveDock() {
+        app(CopilotUiState())
+        compose.waitForIdle()
+        val status = compose.onNodeWithTag("map_status_pill").fetchSemanticsNode().boundsInRoot
+        val search = compose.onNodeWithTag("map_search").fetchSemanticsNode().boundsInRoot
+        assertEquals(status.top, search.top, 1f)
+        assertEquals(status.bottom, search.bottom, 1f)
+
+        val layers = compose.onNodeWithTag("map_layers").fetchSemanticsNode().boundsInRoot
+        val attribution = compose.onNodeWithTag("map_attribution").fetchSemanticsNode().boundsInRoot
+        val dock = compose.onNodeWithTag("map_dock").fetchSemanticsNode().boundsInRoot
+        assertTrue("camera controls stay clear of the dock", layers.bottom <= dock.top)
+        assertTrue("attribution stays clear of the dock", attribution.bottom <= dock.top)
+        assertTrue("attribution and camera controls use opposite sides", attribution.center.x < layers.center.x)
     }
 
     @Test fun perspectiveAndLayerActionsAreSeparateAndDrivingKeepsOnlyContextualCenter() {
@@ -265,18 +287,21 @@ class TripMapUiTest {
         }
         val viewport = compose.onNodeWithTag("ride_map_viewport").fetchSemanticsNode().boundsInRoot
         val status = compose.onNodeWithTag("map_status_pill").fetchSemanticsNode().boundsInRoot
+        val search = compose.onNodeWithTag("map_search").fetchSemanticsNode().boundsInRoot
         val camera = compose.onNodeWithTag("map_layers").fetchSemanticsNode().boundsInRoot
         val perspective = compose.onNodeWithTag("map_perspective").fetchSemanticsNode().boundsInRoot
         val attribution = compose.onNodeWithTag("map_attribution").fetchSemanticsNode().boundsInRoot
         val dock = compose.onNodeWithTag("map_dock").fetchSemanticsNode().boundsInRoot
-        assertTrue(status.right <= camera.left)
-        assertTrue(camera.bottom <= attribution.top)
-        assertTrue(perspective.bottom <= attribution.top)
+        assertEquals(status.top, search.top, 1f)
+        assertEquals(status.bottom, search.bottom, 1f)
+        assertTrue(attribution.right <= camera.left)
+        assertTrue(camera.bottom <= dock.top)
+        assertTrue(perspective.bottom <= dock.top)
         assertTrue(attribution.bottom <= dock.top)
         val weather = compose.onNodeWithTag("map_weather", useUnmergedTree = true).fetchSemanticsNode().boundsInRoot
-        assertTrue(weather.right <= camera.left || weather.top >= camera.bottom)
+        assertTrue(weather.right <= search.left || weather.bottom <= camera.top)
         assertTrue("Map remains the majority of the viewport: $weather $camera $attribution",
-            attribution.top - maxOf(weather.bottom, camera.bottom, perspective.bottom) >= viewport.height * .5f)
+            minOf(attribution.top, camera.top) - maxOf(status.bottom, search.bottom) >= viewport.height * .5f)
         compose.onNodeWithTag("map_motorcycle").performClick()
         assertEquals(CopilotScreen.MOTORCYCLE, destination)
         assertEquals(0, starts)

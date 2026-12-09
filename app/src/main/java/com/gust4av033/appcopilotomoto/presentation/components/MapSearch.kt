@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,6 +34,7 @@ import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.delay
 import com.gust4av033.appcopilotomoto.PlaceSearchFailure
 import com.gust4av033.appcopilotomoto.MinimalIntentRouter
 import com.gust4av033.appcopilotomoto.PlaceSearchPreferences
@@ -52,9 +54,10 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
 
 /**
- * Búsqueda propia de destinos dentro de APP (vidrio Tormenta, LITE). Solo busca al
- * pulsar Buscar (nunca por tecla), muestra resultados reales del proveedor con
- * nombre, dirección y procedencia, y «Usar como destino» entrega coordenadas
+ * Búsqueda propia de destinos dentro de APP (vidrio Tormenta, LITE). Con el endpoint
+ * público busca solo al pulsar Buscar; un endpoint compatible consulta tras una pausa
+ * breve. Muestra resultados reales del proveedor con nombre, dirección y procedencia, y
+ * «Usar como destino» entrega coordenadas
  * reales a la sesión/siguiente viaje sin iniciar viaje ni cálculo. Cerrar la hoja
  * cancela la petición en curso; una respuesta tardía de otra consulta se descarta.
  */
@@ -87,7 +90,20 @@ internal fun MapSearchSheet(
     val loading = search.status == PlaceSearchStatus.LOADING
     val resultsForQuery = submitted != null && query.trim() == submitted
     val canSubmit = valid && consented && manualAllowed && !loading && !editingConfig
+    val liveSearchAllowed = endpoint.trim().removeSuffix("/") != PlaceSearchPreferences.DEFAULT_ENDPOINT
 
+    LaunchedEffect(query, consented, manualAllowed, editingConfig, liveSearchAllowed) {
+        val liveQuery = query.trim()
+        if (!liveQuery.equals(submitted, ignoreCase = false) &&
+            liveQuery.length >= 2 &&
+            PlaceSearchParser.valid(liveQuery) &&
+            consented && manualAllowed && !editingConfig && liveSearchAllowed
+        ) {
+            delay(1_100)
+            submitted = liveQuery
+            onSearch(liveQuery)
+        }
+    }
     DisposableEffect(Unit) { onDispose { onCancel() } }
 
     fun editQuery(value: String) {
@@ -147,6 +163,12 @@ internal fun MapSearchSheet(
                 )
                 if (query.isNotBlank() && !valid) SupportingText(stringResource(R.string.map_search_invalid))
                 if (!manualAllowed) SupportingText(stringResource(R.string.map_search_moving))
+                if (manualAllowed && consented && !editingConfig) {
+                    SupportingText(stringResource(
+                        if (liveSearchAllowed) R.string.map_search_live_hint
+                        else R.string.map_search_manual_hint
+                    ))
+                }
 
                 Box(Modifier.testTag("map_search_submit")) {
                     ActionButton(
