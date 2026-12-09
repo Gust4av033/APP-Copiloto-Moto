@@ -104,8 +104,8 @@ Comandos ejecutados en Windows con el wrapper del proyecto:
 
 | Comprobación | Resultado |
 |---|---|
-| `testFullDebugUnitTest` | 490 casos: 488 aprobados, 2 omitidos, 0 fallos |
-| `testPlaystoreDebugUnitTest` | 490 casos: 487 aprobados, 3 omitidos, 0 fallos |
+| `testFullDebugUnitTest` | 493 casos: 491 aprobados, 2 omitidos, 0 fallos |
+| `testPlaystoreDebugUnitTest` | 493 casos: 490 aprobados, 3 omitidos, 0 fallos |
 | `lintFullDebug` | 0 errores, 289 advertencias, 13 sugerencias |
 | `lintPlaystoreDebug` | 0 errores, 331 advertencias, 13 sugerencias |
 | `assembleFullDebug`, `assembleFullFieldTest`, `assemblePlaystoreDebug` | Correctos |
@@ -128,12 +128,13 @@ Comparativa de [`antes`](evidencia/cockpit-medianoche/antes/) (`a2ba5a4`) y [`de
 
 Pulido revisado en el S22+: [Inicio anterior](evidencia/cockpit-medianoche/pulido-s22/inicio-antes.png), [Inicio compacto](evidencia/cockpit-medianoche/pulido-s22/inicio-despues.png) y [buscador](evidencia/cockpit-medianoche/pulido-s22/buscador.png).
 
-A fuente 200 %, Buscar e Iniciar quedan completos en la primera pantalla de 360 × 800 dp. Los accesos secundarios y el resumen quedan más abajo, y la barra conserva sus cinco destinos. La píldora de estado de Comandos abrevia visualmente el texto largo.
+A fuente 200 %, Buscar queda completo en la primera pantalla de 360 × 800 dp; el inicio de sesión requiere un desplazamiento corto y los accesos secundarios y el resumen quedan más abajo. La barra conserva sus cinco destinos. La píldora de estado de Comandos abrevia visualmente el texto largo.
 
 ## Límites y validación física pendiente
 
 - En la primera pasada no había dispositivo conectado. Después se instaló Full FieldTest por ADB en el Samsung S22+ (`SM-S906U`), en su paquete separado. Se revisó en Mapa la nueva distribución a fuente 100 % y 200 %, además del arranque en frío en Inicio, historial vacío, Clima desactivado, acceso a Mi Moto y hoja de búsqueda. No se inició un viaje ni se modificaron permisos durante esta verificación.
 - En el pulido de Inicio se repitió la revisión física en Full FieldTest: búsqueda visible como primera acción, resumen plegado, hoja sin teclado al abrir y categoría Farmacia rellenando el campo. La revisión física no confirmó una respuesta de Nominatim; la presentación de resultados, errores, sugerencias locales y el envío explícito se comprueban en las pruebas automatizadas.
+- La revisión física del APK fusionado con los commits `cae56e9` y `22c49ae` quedó bloqueada en esta sesión: el S22+ aparece como `unauthorized` en ADB y requiere autorización en el teléfono. No se modificó el dispositivo ni se instaló ese APK; la validación de la fusión es automatizada.
 - Ruta vial real Valhalla/OSM, desvío/recálculo, ETA y tráfico siguen fuera de alcance; la ruta propia es experimental.
 - GPS en movimiento, casco/Bluetooth, foco de audio, ducking y reanudación de música requieren prueba física.
 - La observación de Waze/Maps por notificación/accesibilidad no se modifica aquí; una solicitud despachada no confirma ruta.
