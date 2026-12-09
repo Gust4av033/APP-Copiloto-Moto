@@ -191,6 +191,7 @@ class MapWeatherUiTest {
         compose.onNodeWithTag("map_dock").assertIsDisplayed()
         val viewport = compose.onNodeWithTag("ride_map_viewport").fetchSemanticsNode().boundsInRoot
         val status = compose.onNodeWithTag("map_status_pill").fetchSemanticsNode().boundsInRoot
+        val search = compose.onNodeWithTag("map_search").fetchSemanticsNode().boundsInRoot
         val camera = compose.onNodeWithTag("map_layers").fetchSemanticsNode().boundsInRoot
         val perspective = compose.onNodeWithTag("map_perspective").fetchSemanticsNode().boundsInRoot
         val attribution = compose.onNodeWithTag("map_attribution").fetchSemanticsNode().boundsInRoot
@@ -203,7 +204,12 @@ class MapWeatherUiTest {
             assertTrue(!status.overlaps(camera))
             assertTrue(attribution.bottom <= dock.top)
             if (scale >= 1.5f) {
-                assertTrue(attribution.top - maxOf(status.bottom, camera.bottom, perspective.bottom) >= viewport.height * .5f)
+                // Con los controles de cámara sobre el dock, el área libre se mide
+                // desde la fila superior hasta el primer control inferior, no hasta su borde.
+                val topRow = maxOf(status.bottom, search.bottom)
+                val firstBottomControl = minOf(attribution.top, camera.top, perspective.top)
+                assertTrue("Map remains the majority of the viewport",
+                    firstBottomControl - topRow >= viewport.height * .5f)
             }
         }
         compose.runOnIdle {
