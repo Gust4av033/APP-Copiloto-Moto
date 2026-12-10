@@ -9,6 +9,8 @@ const DEFAULT_CACHE_TTL_SECONDS = 21600;
 const DEFAULT_TIMEOUT_MS = 8000;
 const DEFAULT_RATE_LIMIT_MAX = 30;
 const DEFAULT_RATE_LIMIT_WINDOW_SECONDS = 60;
+const DEFAULT_DAILY_GEOAPIFY_CALL_BUDGET = 2700;
+const MAX_DAILY_GEOAPIFY_CALL_BUDGET = 3000;
 const MAX_RATE_LIMIT_KEYS = 2048;
 
 const rateLimitStore = new Map();
@@ -65,6 +67,70 @@ function checkRateLimit(clientKey, maxRequests, windowMs, nowMs) {
   recent.push(nowMs);
   rateLimitStore.set(clientKey, recent);
   return { allowed: true, retryAfterSec: 0 };
+}
+
+async function consumeSharedDailyBudget(env) {
+  const namespace = env.GEOAPIFY_DAILY_BUDGET;
+  if (!namespace) throw new Error("daily_budget_binding_missing");
+
+  const id = namespace.idFromName("geoapify-daily-budget");
+  const stub = namespace.get(id);
+  const response = await stub.fetch(new Request("https://budget.internal/consume", { method: "POST" }));
+  if (response.status === 429) {
+    return {
+      allowed: false,
+      retryAfterSec: Number.parseInt(response.headers.get("Retry-After") || "1", 10) || 1,
+    };
+  }
+  if (!response.ok) throw new Error("daily_budget_unavailable");
+  const decision = await response.json();
+  if (decision?.allowed !== true) throw new Error("daily_budget_invalid_response");
+  return decision;
+}
+
+export class GeoapifyDailyBudget {
+  constructor(state, env) {
+    this.state = state;
+    this.env = env;
+    state.storage.sql.exec(
+      "CREATE TABLE IF NOT EXISTS daily_budget (id INTEGER PRIMARY KEY CHECK (id = 1), utc_day TEXT NOT NULL, used INTEGER NOT NULL)"
+    );
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (request.method !== "POST" || url.pathname !== "/consume") {
+      return errorResponse("not_found", 404);
+    }
+
+    const dailyLimit = parseBoundedInt(
+      this.env.DAILY_GEOAPIFY_CALL_BUDGET,
+      DEFAULT_DAILY_GEOAPIFY_CALL_BUDGET,
+      1,
+      MAX_DAILY_GEOAPIFY_CALL_BUDGET
+    );
+    const now = new Date();
+    const utcDay = now.toISOString().slice(0, 10);
+    const row = this.state.storage.sql.exec(
+      "SELECT utc_day, used FROM daily_budget WHERE id = 1"
+    ).toArray()[0];
+    const used = row?.utc_day === utcDay ? Number(row.used) : 0;
+    if (used >= dailyLimit) {
+      const nextUtcDay = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
+      const retryAfterSec = Math.max(1, Math.ceil((nextUtcDay - now.getTime()) / 1000));
+      return errorResponse("daily_budget_exhausted", 429, {
+        "Retry-After": String(retryAfterSec),
+        "X-Place-Search-Error": "daily_budget_exhausted",
+      });
+    }
+
+    this.state.storage.sql.exec(
+      "INSERT INTO daily_budget (id, utc_day, used) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET utc_day = excluded.utc_day, used = excluded.used",
+      utcDay,
+      used + 1
+    );
+    return jsonResponse({ allowed: true }, 200);
+  }
 }
 
 export function resetRateLimitForTests() {
@@ -173,6 +239,28 @@ export async function handleRequest(request, env = {}, ctx = {}, deps = {}) {
     if (cached && cached.status === 200) {
       return cached;
     }
+  }
+
+  let budget;
+  try {
+    budget = typeof deps.consumeDailyBudget === "function"
+      ? await deps.consumeDailyBudget(env, nowFn())
+      : await consumeSharedDailyBudget(env);
+  } catch {
+    return errorResponse("daily_budget_unavailable", 503, {
+      "X-Place-Search-Error": "daily_budget_unavailable",
+    });
+  }
+  if (!budget || typeof budget.allowed !== "boolean") {
+    return errorResponse("daily_budget_unavailable", 503, {
+      "X-Place-Search-Error": "daily_budget_unavailable",
+    });
+  }
+  if (!budget.allowed) {
+    return errorResponse("daily_budget_exhausted", 429, {
+      "Retry-After": String(Math.max(1, budget.retryAfterSec || 1)),
+      "X-Place-Search-Error": "daily_budget_exhausted",
+    });
   }
 
   const upstreamUrl = new URL(GEOAPIFY_AUTOCOMPLETE_URL);

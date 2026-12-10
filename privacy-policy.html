@@ -179,13 +179,13 @@
       <h1>Política de Privacidad — APP Copiloto Moto</h1>
       <p class="meta">
         Paquete de aplicación: <code>com.gust4av033.appcopilotomoto</code><br />
-        Última actualización: 24 de noviembre de 2026
+        Última actualización: 10 de diciembre de 2026
       </p>
     </header>
 
     <div class="summary-banner">
       <p style="margin-bottom: 0;">
-        <strong>Procesamiento en el dispositivo:</strong> <strong>APP Copiloto Moto</strong> procesa las órdenes de voz, la búsqueda de contactos y, en las versiones de prueba de Fase 2, el contexto de viaje en el teléfono. No tenemos servidores propios, no creamos cuentas, no vendemos información personal ni transmitimos mensajes personales. Si decides compartir un viaje exportado, Android lo entregará a la aplicación que elijas.
+        <strong>Procesamiento en el dispositivo:</strong> <strong>APP Copiloto Moto</strong> procesa las órdenes de voz, la búsqueda de contactos y, en las versiones de prueba de Fase 2, el contexto de viaje en el teléfono. No creamos cuentas, no servimos anuncios ni usamos analítica. La búsqueda opcional de lugares es una excepción: con autorización envía la consulta al Worker de Cloudflare descrito abajo; la autorización de otro proveedor no se reutiliza. No vendemos información personal ni transmitimos mensajes personales. Si decides compartir un viaje exportado, Android lo entregará a la aplicación que elijas.
       </p>
     </div>
 
@@ -196,6 +196,12 @@
       <p>La opción «Calles por Internet (OpenStreetMap)» está apagada inicialmente. Antes de habilitarla, APP muestra una divulgación separada: las imágenes del área visible se solicitan por HTTPS a <code>tile.openstreetmap.org</code>. OpenStreetMap recibe la dirección IP y los números de las imágenes solicitadas, que permiten inferir la zona consultada. APP no envía el historial GPS, el trazo completo, contactos ni audio al proveedor de mapas. Se aplica la <a href="https://osmfoundation.org/wiki/Privacy_Policy">política de privacidad de OpenStreetMap Foundation</a>.</p>
       <p>Los permisos normales <code>INTERNET</code> y <code>ACCESS_NETWORK_STATE</code> permiten cargar imágenes y conocer la conectividad; no conceden ubicación ni activan el GPS. El mapa usa las muestras de la sesión local con el ajuste GPS y permiso preciso ya habilitados. El trazo puede verse sobre fondo simple y el copiloto puede funcionar con las calles por Internet apagadas.</p>
       <p>Podés apagar esta opción en Viaje o en Privacidad, incluso durante una sesión. Las solicitudes se cancelan al retirarla o al ocultarse el mapa. Las imágenes se almacenan en caché privada siguiendo las condiciones del proveedor; no hay descarga de zonas ni garantía de mapas offline. La eliminación del historial GPS y la caché cartográfica son datos distintos; borrar el almacenamiento de Android elimina ambos junto con los demás datos de la instalación.</p>
+    </section>
+
+    <section>
+      <h2>Adenda: búsqueda opcional de lugares</h2>
+      <p>La búsqueda está apagada hasta que la persona autoriza por separado el servicio. La autorización se aplica al proveedor configurado; un consentimiento guardado para otro endpoint o servicio no se transfiere automáticamente. En Full y Playstore, APP envía por HTTPS solamente el texto escrito (máximo 160 caracteres) al Worker configurado para la aplicación; el Worker consulta Geoapify. Cloudflare recibe la consulta y la dirección IP de conexión. Geoapify recibe el texto consultado y la conexión saliente del Worker, no las coordenadas GPS del teléfono. El Worker puede conservar en su caché una respuesta exitosa por hasta seis horas para reutilizar resultados; esto no es el historial local de viajes ni una consulta automática de ubicación.</p>
+      <p>APP no envía GPS, favoritos, destinos recientes, historial, sesión ni audio a esos servicios, y no incluye consultas en el diagnóstico local. Si el usuario elige un resultado, el destino y el reciente se guardan localmente en el teléfono. FieldTest permite configurar otro endpoint HTTPS o Nominatim manual; al autorizar, ese servicio recibe el texto y puede ver la dirección IP de la conexión. Retirar el consentimiento impide nuevas consultas. No se incluye una clave de Geoapify en Android.</p>
     </section>
 
     <section>
@@ -279,8 +285,9 @@
     <section>
       <h2>5. Summary for Google Play Reviewers (English)</h2>
       <ul>
+        <li><strong>Optional place search:</strong> Disabled until separate in-app consent, which is not reused across providers. Full and Play builds send only the typed query (up to 160 characters) over HTTPS to the app's Worker, which forwards the query to Geoapify. Cloudflare receives the request IP and query; Geoapify receives the query from the Worker, not phone GPS. Successful Worker responses may be cached for up to six hours. APP does not send GPS, favorites, recents, trip history, session or audio, and includes no Geoapify API key in Android. FieldTest can configure another HTTPS provider or use public Nominatim manually.</li>
         <li><strong>Optional online map:</strong> MapLibre renders the local trip trace. Online OpenStreetMap tiles require a separate in-app choice, off by default. Tile requests expose the IP address and viewed map area to OpenStreetMap Foundation, but do not upload the trip history, full trace, contacts or audio. Requests stop when consent is withdrawn or the map is hidden. INTERNET and ACCESS_NETWORK_STATE are normal permissions; no background location or Wi-Fi-state permission is added.</li>
-        <li><strong>No App-Operated Backend:</strong> <code>com.gust4av033.appcopilotomoto</code> has no app-operated server, accounts, ads, or analytics. Voice recognition and contact matching use on-device services. Optional trip exports leave the device only through an explicit Android share action chosen by the user.</li>
+        <li><strong>No accounts, ads, or analytics:</strong> Voice recognition and contact matching use on-device services. Optional place search uses the separately disclosed Cloudflare Worker and Geoapify flow; optional trip exports leave the device only through an explicit Android share action chosen by the user.</li>
         <li><strong>Microphone &amp; Foreground Service (<code>RECORD_AUDIO</code>, <code>FOREGROUND_SERVICE_MICROPHONE</code>):</strong> Used strictly during user-initiated active motorcycle trips to process voice commands via Bluetooth headset buttons and on-device wake-word detection.</li>
         <li><strong>Notification Listener (<code>BIND_NOTIFICATION_LISTENER_SERVICE</code>):</strong> Android grants access to device notifications. APP uses media state for headset controls; phase 2 test builds can observe Waze or Google Maps navigation notifications during an active trip when enabled. A notification alone does not prove an active route.</li>
         <li><strong>Location and Accessibility:</strong> Optional phase 2 GPS is used only during an active trip with the setting and Android permission enabled. The <code>full</code> test build can read visible navigation text with a separately enabled Accessibility service. Trip history stays on the device and can be deleted in the app.</li>

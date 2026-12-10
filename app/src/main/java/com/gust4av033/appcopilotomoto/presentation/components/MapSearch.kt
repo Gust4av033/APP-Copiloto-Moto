@@ -35,6 +35,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
+import com.gust4av033.appcopilotomoto.BuildConfig
 import com.gust4av033.appcopilotomoto.PlaceSearchFailure
 import com.gust4av033.appcopilotomoto.MinimalIntentRouter
 import com.gust4av033.appcopilotomoto.PlaceSearchPreferences
@@ -74,6 +75,7 @@ internal fun MapSearchSheet(
     recents: List<TargetDestination>,
     favorites: List<TargetDestination> = emptyList(),
     reference: TargetDestination? = null,
+    configurationEditable: Boolean = BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE,
     onDismiss: () -> Unit,
     onSearch: (String) -> Unit,
     onCancel: () -> Unit,
@@ -202,48 +204,66 @@ internal fun MapSearchSheet(
                     ExpandableSectionCard(stringResource(R.string.map_search_authorize)) {
                         Text(stringResource(R.string.place_search_consent_title), style = MaterialTheme.typography.titleSmall)
                         SupportingText(stringResource(R.string.place_search_consent_body))
-                        OutlinedTextField(
-                            value = endpointText,
-                            onValueChange = {
-                                endpointText = it
-                                consentOn = false
-                                if (PlaceSearchPreferences.normalizeEndpoint(it)
-                                        .equals(PlaceSearchPreferences.DEFAULT_ENDPOINT, ignoreCase = true)) {
-                                    selectedMode = PlaceSearchProviderMode.NOMINIM_MANUAL
-                                }
-                            },
-                            label = { Text(stringResource(R.string.place_search_endpoint)) },
-                            supportingText = { Text(stringResource(R.string.place_search_endpoint_hint)) },
-                            singleLine = true,
-                            isError = endpointText.isNotBlank() && !PlaceSearchPreferences.validEndpoint(endpointText),
-                            enabled = manualAllowed,
-                            modifier = Modifier.fillMaxWidth().testTag("place_search_endpoint"),
-                            colors = glassTextFieldColors(),
-                            shape = RoundedCornerShape(Glass.controlRadius)
-                        )
-                        Box(Modifier.testTag("place_search_live_mode_toggle")) {
-                            ToggleSettingRow(
-                                label = stringResource(R.string.place_search_live_mode_toggle),
-                                checked = liveModeChecked,
-                                enabled = manualAllowed && PlaceSearchPreferences.validEndpoint(endpointText) && !isDefaultEndpoint,
-                                onCheckedChange = { enabledLive ->
-                                    selectedMode = if (enabledLive) PlaceSearchProviderMode.GEOAPIFY_WORKER
-                                    else PlaceSearchProviderMode.NOMINIM_MANUAL
+                        if (configurationEditable) {
+                            OutlinedTextField(
+                                value = endpointText,
+                                onValueChange = {
+                                    endpointText = it
                                     consentOn = false
-                                }
+                                    if (PlaceSearchPreferences.normalizeEndpoint(it)
+                                            .equals(PlaceSearchPreferences.DEFAULT_ENDPOINT, ignoreCase = true)) {
+                                        selectedMode = PlaceSearchProviderMode.NOMINIM_MANUAL
+                                    }
+                                },
+                                label = { Text(stringResource(R.string.place_search_endpoint)) },
+                                supportingText = { Text(stringResource(R.string.place_search_endpoint_hint)) },
+                                singleLine = true,
+                                isError = endpointText.isNotBlank() && !PlaceSearchPreferences.validEndpoint(endpointText),
+                                enabled = manualAllowed,
+                                modifier = Modifier.fillMaxWidth().testTag("place_search_endpoint"),
+                                colors = glassTextFieldColors(),
+                                shape = RoundedCornerShape(Glass.controlRadius)
                             )
+                            Box(Modifier.testTag("place_search_live_mode_toggle")) {
+                                ToggleSettingRow(
+                                    label = stringResource(R.string.place_search_live_mode_toggle),
+                                    checked = liveModeChecked,
+                                    enabled = manualAllowed && PlaceSearchPreferences.validEndpoint(endpointText) && !isDefaultEndpoint,
+                                    onCheckedChange = { enabledLive ->
+                                        selectedMode = if (enabledLive) PlaceSearchProviderMode.GEOAPIFY_WORKER
+                                        else PlaceSearchProviderMode.NOMINIM_MANUAL
+                                        consentOn = false
+                                    }
+                                )
+                            }
+                            SupportingText(stringResource(R.string.place_search_live_mode_hint))
+                        } else {
+                            SupportingText(stringResource(R.string.place_search_fixed_service))
                         }
-                        SupportingText(stringResource(R.string.place_search_live_mode_hint))
                         ToggleSettingRow(stringResource(R.string.place_search_consent_toggle), consentOn,
-                            enabled = manualAllowed && PlaceSearchPreferences.validEndpoint(endpointText),
+                            enabled = manualAllowed && if (configurationEditable) {
+                                PlaceSearchPreferences.validEndpoint(endpointText)
+                            } else {
+                                PlaceSearchPreferences.validEndpoint(BuildConfig.PLACE_SEARCH_ENDPOINT)
+                            },
                             onCheckedChange = { consentOn = it })
                         Box(Modifier.testTag("place_search_save_consent")) {
                             ActionButton(
                                 label = stringResource(R.string.place_search_consent_save),
-                                enabled = manualAllowed && consentOn && PlaceSearchPreferences.validEndpoint(endpointText),
+                                enabled = manualAllowed && consentOn && if (configurationEditable) {
+                                    PlaceSearchPreferences.validEndpoint(endpointText)
+                                } else {
+                                    PlaceSearchPreferences.validEndpoint(BuildConfig.PLACE_SEARCH_ENDPOINT)
+                                },
                                 onClick = {
-                                    val resolvedMode = PlaceSearchPreferences.effectiveMode(endpointText, selectedMode)
-                                    onConfiguration(endpointText.trim(), true, resolvedMode)
+                                    val configuredEndpoint = if (configurationEditable) endpointText.trim()
+                                        else BuildConfig.PLACE_SEARCH_ENDPOINT
+                                    val configuredMode = if (configurationEditable) {
+                                        PlaceSearchPreferences.effectiveMode(configuredEndpoint, selectedMode)
+                                    } else {
+                                        PlaceSearchProviderMode.fromId(BuildConfig.PLACE_SEARCH_PROVIDER_MODE)
+                                    }
+                                    onConfiguration(configuredEndpoint, true, configuredMode)
                                     editingConfig = false
                                 }
                             )
@@ -251,18 +271,26 @@ internal fun MapSearchSheet(
                     }
                 } else {
                     ExpandableSectionCard(stringResource(R.string.map_search_service_settings)) {
-                        SupportingText(stringResource(R.string.place_search_consented_endpoint, endpoint))
+                        if (configurationEditable) {
+                            SupportingText(stringResource(R.string.place_search_consented_endpoint, endpoint))
+                        } else {
+                            SupportingText(stringResource(R.string.place_search_fixed_service))
+                        }
                         SupportingText(providerMode.attribution)
                         Box(Modifier.testTag("place_search_revoke")) {
                             ActionButton(
-                                label = stringResource(R.string.place_search_revoke),
+                                label = stringResource(if (configurationEditable) {
+                                    R.string.place_search_revoke
+                                } else {
+                                    R.string.place_search_revoke_fixed
+                                }),
                                 enabled = manualAllowed,
                                 destructive = true,
                                 onClick = {
                                     onCancel()
                                     submitted = null
-                                    onConfiguration(endpoint, false, PlaceSearchProviderMode.NOMINIM_MANUAL)
-                                    selectedMode = PlaceSearchProviderMode.NOMINIM_MANUAL
+                                    onConfiguration(endpoint, false, providerMode)
+                                    selectedMode = providerMode
                                     consentOn = false
                                     editingConfig = true
                                 }
@@ -410,6 +438,7 @@ private fun SearchOutcome(
                 ActionButton(stringResource(R.string.map_search_retry), enabled = enabled, onClick = onRetry)
             }
             SupportingText(stringResource(R.string.map_search_external_note))
+            SupportingText(stringResource(R.string.map_search_point_fallback))
         }
         PlaceSearchStatus.EMPTY -> {
             InlineNotice(stringResource(R.string.map_search_empty))

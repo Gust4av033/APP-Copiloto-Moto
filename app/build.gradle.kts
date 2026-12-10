@@ -11,6 +11,10 @@ android {
     namespace = "com.gust4av033.appcopilotomoto"
     compileSdk = 36
 
+    val placeSearchWorkerUrl = providers.gradleProperty("placeSearchWorkerUrl")
+        .orElse("https://app-copiloto-place-search.copiloto-moto-sv.workers.dev")
+        .get()
+
     defaultConfig {
         applicationId = "com.gust4av033.appcopilotomoto"
         minSdk = 26
@@ -18,6 +22,9 @@ android {
         versionCode = 26
         versionName = "1.2.1-rc5"
         testInstrumentationRunner = "com.gust4av033.appcopilotomoto.ModelCompatibilityInstrumentation"
+        buildConfigField("String", "PLACE_SEARCH_ENDPOINT", "\"$placeSearchWorkerUrl\"")
+        buildConfigField("String", "PLACE_SEARCH_PROVIDER_MODE", "\"geoapify_worker\"")
+        buildConfigField("boolean", "PLACE_SEARCH_CONFIGURATION_EDITABLE", "false")
     }
 
     flavorDimensions += "distribution"
@@ -70,6 +77,7 @@ android {
         create("fieldTest") {
             initWith(getByName("debug"))
             buildConfigField("boolean", "SHOW_DIAGNOSTICS_BY_DEFAULT", "true")
+            buildConfigField("boolean", "PLACE_SEARCH_CONFIGURATION_EDITABLE", "true")
             applicationIdSuffix = ".pruebas"
             versionNameSuffix = "-campo"
             matchingFallbacks += listOf("debug")

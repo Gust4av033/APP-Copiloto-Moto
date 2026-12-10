@@ -73,14 +73,53 @@ class MapSearchUiTest {
         compose.onNodeWithTag("map_search_submit").onChild().assertIsNotEnabled()
         compose.onNodeWithText("Autorizar búsqueda en Internet").performClick()
         compose.onNodeWithText("Al buscar, APP enviará solo el texto que escribas (máx. 160 caracteres) al servicio indicado abajo, por HTTPS. No envía tu GPS, historial, audio ni sesión, y esas consultas no se guardan en el diagnóstico. El servicio puede ver el texto y tu dirección IP. Este permiso es solo para buscar lugares: no autoriza rutas de Valhalla, mapas ni clima.").assertExists()
-        compose.onNodeWithTag("map_search_field").performTextInput("plaza")
-        compose.onNodeWithTag("map_search_submit").onChild().assertIsNotEnabled()
+        if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
+            compose.onNodeWithTag("place_search_endpoint").assertExists()
+            compose.onNodeWithTag("place_search_live_mode_toggle").assertExists()
+            compose.onNodeWithTag("map_search_field").performTextInput("plaza")
+            compose.onNodeWithTag("map_search_submit").onChild().assertIsNotEnabled()
+        } else {
+            compose.onNodeWithTag("place_search_endpoint").assertDoesNotExist()
+            compose.onNodeWithTag("place_search_live_mode_toggle").assertDoesNotExist()
+            compose.onNodeWithText("APP consulta Geoapify mediante su servicio HTTPS. Atribución: Powered by Geoapify · © OpenStreetMap contributors.")
+                .assertExists()
+        }
         compose.onNodeWithText("Autorizo enviar mis búsquedas de lugares a este servicio").performScrollTo().performClick()
         compose.onNodeWithTag("place_search_save_consent").performScrollTo()
         compose.onNodeWithTag("place_search_save_consent").onChild().assertIsEnabled()
         compose.onNodeWithTag("place_search_save_consent").onChild().performClick()
-        assertEquals(Triple(PlaceSearchPreferences.DEFAULT_ENDPOINT, true, PlaceSearchProviderMode.NOMINIM_MANUAL), saved)
+        val expected = if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
+            Triple(PlaceSearchPreferences.DEFAULT_ENDPOINT, true, PlaceSearchProviderMode.NOMINIM_MANUAL)
+        } else {
+            Triple(BuildConfig.PLACE_SEARCH_ENDPOINT, true, PlaceSearchProviderMode.GEOAPIFY_WORKER)
+        }
+        assertEquals(expected, saved)
         assertEquals(0, searches)
+    }
+
+    @Test fun serviceSettingsKeepNormalBuildFixedAndFieldTestEndpointVisible() {
+        val endpoint = if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
+            "https://fieldtest.example"
+        } else {
+            BuildConfig.PLACE_SEARCH_ENDPOINT
+        }
+        val mode = if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
+            PlaceSearchProviderMode.NOMINIM_MANUAL
+        } else {
+            PlaceSearchProviderMode.GEOAPIFY_WORKER
+        }
+        app(idle().copy(placeSearchEndpoint = endpoint, placeSearchProviderMode = mode, placeSearchConsented = true))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithText("Privacidad y proveedor").performScrollTo().performClick()
+        compose.onNodeWithTag("place_search_endpoint").assertDoesNotExist()
+        compose.onNodeWithTag("place_search_live_mode_toggle").assertDoesNotExist()
+        if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
+            compose.onNodeWithText("Búsqueda propia mediante https://fieldtest.example").assertExists()
+        } else {
+            compose.onNodeWithText(BuildConfig.PLACE_SEARCH_ENDPOINT).assertDoesNotExist()
+            compose.onNodeWithText("APP consulta Geoapify mediante su servicio HTTPS. Atribución: Powered by Geoapify · © OpenStreetMap contributors.")
+                .assertExists()
+        }
     }
 
     @Test fun customEndpointWithoutExplicitCompatibleModeRemainsManual() {
@@ -120,18 +159,29 @@ class MapSearchUiTest {
         assertEquals(listOf("plaza central"), sent)
     }
 
-    @Test fun workerCompatibleOptInRequiresExplicitToggle() {
+    @Test fun normalBuildHidesProviderEditorWhileFieldTestKeepsItEditable() {
         var saved: Triple<String, Boolean, PlaceSearchProviderMode>? = null
         app(idle(consented = false), CopilotActions(
             onPlaceSearchConfiguration = { endpoint, consent, mode -> saved = Triple(endpoint, consent, mode) }
         ))
         compose.onNodeWithTag("map_search").performClick()
         compose.onNodeWithText("Autorizar búsqueda en Internet").performScrollTo().performClick()
-        compose.onNodeWithTag("place_search_endpoint").performScrollTo().performTextReplacement("https://worker.example")
-        compose.onNodeWithTag("place_search_live_mode_toggle").performScrollTo().onChild().performClick()
+        if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
+            compose.onNodeWithTag("place_search_endpoint").performScrollTo()
+                .performTextReplacement("https://worker.example")
+            compose.onNodeWithTag("place_search_live_mode_toggle").performScrollTo().onChild().performClick()
+        } else {
+            compose.onNodeWithTag("place_search_endpoint").assertDoesNotExist()
+            compose.onNodeWithTag("place_search_live_mode_toggle").assertDoesNotExist()
+        }
         compose.onNodeWithText("Autorizo enviar mis búsquedas de lugares a este servicio").performScrollTo().performClick()
         compose.onNodeWithTag("place_search_save_consent").performScrollTo().onChild().performClick()
-        assertEquals(Triple("https://worker.example", true, PlaceSearchProviderMode.GEOAPIFY_WORKER), saved)
+        val expected = if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
+            Triple("https://worker.example", true, PlaceSearchProviderMode.GEOAPIFY_WORKER)
+        } else {
+            Triple(BuildConfig.PLACE_SEARCH_ENDPOINT, true, PlaceSearchProviderMode.GEOAPIFY_WORKER)
+        }
+        assertEquals(expected, saved)
     }
 
     @Test fun workerResultsDisplayGeoapifyAttribution() {
@@ -237,9 +287,29 @@ class MapSearchUiTest {
         compose.onNodeWithTag("map_search_field").performTextInput("plaza")
         compose.onNodeWithTag("map_search_submit").onChild().performClick()
         compose.onNodeWithText("No se pudo contactar el servicio de búsqueda. Revisá la conexión y reintentá.").assertExists()
+        compose.onNodeWithText("Cerrá la búsqueda, abrí Mapa y mantené presionado un punto para elegirlo como destino; no requiere GPS.")
+            .assertExists()
         compose.onNodeWithTag("map_search_retry").onChild().performClick()
         assertEquals(2, searches)
         assertTrue(cancels >= 0)
+    }
+
+    @Test fun exhaustedDailyQuotaExplainsRecoveryWithoutHidingMapPointSelection() {
+        val errorState = idle(PlaceSearchSessionState(
+            PlaceSearchStatus.ERROR,
+            failure = PlaceSearchFailure.DAILY_BUDGET_EXHAUSTED
+        ))
+        app(errorState)
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_field").performTextInput("walmart")
+        compose.onNodeWithTag("map_search_submit").onChild().performClick()
+        compose.onNodeWithText("Se agotó el cupo diario compartido de búsqueda. Se renueva a las 00:00 UTC; podés elegir un punto directamente en el mapa.")
+            .assertExists()
+        compose.onNodeWithText("Cerrá la búsqueda, abrí Mapa y mantené presionado un punto para elegirlo como destino; no requiere GPS.")
+            .assertExists()
+        compose.onNodeWithTag("map_search_close").assertIsEnabled().performClick()
+        compose.onNodeWithTag("map_search_sheet").assertDoesNotExist()
+        compose.onNodeWithTag("ride_map_viewport").assertExists()
     }
 
     @Test fun plainTextMatchesAccentedSavedDestinationWithoutRemoteSearch() {

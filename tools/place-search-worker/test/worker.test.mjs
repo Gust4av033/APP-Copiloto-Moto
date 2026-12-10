@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { handleRequest, resetRateLimitForTests } from "../src/index.js";
+import { GeoapifyDailyBudget, handleRequest, resetRateLimitForTests } from "../src/index.js";
 
 function createMemoryCache() {
   const store = new Map();
@@ -16,6 +16,39 @@ function createMemoryCache() {
   };
 }
 
+function createBudgetBinding(limit = 100000) {
+  let used = 0;
+  const stub = {
+    async fetch(request) {
+      assert.equal(request.method, "POST");
+      assert.equal(new URL(request.url).pathname, "/consume");
+      if (used >= limit) {
+        return new Response(JSON.stringify({ error: "daily_budget_exhausted" }), {
+          status: 429,
+          headers: { "Retry-After": "120", "Content-Type": "application/json" },
+        });
+      }
+      used++;
+      return new Response(JSON.stringify({ allowed: true }), { status: 200 });
+    },
+  };
+  return {
+    namespace: {
+      idFromName(name) {
+        assert.equal(name, "geoapify-daily-budget");
+        return name;
+      },
+      get(id) {
+        assert.equal(id, "geoapify-daily-budget");
+        return stub;
+      },
+    },
+    get used() {
+      return used;
+    },
+  };
+}
+
 const baseEnv = {
   GEOAPIFY_API_KEY: "test-secret-never-logged",
   ALLOWED_COUNTRY_CODE: "sv",
@@ -24,6 +57,8 @@ const baseEnv = {
   UPSTREAM_TIMEOUT_MS: "2000",
   RATE_LIMIT_MAX_REQUESTS: "30",
   RATE_LIMIT_WINDOW_SECONDS: "60",
+  GEOAPIFY_DAILY_BUDGET: createBudgetBinding().namespace,
+  DAILY_GEOAPIFY_CALL_BUDGET: "2700",
 };
 
 test("valid query maps Geoapify results, enforces sv/es, strips arbitrary params, and caches 200", async () => {
@@ -254,4 +289,109 @@ test("enforces per-IP quota and requires GEOAPIFY_API_KEY", async () => {
   assert.equal(r1.status, 200);
   assert.equal(r2.status, 200);
   assert.equal(r3.status, 429);
+});
+
+test("shared daily budget counts cache misses across IPs and never counts cache hits", async () => {
+  resetRateLimitForTests();
+  const cache = createMemoryCache();
+  const budget = createBudgetBinding(1);
+  const env = { ...baseEnv, GEOAPIFY_DAILY_BUDGET: budget.namespace };
+  let upstreamCalls = 0;
+  const deps = {
+    cache,
+    fetch: async () => {
+      upstreamCalls++;
+      return new Response(JSON.stringify({ results: [] }), { status: 200 });
+    },
+  };
+
+  const first = await handleRequest(
+    new Request("https://worker.example/search?q=Universidad", {
+      headers: { "CF-Connecting-IP": "198.51.100.10" },
+    }),
+    env,
+    {},
+    deps
+  );
+  assert.equal(first.status, 200);
+  assert.equal(budget.used, 1);
+
+  // A separate request/IP stands in for another process; the shared cache hit spends no budget.
+  const cached = await handleRequest(
+    new Request("https://worker.example/search?q=%20universidad%20", {
+      headers: { "CF-Connecting-IP": "198.51.100.11" },
+    }),
+    env,
+    {},
+    deps
+  );
+  assert.equal(cached.status, 200);
+  assert.equal(budget.used, 1);
+  assert.equal(upstreamCalls, 1);
+
+  const exhausted = await handleRequest(
+    new Request("https://worker.example/search?q=Walmart", {
+      headers: { "CF-Connecting-IP": "198.51.100.11" },
+    }),
+    env,
+    {},
+    deps
+  );
+  assert.equal(exhausted.status, 429);
+  assert.equal(exhausted.headers.get("X-Place-Search-Error"), "daily_budget_exhausted");
+  assert.equal(exhausted.headers.get("Retry-After"), "120");
+  assert.deepEqual(await exhausted.json(), { error: "daily_budget_exhausted" });
+  assert.equal(budget.used, 1);
+  assert.equal(upstreamCalls, 1);
+});
+
+test("missing shared budget binding fails closed without calling Geoapify", async () => {
+  resetRateLimitForTests();
+  const env = { ...baseEnv };
+  delete env.GEOAPIFY_DAILY_BUDGET;
+  let upstreamCalls = 0;
+  const response = await handleRequest(
+    new Request("https://worker.example/search?q=Walmart"),
+    env,
+    {},
+    {
+      cache: null,
+      fetch: async () => {
+        upstreamCalls++;
+        return new Response(JSON.stringify({ results: [] }), { status: 200 });
+      },
+    }
+  );
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), { error: "daily_budget_unavailable" });
+  assert.equal(upstreamCalls, 0);
+});
+
+test("SQLite-backed Durable Object enforces its single shared daily counter", async () => {
+  let row = null;
+  const state = {
+    storage: {
+      sql: {
+        exec(statement, ...bindings) {
+          if (statement.startsWith("SELECT")) {
+            return { toArray: () => (row ? [{ ...row }] : []) };
+          }
+          if (statement.startsWith("INSERT")) {
+            row = { id: 1, utc_day: bindings[0], used: bindings[1] };
+          }
+          return { toArray: () => [] };
+        },
+      },
+    },
+  };
+  const budget = new GeoapifyDailyBudget(state, { DAILY_GEOAPIFY_CALL_BUDGET: "1" });
+
+  const first = await budget.fetch(new Request("https://budget.internal/consume", { method: "POST" }));
+  const second = await budget.fetch(new Request("https://budget.internal/consume", { method: "POST" }));
+
+  assert.equal(first.status, 200);
+  assert.equal(second.status, 429);
+  assert.equal(second.headers.get("X-Place-Search-Error"), "daily_budget_exhausted");
+  assert.ok(Number(second.headers.get("Retry-After")) > 0);
+  assert.equal(row.used, 1);
 });

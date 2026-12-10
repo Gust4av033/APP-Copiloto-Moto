@@ -25,6 +25,7 @@ class PlaceSearchDestinationTest {
         NavigationPreferences.planNextTripDestination(context, null)
         NavigationPreferences.saveCoordinates(context, NavigationDestination.HOME, "")
         NavigationPreferences.saveCoordinates(context, NavigationDestination.WORK, "")
+        context.getSharedPreferences("place_search", Context.MODE_PRIVATE).edit().clear().commit()
         TripNavigationState.endSession()
     }
 
@@ -76,33 +77,62 @@ class PlaceSearchDestinationTest {
 
     @Test fun placeSearchConsentIsSeparateOffByDefaultAndEndpointMustBeHttps() {
         val prefs = PlaceSearchPreferences(context)
-        prefs.save(PlaceSearchPreferences.DEFAULT_ENDPOINT, false)
         assertFalse(prefs.consented())
-        assertEquals(PlaceSearchProviderMode.NOMINIM_MANUAL, prefs.mode())
-        assertFalse(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
+        if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
+            assertEquals(PlaceSearchPreferences.DEFAULT_ENDPOINT, prefs.endpoint())
+            assertEquals(PlaceSearchProviderMode.NOMINIM_MANUAL, prefs.mode())
+            assertFalse(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
 
-        // Una URL distinta por sí sola no habilita autocompletado sin modo compatible explícito.
-        prefs.save("https://nominatim.example.org/", true)
-        assertTrue(prefs.consented())
-        assertEquals("https://nominatim.example.org", prefs.endpoint())
-        assertEquals(PlaceSearchProviderMode.NOMINIM_MANUAL, prefs.mode())
-        assertFalse(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
+            // Una URL distinta por sí sola no habilita autocompletado sin modo compatible explícito.
+            prefs.save("https://nominatim.example.org/", true)
+            assertTrue(prefs.consented())
+            assertEquals("https://nominatim.example.org", prefs.endpoint())
+            assertEquals(PlaceSearchProviderMode.NOMINIM_MANUAL, prefs.mode())
+            assertFalse(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
 
-        // Nominatim público sigue en modo manual aunque se pase GEOAPIFY_WORKER.
-        prefs.save(PlaceSearchPreferences.DEFAULT_ENDPOINT, true, PlaceSearchProviderMode.GEOAPIFY_WORKER)
-        assertEquals(PlaceSearchProviderMode.NOMINIM_MANUAL, prefs.mode())
-        assertFalse(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
+            // Nominatim público sigue en modo manual aunque se pase GEOAPIFY_WORKER.
+            prefs.save(PlaceSearchPreferences.DEFAULT_ENDPOINT, true, PlaceSearchProviderMode.GEOAPIFY_WORKER)
+            assertEquals(PlaceSearchProviderMode.NOMINIM_MANUAL, prefs.mode())
+            assertFalse(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
 
-        // Solo un endpoint propio HTTPS configurado explícitamente como GEOAPIFY_WORKER habilita sugerencias en vivo.
-        prefs.save("https://places-worker.example/", true, PlaceSearchProviderMode.GEOAPIFY_WORKER)
-        assertEquals(PlaceSearchProviderMode.GEOAPIFY_WORKER, prefs.mode())
-        assertTrue(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
+            // Solo un endpoint HTTPS elegido explícitamente como Worker habilita sugerencias en vivo.
+            prefs.save("https://places-worker.example/", true, PlaceSearchProviderMode.GEOAPIFY_WORKER)
+            assertEquals(PlaceSearchProviderMode.GEOAPIFY_WORKER, prefs.mode())
+            assertTrue(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
+        } else {
+            assertEquals(BuildConfig.PLACE_SEARCH_ENDPOINT, prefs.endpoint())
+            assertEquals(PlaceSearchProviderMode.GEOAPIFY_WORKER, prefs.mode())
+            assertTrue(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
+            prefs.save("https://legacy.example", true, PlaceSearchProviderMode.NOMINIM_MANUAL)
+            assertEquals(BuildConfig.PLACE_SEARCH_ENDPOINT, prefs.endpoint())
+            assertEquals(PlaceSearchProviderMode.GEOAPIFY_WORKER, prefs.mode())
+            assertTrue(prefs.consented())
+        }
 
         // No autoriza Valhalla: consentimientos independientes.
         assertFalse(RoadRoutingPreferences(context).consented())
-        assertThrows(IllegalArgumentException::class.java) { prefs.save("http://example.org", true) }
-        assertThrows(IllegalArgumentException::class.java) { prefs.save("https://user@example.org", true) }
-        prefs.save(PlaceSearchPreferences.DEFAULT_ENDPOINT, false)
+        if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
+            assertThrows(IllegalArgumentException::class.java) { prefs.save("http://example.org", true) }
+            assertThrows(IllegalArgumentException::class.java) { prefs.save("https://user@example.org", true) }
+        }
+        prefs.save("https://ignored.example", false, PlaceSearchProviderMode.NOMINIM_MANUAL)
         assertFalse(prefs.consented())
+    }
+
+    @Test fun oldEndpointAndBooleanConsentAreNotMigratedToTheNewProvider() {
+        context.getSharedPreferences("place_search", Context.MODE_PRIVATE).edit()
+            .putString("endpoint", "https://nominatim.openstreetmap.org")
+            .putString("place_search_provider_mode_v1", PlaceSearchProviderMode.NOMINIM_MANUAL.id)
+            .putBoolean("place_search_consent_v1", true)
+            .commit()
+
+        val prefs = PlaceSearchPreferences(context)
+        assertFalse(prefs.consented())
+        if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
+            assertEquals(PlaceSearchPreferences.DEFAULT_ENDPOINT, prefs.endpoint())
+        } else {
+            assertEquals(BuildConfig.PLACE_SEARCH_ENDPOINT, prefs.endpoint())
+            assertEquals(PlaceSearchProviderMode.GEOAPIFY_WORKER, prefs.mode())
+        }
     }
 }

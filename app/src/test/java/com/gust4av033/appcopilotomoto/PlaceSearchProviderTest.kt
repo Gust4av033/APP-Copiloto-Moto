@@ -114,10 +114,33 @@ class PlaceSearchProviderTest {
         assertEquals(PlaceSearchFailure.INVALID_RESPONSE, assertThrows(PlaceSearchException::class.java) {
             runBlocking { provider.search("otra2") }
         }.failure)
+        val requestsBeforeRevokingConsent = calls
         allowed = false
         assertEquals(PlaceSearchFailure.CONSENT, assertThrows(PlaceSearchException::class.java) {
             runBlocking { provider.search("otra3") }
         }.failure)
+        assertEquals(requestsBeforeRevokingConsent, calls)
+        client.dispatcher.executorService.shutdown()
+    }
+
+    @Test fun dailyBudget429HasItsOwnFailureForRecoveryGuidance() = runBlocking {
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(429).message("budget exhausted")
+                .header("X-Place-Search-Error", "daily_budget_exhausted")
+                .body("""{"error":"daily_budget_exhausted"}""".toResponseBody()).build()
+        }.build()
+        val provider = NominatimPlaceSearchProvider(
+            allowed = { true },
+            endpoint = { "https://worker.example" },
+            client = client,
+            mode = { PlaceSearchProviderMode.GEOAPIFY_WORKER }
+        )
+
+        val error = assertThrows(PlaceSearchException::class.java) {
+            runBlocking { provider.search("walmart") }
+        }
+        assertEquals(PlaceSearchFailure.DAILY_BUDGET_EXHAUSTED, error.failure)
         client.dispatcher.executorService.shutdown()
     }
 

@@ -44,7 +44,9 @@ data class PlaceSearchResult(
     fun toTargetDestination(): TargetDestination = TargetDestination(name, latitude, longitude)
 }
 
-enum class PlaceSearchFailure { CONSENT, CONFIGURATION, NETWORK, RATE_LIMITED, INVALID_RESPONSE }
+enum class PlaceSearchFailure {
+    CONSENT, CONFIGURATION, NETWORK, RATE_LIMITED, DAILY_BUDGET_EXHAUSTED, INVALID_RESPONSE
+}
 
 internal class PlaceSearchException(val failure: PlaceSearchFailure) :
     Exception(failure.name)
@@ -141,7 +143,13 @@ internal class NominatimPlaceSearchProvider(
                     val result = runCatching {
                         response.use { r ->
                             when {
-                                r.code == 429 -> throw PlaceSearchException(PlaceSearchFailure.RATE_LIMITED)
+                                r.code == 429 -> throw PlaceSearchException(
+                                    if (r.header("X-Place-Search-Error") == "daily_budget_exhausted") {
+                                        PlaceSearchFailure.DAILY_BUDGET_EXHAUSTED
+                                    } else {
+                                        PlaceSearchFailure.RATE_LIMITED
+                                    }
+                                )
                                 !r.isSuccessful -> throw PlaceSearchException(PlaceSearchFailure.NETWORK)
                                 else -> {
                                     val source = checkNotNull(r.body).source()
@@ -227,28 +235,47 @@ private fun placeSearchClient(allowed: () -> Boolean): OkHttpClient = OkHttpClie
 /** Consentimiento y endpoint propios, separados de mapas, clima y rutas Valhalla. Apagado por defecto. */
 internal class PlaceSearchPreferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("place_search", Context.MODE_PRIVATE)
-    fun endpoint(): String = prefs.getString("endpoint", DEFAULT_ENDPOINT).orEmpty()
-    fun consented(): Boolean = prefs.getBoolean(CONSENT_KEY, false)
-    fun mode(): PlaceSearchProviderMode =
+    private val configurationEditable = BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE
+
+    fun endpoint(): String = if (configurationEditable) {
+        prefs.getString("endpoint", DEFAULT_ENDPOINT).orEmpty()
+    } else {
+        BuildConfig.PLACE_SEARCH_ENDPOINT
+    }
+
+    fun consented(): Boolean =
+        prefs.getBoolean(CONSENT_V2_KEY, false) &&
+            prefs.getString(CONSENT_SCOPE_KEY, null) == consentScope(endpoint(), mode())
+
+    fun mode(): PlaceSearchProviderMode = if (configurationEditable) {
         effectiveMode(endpoint(), PlaceSearchProviderMode.fromId(prefs.getString(MODE_KEY, null)))
+    } else {
+        PlaceSearchProviderMode.fromId(BuildConfig.PLACE_SEARCH_PROVIDER_MODE)
+    }
 
     fun save(
         endpoint: String,
         consent: Boolean,
         mode: PlaceSearchProviderMode = PlaceSearchProviderMode.NOMINIM_MANUAL
     ) {
-        require(validEndpoint(endpoint)) { "endpoint" }
-        val normalized = normalizeEndpoint(endpoint)
-        val resolvedMode = effectiveMode(normalized, mode)
+        val normalized = if (configurationEditable) normalizeEndpoint(endpoint) else this.endpoint()
+        require(validEndpoint(normalized)) { "endpoint" }
+        val resolvedMode = if (configurationEditable) effectiveMode(normalized, mode) else this.mode()
         PlaceSearchRuntime.cancel()
-        prefs.edit().putString("endpoint", normalized)
-            .putBoolean(CONSENT_KEY, consent)
-            .putString(MODE_KEY, resolvedMode.id)
-            .apply()
+        prefs.edit().apply {
+            if (configurationEditable) {
+                putString("endpoint", normalized)
+                putString(MODE_KEY, resolvedMode.id)
+            }
+            putBoolean(CONSENT_V2_KEY, consent)
+            putString(CONSENT_SCOPE_KEY, if (consent) consentScope(normalized, resolvedMode) else "")
+        }.apply()
     }
+
     companion object {
         const val DEFAULT_ENDPOINT = "https://nominatim.openstreetmap.org"
-        private const val CONSENT_KEY = "place_search_consent_v1"
+        private const val CONSENT_V2_KEY = "place_search_consent_v2"
+        private const val CONSENT_SCOPE_KEY = "place_search_consent_scope_v2"
         private const val MODE_KEY = "place_search_provider_mode_v1"
 
         fun normalizeEndpoint(endpoint: String): String = endpoint.trim().removeSuffix("/")
@@ -258,6 +285,9 @@ internal class PlaceSearchPreferences(context: Context) {
             if (normalized.equals(DEFAULT_ENDPOINT, ignoreCase = true)) return PlaceSearchProviderMode.NOMINIM_MANUAL
             return mode
         }
+
+        private fun consentScope(endpoint: String, mode: PlaceSearchProviderMode): String =
+            "${mode.id}|${normalizeEndpoint(endpoint).lowercase(Locale.US)}"
 
         fun supportsLiveAutocomplete(endpoint: String, mode: PlaceSearchProviderMode): Boolean =
             effectiveMode(endpoint, mode).supportsLiveSuggestions && validEndpoint(endpoint)
@@ -361,5 +391,6 @@ internal fun PlaceSearchFailure.messageRes(): Int = when (this) {
     PlaceSearchFailure.CONFIGURATION -> R.string.place_search_error_configuration
     PlaceSearchFailure.NETWORK -> R.string.place_search_error_network
     PlaceSearchFailure.RATE_LIMITED -> R.string.place_search_error_rate_limited
+    PlaceSearchFailure.DAILY_BUDGET_EXHAUSTED -> R.string.place_search_error_daily_budget
     PlaceSearchFailure.INVALID_RESPONSE -> R.string.place_search_error_invalid_response
 }

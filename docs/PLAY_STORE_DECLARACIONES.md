@@ -39,7 +39,7 @@ Borrador de declaración para revisión: «Durante un viaje activo y solo despu�
 
 ## Política de privacidad
 
-El archivo [`privacy-policy.html`](../privacy-policy.html) describe la variante Play actual: marcador para llamadas, ubicación opcional solo con viaje activo, observación de avisos de Waze/Maps y servicio de accesibilidad solo en `full`. Hay que publicar esa versión y cotejarla con Data Safety y los formularios FGS de Play Console antes de subir el AAB. Esta auditoría local no comprueba la página ya publicada.
+El archivo [`privacy-policy.html`](../privacy-policy.html) describe la variante Play actual: marcador para llamadas, ubicación opcional solo con viaje activo, observación de avisos de Waze/Maps, búsqueda opcional de lugares mediante el Worker de Cloudflare y Geoapify, y servicio de accesibilidad solo en `full`. Hay que publicar esa versión y cotejarla con Data Safety y los formularios FGS de Play Console antes de subir el AAB. Esta auditoría local no comprueba la página ya publicada.
 
 ## Borradores para Console · no enviados
 
@@ -49,6 +49,6 @@ El archivo [`privacy-policy.html`](../privacy-policy.html) describe la variante 
 
 **mediaPlayback:** retirado en RC1. Los controles remotos y el botón no justifican declarar reproducción persistente de APP.
 
-**Data Safety:** evaluar la transferencia fuera del dispositivo, no solo los permisos. El audio STT y wake word se procesan localmente; agenda, nombre del saludo, favoritos, GPS y la ficha local de Mi Moto (nombre, modelo, año, variante, color, placa, kilometraje y mantenimiento) permanecen locales, en bases privadas sin cifrado adicional ni exportación. Las exportaciones y apertura de apps externas son acciones explícitas del usuario. No marcar respuestas definitivas sin revisar el AAB final y las definiciones/excepciones de Console. No hay cuentas, anuncios ni backend de APP en este candidato. La prueba interna no acredita cumplimiento para cerradas o producción.
+**Data Safety:** evaluar la transferencia fuera del dispositivo, no solo los permisos. El audio STT y wake word se procesan localmente; agenda, nombre del saludo, favoritos, GPS y la ficha local de Mi Moto (nombre, modelo, año, variante, color, placa, kilometraje y mantenimiento) permanecen locales, en bases privadas sin cifrado adicional ni exportación. Excepción: tras consentimiento específico, la búsqueda de lugares envía el texto de consulta al Worker de Cloudflare; Cloudflare recibe la solicitud y su IP de origen, y Geoapify recibe la consulta desde el Worker. El Worker puede conservar respuestas exitosas en caché hasta seis horas; no recibe GPS ni API key desde Android. Las exportaciones y apertura de apps externas son acciones explícitas del usuario. Revisar la declaración de este flujo y sus categorías con las definiciones/excepciones de Console; no marcar respuestas definitivas sin revisar el AAB final. No hay cuentas, anuncios ni analítica. La prueba interna no acredita cumplimiento para cerradas o producción.
 
 **Ficha sugerida:** asistente de comandos de voz durante viajes, con control multimedia por casco, búsquedas en Waze/Maps y contexto disponible con procedencia. Android 12+, servicio local de reconocimiento y casco compatibles. Modelos de activación fijos. Candidato de pruebas no comerciales, sin prometer giros propios, ETA continua, llamadas directas o conversación general.

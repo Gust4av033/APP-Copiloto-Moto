@@ -50,10 +50,11 @@ Se completa «Preparar viaje» como pantalla secundaria después de elegir un de
 ### Mapa y búsqueda
 
 - En la vista completa de Mapa, estado y acceso «¿A dónde vamos?» comparten una fila superior; capas, perspectiva y navegador se agrupan abajo a la derecha, encima del dock. La atribución queda abajo a la izquierda. La vista previa compacta de Inicio conserva sus controles superiores.
-- La búsqueda admite sugerencias en vivo para un endpoint alternativo compatible: tras una pausa de escritura se envía el texto recortado una vez; el endpoint público de Nominatim conserva la búsqueda manual por su política contra autocompletado.
+- Las variantes normales Full y Playstore cargan desde BuildConfig el Worker HTTPS de Geoapify (`https://app-copiloto-place-search.copiloto-moto-sv.workers.dev`, sin `/search`) y fijan `GEOAPIFY_WORKER`; no muestran URL editable ni selector técnico. FieldTest conserva endpoint editable, Nominatim manual y modo Worker en vivo.
 - La prioridad local usa el código de país de red o configuración regional, sin leer GPS ni restringir resultados extranjeros.
 - Carga, errores y resultados se muestran debajo de la consulta, antes de guardados y categorías. La hoja abre sin teclado hasta entrar al campo de texto. La autorización y la configuración del proveedor se despliegan a pedido.
-- Se conservan consentimiento separado, endpoint configurable, revocación, cancelación, reintento, estados de carga/error/vacío y atribución exacta.
+- El consentimiento queda separado por endpoint/proveedor y apagado hasta autorizar el servicio activo. El booleano anterior de Nominatim/u otro endpoint no se migra; las variantes normales ignoran URLs heredadas. No se envía GPS, favoritos ni recientes.
+- Se conservan revocación, cancelación, reintento, estados de carga/error/vacío y atribución exacta de Geoapify y OpenStreetMap. Al agotarse el presupuesto diario, se informa HTTP 429 y el usuario puede cerrar la búsqueda y mantener presionado un punto del mapa.
 - Resultados con nombre, dirección, fuente y acción “Usar como destino”; no inician viaje.
 - Casa, Trabajo y recientes se muestran como filas táctiles; las coincidencias locales aparecen como sugerencias y se evita duplicarlas en la lista guardada.
 - Distancia **en línea recta** solo si hay un fix fresco; si falta, se dice explícitamente. Las categorías completan el texto; Nominatim público espera la acción Buscar y los endpoints alternativos compatibles consultan tras la pausa de escritura.
@@ -107,6 +108,7 @@ Se completa «Preparar viaje» como pantalla secundaria después de elegir un de
 - `NativeTripMap`: el foco del destino se activa solo desde la vista previa y no cambia el seguimiento GPS de la sesión. Las capas y la perspectiva siguen disponibles en el Mapa de viaje.
 - `MainActivity`: `shareDestination`, `openExternalDestination`, favoritos cargados al reanudar y clima visible también en «Preparar viaje». La pantalla no despacha nada al componerse.
 - `MapSearch`: sección de favoritos con tags `map_search_favorite_$index`; usar un favorito no consulta la red.
+- `PlaceSearchPreferences`: configuración fija por BuildConfig en Full/Playstore, editable solo en FieldTest y consentimiento v2 vinculado al endpoint/proveedor. No se borran favoritos ni destinos recientes.
 - `MainActivity`: carga de historial en segundo plano, refresco al abrir Inicio/Viaje, borrado/exportación con avisos y hoja de compartir común.
 - `CopilotApp`: cinco destinos, Clima, Atrás a Inicio, etiquetas de barra acotadas y títulos/subtítulos por pantalla.
 - Pruebas nuevas: `TripHistoryRepositoryTest` (índice, borrado selectivo, exportación) y `TripHistoryUiTest` (muestras, menú, traza ausente, confirmación de borrado).
@@ -150,6 +152,16 @@ Se verificaron las tres firmas con `apksigner verify`. Full Debug y Playstore De
 Comparativa de [`antes`](evidencia/cockpit-medianoche/antes/) (`a2ba5a4`) y [`después`](evidencia/cockpit-medianoche/despues/). Los renders del escenario de prueba se generaron con `VisualGlassCaptureTest` en día/noche y al 100/200 %. El mapa del escenario usa un renderer etiquetado de prueba. La corrida completa deja las capturas adicionales en `app/build/reports/glass-v2/`.
 
 Pulido revisado en el S22+: [Inicio anterior](evidencia/cockpit-medianoche/pulido-s22/inicio-antes.png), [Inicio compacto](evidencia/cockpit-medianoche/pulido-s22/inicio-despues.png) y [buscador](evidencia/cockpit-medianoche/pulido-s22/buscador.png).
+
+### Seguimiento de variantes de búsqueda — 2026-12-10
+
+Las pruebas focalizadas `PlaceSearchProviderTest`, `PlaceSearchDestinationTest` y
+`MapSearchUiTest` pasaron en Full Debug, Full FieldTest y Playstore Debug (32
+casos por variante); los 8 tests simulados del Worker también pasaron. Se
+compilaron Full FieldTest y Playstore Debug. El S22+ estaba usando otra app en
+primer plano y no se instaló/abrió la compilación; quedan pendientes la
+validación física de UES, Walmart y SIST/punto manual, las capturas físicas y
+el consentimiento real.
 
 A fuente 200 %, Buscar queda completo en la primera pantalla de 360 × 800 dp; el inicio de sesión requiere un desplazamiento corto y los accesos secundarios y el resumen quedan más abajo. La barra conserva sus cinco destinos. La píldora de estado de Comandos abrevia visualmente el texto largo.
 

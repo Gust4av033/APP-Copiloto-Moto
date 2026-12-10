@@ -23,7 +23,8 @@ Baseline QA reportada: 458 tests, 14 fallos, 2 omitidos; lint 0 errores / 269 wa
 | Pin de destino confirmado no visible en mapa | P0 | implementado | `NativeTripMap` dibuja pin de destino confirmado (`LocalTripMapDestination`) y pin pendiente distinto; colores desde tema. |
 | Ruta propia no se encuadraba completa al calcular | P0 | implementado | Al aparecer una ruta propia nueva y válida, el mapa hace `fitOwnRoute()` una vez con padding (`Glass.mapFitPadding`) y pasa a modo FREE; no vuelve a seguir GPS automáticamente para no deshacer el encuadre. |
 | TTL/expiración de ruta poco visible y acciones ambiguas | P0 | validado (unit/UI) | `RoadRoutingState` expone `remainingMs/expired` (TTL 300000 ms intacto en `ValhallaRoadRouteEngine`). Card/resumen muestran cuenta regresiva, “Recalcular”, “Cancelar cálculo”, “Borrar ruta calculada”, “Cerrar aviso”. `RoadRoutingTtlTest` + `RoadRoutingUiTest` PASS. |
-| Búsqueda: faltaban Casa/Trabajo/recientes/categorías y etiqueta de resultados propios | P0 | validado (UI) | `MapSearchSheet` muestra Casa/Trabajo guardados, recientes locales (solo dispositivo), categorías, y “Resultados propios de APP”. Nominatim público conserva submit explícito; sugerencias con debounce solo se habilitan para un endpoint alternativo compatible. Se preservan consentimiento separado, cancelación y descarte de respuestas tardías. `MapSearchUiTest` + `PlaceSearchProviderTest` PASS. |
+| Búsqueda y despliegue Geoapify | P0 | validado local; prueba física pendiente | Full/Playstore fijan Worker Geoapify por BuildConfig y ocultan endpoint/selector; solo FieldTest conserva edición y modo manual/en vivo. Consentimiento v2 se vincula al endpoint/proveedor: legacy Nominatim no autoriza Geoapify. Atribución Geoapify/OSM y selección de destino se conservan; ante cuota/error queda disponible mantener presionado un punto del mapa. |
+| Presupuesto del Worker Geoapify | P0 | implementado y simulado localmente; sin despliegue | El limitador de 30 solicitudes/min por IP es solo por isolate/en memoria, no global. Un Durable Object SQLite singleton aplica 2,700 intentos diarios UTC después de caché y antes de llamar a Geoapify; cache hits no consumen. En agotamiento retorna 429 y `Retry-After` hasta medianoche UTC; binding/DO ausente falla cerrado. `npm --prefix tools/place-search-worker test` simula cuota compartida entre IPs, cache hit, agotamiento y contador SQLite. |
 | Mapa principal: controles superiores densos y búsqueda aislada | P0 | validado (UI/S22+) | Estado y búsqueda comparten una fila superior; capas, perspectiva y navegador quedan a la derecha sobre el dock, con atribución abajo a la izquierda. Home conserva el layout de mini mapa. `TripMapUiTest`, `MapSearchUiTest` y `SettingsContrastTest` PASS; vista Full FieldTest revisada en S22+ a fuente 100/200 %, sin iniciar viaje ni habilitar GPS. |
 | Guardar recientes de búsqueda propia | P0 | implementado | Nuevo `PlaceSearchRecents` local (máx. 5, sin consultas/GPS/red). Se registra al usar destino desde resultado/guardado/punto. Sin test dedicado de persistencia; lógica pequeña y aislada. |
 | Navegación interna primaria / sin auto-abrir navegador externo / panel pasos-maniobras | P1 | pendiente | Requiere cambios de UX/flujo más amplios y validar que no rompa viajes actuales. No realizado para evitar refactor amplio. |
@@ -73,3 +74,28 @@ Resultado: PASS en los tests ejecutados. No se ejecutó suite completa de 458 te
 ## Seguimiento: Cockpit Medianoche
 
 La evolución posterior a esta pasada P0 está en la [nota de Cockpit Medianoche](docs/NOTA_COCKPIT_MEDIANOCHE_2026-12-08.md). Allí quedan vinculadas las capacidades, las pantallas, los resultados de Full/Playstore y las capturas de la base y la rama de trabajo. La geometría visual del mapa se revisó físicamente; GPS en movimiento y audio de casco siguen pendientes.
+
+### Checklist físico pendiente: Geoapify en S22+
+
+- En Full FieldTest, autorizar el Worker explícitamente y confirmar atribución Geoapify/OpenStreetMap.
+- Escribir **UES**, esperar sugerencias en vivo sin tocar **Buscar**, usar el resultado y verificar el pin/nombre en Preparar viaje; repetir con **Walmart**.
+- Buscar **SIST** sin tocar **Buscar**. Si no aparece, mantener presionado un punto del mapa, elegirlo como destino y verificar que queda guardado y fijado en el mapa.
+- Confirmar que revocar consentimiento bloquea consultas y que un error/cuota permite volver al mapa sin cambiar de proveedor.
+
+## Seguimiento de búsqueda Geoapify — 2026-12-10
+
+Se verificó rama `gust4av033-geoapify-search-pilot-normal`, basada en el commit `5851646` de `origin/feat/geoapify-search-pilot`; el worktree estaba limpio antes de empezar. No se alteraron, descartaron ni ocultaron cambios previos del piloto.
+
+Comandos focalizados ejecutados:
+
+```powershell
+npm --prefix tools/place-search-worker test
+$env:ANDROID_HOME='C:\Users\admin\AppData\Local\Android\Sdk'
+.\gradlew.bat :app:testFullDebugUnitTest --tests "com.gust4av033.appcopilotomoto.PlaceSearchProviderTest" --tests "com.gust4av033.appcopilotomoto.PlaceSearchDestinationTest" --tests "com.gust4av033.appcopilotomoto.MapSearchUiTest" :app:testFullFieldTestUnitTest --tests "com.gust4av033.appcopilotomoto.PlaceSearchProviderTest" --tests "com.gust4av033.appcopilotomoto.PlaceSearchDestinationTest" --tests "com.gust4av033.appcopilotomoto.MapSearchUiTest" :app:testPlaystoreDebugUnitTest --tests "com.gust4av033.appcopilotomoto.PlaceSearchProviderTest" --tests "com.gust4av033.appcopilotomoto.PlaceSearchDestinationTest" --tests "com.gust4av033.appcopilotomoto.MapSearchUiTest" :app:assemblePlaystoreDebug :app:assembleFullFieldTest --console=plain
+```
+
+Resultados finales: Worker 8/8; Full Debug, Full FieldTest y Playstore Debug 32/32 cada uno, sin fallos. `assembleFullFieldTest` y `assemblePlaystoreDebug` correctos. Se inspeccionaron los `BuildConfig.java` generados: normal/Playstore usan la URL base configurada y `geoapify_worker`, con editor apagado; Full FieldTest tiene el editor activado. Se actualizó `privacy-policy.html` en español y en el resumen para Play con el flujo de búsqueda, consentimiento específico y caché; `docs/PLAY_STORE_DECLARACIONES.md` ahora marca la transferencia para revisión de Data Safety. No se ejecutó la suite completa ni lint.
+
+APK Full FieldTest: `app/build/outputs/apk/full/fieldTest/app-full-fieldTest.apk`. APK normal Playstore Debug: `app/build/outputs/apk/playstore/debug/app-playstore-debug.apk`. No se instaló ni abrió el FieldTest en el S22+: el dispositivo estaba en primer plano en otra app, por lo que la prueba física UES/Walmart/SIST queda pendiente y el checklist anterior es el procedimiento de verificación.
+
+La protección del Worker se implementó solo en el árbol local y se probó con simulaciones; no se desplegó ni se creó ningún recurso Cloudflare. Antes de publicar falta desplegar/configurar el binding SQLite Durable Object y el secreto solo en Cloudflare, verificar cuota/métricas y completar la prueba física.

@@ -101,6 +101,7 @@
     <string name="map_search_source">Fuente: %1$s</string>
     <string name="map_search_attribution">© OpenStreetMap contributors</string>
     <string name="map_search_external_note">Podés abrir Waze o Google Maps desde el panel del mapa.</string>
+    <string name="map_search_point_fallback">Cerrá la búsqueda, abrí Mapa y mantené presionado un punto para elegirlo como destino; no requiere GPS.</string>
     <string name="map_point_title">Punto en el mapa</string>
     <string name="map_point_body">Este pin es un punto elegido por vos. Fijarlo como destino no confirma una ruta vial, no inicia el viaje y no consulta al motor de rutas.</string>
     <string name="map_point_use">Usar este punto</string>
@@ -117,15 +118,18 @@
     <string name="place_search_consent_body">Al buscar, APP enviará solo el texto que escribas (máx. 160 caracteres) al servicio indicado abajo, por HTTPS. No envía tu GPS, historial, audio ni sesión, y esas consultas no se guardan en el diagnóstico. El servicio puede ver el texto y tu dirección IP. Este permiso es solo para buscar lugares: no autoriza rutas de Valhalla, mapas ni clima.</string>
     <string name="place_search_endpoint">Servicio de búsqueda (HTTPS)</string>
     <string name="place_search_endpoint_hint">Podés cambiarlo por tu propio servidor Nominatim o tu Worker HTTPS compatible; sirve para cambiar de proveedor sin actualizar APP.</string>
+    <string name="place_search_fixed_service">APP consulta Geoapify mediante su servicio HTTPS. Atribución: Powered by Geoapify · © OpenStreetMap contributors.</string>
     <string name="place_search_live_mode_toggle">Sugerencias en vivo (solo Worker Geoapify compatible)</string>
     <string name="place_search_live_mode_hint">El servicio público de Nominatim y otros endpoints desconocidos quedan en búsqueda manual.</string>
     <string name="place_search_consent_toggle">Autorizo enviar mis búsquedas de lugares a este servicio</string>
     <string name="place_search_consent_save">Guardar autorización</string>
     <string name="place_search_revoke">Revocar y cambiar</string>
+    <string name="place_search_revoke_fixed">Revocar autorización</string>
     <string name="place_search_consented_endpoint">Búsqueda propia mediante %1$s</string>
     <string name="place_search_error_consent">Falta tu autorización para enviar búsquedas a este servicio.</string>
     <string name="place_search_error_configuration">El servicio de búsqueda no está configurado correctamente.</string>
     <string name="place_search_error_network">No se pudo contactar el servicio de búsqueda. Revisá la conexión y reintentá.</string>
     <string name="place_search_error_rate_limited">El servicio de búsqueda está saturado ahora. Esperá un momento y reintentá.</string>
+    <string name="place_search_error_daily_budget">Se agotó el cupo diario compartido de búsqueda. Se renueva a las 00:00 UTC; podés elegir un punto directamente en el mapa.</string>
     <string name="place_search_error_invalid_response">El servicio de búsqueda devolvió una respuesta no válida. Reintentá.</string>
 </resources>
