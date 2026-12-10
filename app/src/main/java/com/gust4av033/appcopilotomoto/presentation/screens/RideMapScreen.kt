@@ -116,7 +116,7 @@ internal fun RideMapScreen(
                         bottom = (if (withDockInset) dockHeight + Glass.mapDockOuterInset else 0.dp) + Glass.iconButtonSize + Glass.mapScreenInset),
                     LocalTripMapActive provides state.tripActive,
                     LocalOwnRoadRoute provides if (gps && state.tripActive) validPlan else null,
-                    LocalTripMapDestination provides state.navigationContext.ownDestination,
+                    LocalTripMapDestination provides state.preparedDestination(),
                     LocalTripMapPendingPoint provides pendingPoint,
                     LocalTripMapLongPress provides if (manualAllowed) ({ latitude, longitude ->
                         pendingPoint = RoutePoint(latitude, longitude)
@@ -205,12 +205,17 @@ internal fun RideMapScreen(
             homeTarget = parseCoordinates(stringResource(R.string.map_home), state.navigationHomeCoordinates),
             workTarget = parseCoordinates(stringResource(R.string.map_work), state.navigationWorkCoordinates),
             recents = state.placeSearchRecents,
+            favorites = state.placeSearchFavorites,
             reference = sample?.let { TargetDestination(locationLabel, it.latitude, it.longitude) },
             onDismiss = { searchOpen = false },
             onSearch = actions.onPlaceSearch,
             onCancel = actions.onPlaceSearchCancel,
             onConfiguration = actions.onPlaceSearchConfiguration,
-            onUseAsDestination = actions.onUseAsDestination,
+            onUseAsDestination = { target ->
+                actions.onUseAsDestination(target)
+                searchOpen = false
+                navigate(CopilotScreen.PREPARE_TRIP)
+            },
             onClearRecents = actions.onClearPlaceSearchRecents
         )
     }
@@ -224,6 +229,7 @@ internal fun RideMapScreen(
             onUseDestination = {
                 actions.onUseAsDestination(it)
                 pendingPoint = null
+                navigate(CopilotScreen.PREPARE_TRIP)
             },
             onEnableLocation = { actions.onTripLocationChange(true) },
             onDismiss = { pendingPoint = null }

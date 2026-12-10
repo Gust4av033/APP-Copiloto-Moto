@@ -64,6 +64,7 @@ import com.gust4av033.appcopilotomoto.presentation.screens.BasicDiagnosticsScree
 import com.gust4av033.appcopilotomoto.presentation.screens.CommandsScreen
 import com.gust4av033.appcopilotomoto.presentation.screens.HomeScreen
 import com.gust4av033.appcopilotomoto.presentation.screens.MotorcycleScreen
+import com.gust4av033.appcopilotomoto.presentation.screens.PrepareTripScreen
 import com.gust4av033.appcopilotomoto.presentation.screens.SettingsScreen
 import com.gust4av033.appcopilotomoto.presentation.screens.TestsScreen
 import com.gust4av033.appcopilotomoto.presentation.screens.TripScreen
@@ -236,6 +237,7 @@ fun CopilotApp(
                                 CopilotScreen.TRIP -> R.string.trip_subtitle
                                 CopilotScreen.SETTINGS -> R.string.settings_subtitle
                                 CopilotScreen.WEATHER -> R.string.weather_screen_subtitle
+                                CopilotScreen.PREPARE_TRIP -> R.string.prepare_trip_subtitle
                                 CopilotScreen.COMMANDS -> R.string.commands_subtitle
                                 CopilotScreen.DIAGNOSTICS -> R.string.settings_basic_help_hint
                                 CopilotScreen.TESTS -> R.string.tests_subtitle
@@ -253,6 +255,7 @@ fun CopilotApp(
                                 onViewMap = { navigate(CopilotScreen.MAP) })
                             CopilotScreen.COMMANDS -> CommandsScreen(state, actions)
                             CopilotScreen.WEATHER -> WeatherScreen(state, actions)
+                            CopilotScreen.PREPARE_TRIP -> PrepareTripScreen(state, actions) { navigate(it) }
                             CopilotScreen.DIAGNOSTICS -> BasicDiagnosticsScreen(state, actions)
                             CopilotScreen.TESTS -> TestsScreen(state, actions)
                             CopilotScreen.MOTORCYCLE -> MotorcycleScreen(state, actions)

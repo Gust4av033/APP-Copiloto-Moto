@@ -70,6 +70,7 @@ internal fun MapSearchSheet(
     homeTarget: TargetDestination?,
     workTarget: TargetDestination?,
     recents: List<TargetDestination>,
+    favorites: List<TargetDestination> = emptyList(),
     reference: TargetDestination? = null,
     onDismiss: () -> Unit,
     onSearch: (String) -> Unit,
@@ -234,7 +235,7 @@ internal fun MapSearchSheet(
                 }
 
                 val normalizedQuery = MinimalIntentRouter.normalize(query.trim())
-                val localMatches = (listOfNotNull(homeTarget, workTarget) + recents)
+                val localMatches = (listOfNotNull(homeTarget, workTarget) + favorites + recents)
                     .filter { normalizedQuery.isNotBlank() && MinimalIntentRouter.normalize(it.label)
                         .contains(normalizedQuery) }
                     .distinct()
@@ -259,9 +260,26 @@ internal fun MapSearchSheet(
                     }
                 }
 
-                val savedHome = homeTarget?.takeIf { it !in suggestions }
-                val savedWork = workTarget?.takeIf { it !in suggestions }
-                val savedRecents = recents.filterNot { it in suggestions }
+                val savedFavorites = favorites.filterNot {
+                    it in suggestions || it == homeTarget || it == workTarget
+                }
+                val savedHome = homeTarget?.takeIf { it !in suggestions && it !in savedFavorites }
+                val savedWork = workTarget?.takeIf { it !in suggestions && it !in savedFavorites }
+                val savedRecents = recents.filterNot { it in suggestions || it in savedFavorites }
+                if (savedFavorites.isNotEmpty()) {
+                    HorizontalDivider()
+                    Text(stringResource(R.string.map_search_favorites), style = MaterialTheme.typography.titleSmall)
+                    savedFavorites.forEachIndexed { index, target ->
+                        Box(Modifier.testTag("map_search_favorite_$index")) {
+                            CockpitListRow(R.drawable.ic_star, target.label,
+                                meta = reference?.let { ref ->
+                                    stringResource(R.string.map_search_distance, formatLinearDistance(ref, target))
+                                }, enabled = manualAllowed) {
+                                onUseAsDestination(target); onDismiss()
+                            }
+                        }
+                    }
+                }
                 if (savedHome != null || savedWork != null || savedRecents.isNotEmpty()) {
                     HorizontalDivider()
                     Text(stringResource(R.string.map_search_saved), style = MaterialTheme.typography.titleSmall)

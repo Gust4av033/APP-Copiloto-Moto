@@ -12,9 +12,14 @@ Convertir Inicio en un tablero real de conducción y unificar la navegación pri
 
 No se agregó GPS propio, permisos nuevos, dependencias nuevas, `applicationId` nuevo, servicios pagos, telemetría ni datos ficticios de producción. Abrir o componer una pantalla no activa micrófono, GPS ni ruta.
 
+## Ampliación 2026-12-10 — vista previa del destino
+
+Se completa «Preparar viaje» como pantalla secundaria después de elegir un destino, con mapa real centrado, distancia lineal honesta, clima compartido, aviso de lluvia, favoritos locales, compartir y apertura explícita en el navegador externo. La ruta vial, el tiempo y los avisos solo aparecen si existe un plan vigente de la sesión activa; no se simulan ETA, autonomía ni giros. El detalle por pantalla y la verificación se actualizan más abajo.
+
 ## Navegación y estado
 
-- `CopilotScreen` ahora promueve `MOTORCYCLE` a la barra principal y agrega `WEATHER` como pantalla secundaria accesible desde Inicio y Mapa.
+- `CopilotScreen` ahora promueve `MOTORCYCLE` a la barra principal y agrega `WEATHER` y `PREPARE_TRIP` como pantallas secundarias accesibles desde Inicio y Mapa.
+- Elegir un destino en Inicio o Mapa abre «Preparar viaje»; no inicia la sesión, no calcula una ruta y no activa GPS ni micrófono. Atrás vuelve a la pantalla de origen real.
 - Sin sesión activa, un arranque en frío muestra Inicio. Si hay una sesión activa, se abre Mapa; una recreación de la actividad conserva la pantalla guardada. Mapa mantiene su vista a pantalla completa y su dock de conducción; desde su panel de estado se accede a Inicio y Clima.
 - Atrás vuelve a Inicio desde las pestañas principales; las pantallas secundarias conservan su origen real (Inicio o Mapa). Si la app se restaura directamente en una secundaria, el origen por defecto es Inicio.
 - El estado del viaje, la sesión, el audio, el mapa, el clima y la moto siguen siendo estado compartido del servicio; la UI no duplica reglas.
@@ -36,7 +41,8 @@ No se agregó GPS propio, permisos nuevos, dependencias nuevas, `applicationId` 
 
 - «¿A dónde vas?» es la acción principal. Abre el buscador compartido sin iniciar viaje ni ruta. El botón se deshabilita en marcha con la misma política que el mapa.
 - La sesión tiene un panel compacto. Iniciar es una acción explícita; detener requiere pulsación sostenida. El acceso a Viaje abre sus controles completos.
-- El destino preparado o activo aparece solamente cuando existe. Muestra distancia **en línea recta** si hay GPS reciente y permite ver el mapa o quitar el destino. La acción de iniciar se concentra en el panel de sesión.
+- El destino preparado o activo aparece solamente cuando existe. Muestra distancia **en línea recta** si hay GPS reciente. «Preparar viaje», «Ver mapa» y «Quitar destino» son acciones explícitas; ninguna inicia el viaje.
+- La búsqueda muestra una sección «Favoritos» independiente de Casa/Trabajo. Guardar o quitar un favorito solo modifica la lista local de este teléfono.
 - Clima y Comandos quedan a un toque. «Resumen del tablero» permanece plegado hasta que se abre: reúne vista previa de mapa, clima, Mi Moto y último viaje en filas. Sin GPS la vista previa explica qué falta. Los accesos de permisos, ajustes y diagnóstico están en Detalles de estado.
 - Hoja de estado con accesos a permisos, Ajustes y Comandos; abrirla no activa micrófono.
 - Se conservaron los tags `home_map_status`, `home_map_empty_gps_off`, `home_map_sheet_open` y `home_map_sheet_title`.
@@ -52,6 +58,16 @@ No se agregó GPS propio, permisos nuevos, dependencias nuevas, `applicationId` 
 - Casa, Trabajo y recientes se muestran como filas táctiles; las coincidencias locales aparecen como sugerencias y se evita duplicarlas en la lista guardada.
 - Distancia **en línea recta** solo si hay un fix fresco; si falta, se dice explícitamente. Las categorías completan el texto; Nominatim público espera la acción Buscar y los endpoints alternativos compatibles consultan tras la pausa de escritura.
 - El pin y la ruta propia siguen siendo la planificación experimental existente; no se declara navegación vial real.
+
+### Preparar viaje
+
+- Pantalla secundaria que revisa el destino real ya elegido (`nextTripTarget`, Casa/Trabajo configurado o el destino propio de la sesión activa). No crea un destino nuevo ni inicia el viaje.
+- Identidad del destino, coordenadas, favorito local, compartir y apertura explícita en Waze o Google Maps. Si el navegador elegido no está instalado, se informa; una solicitud despachada no confirma una ruta.
+- Distancia **en línea recta** solo con un fix GPS fresco, no simulado y con la ubicación del viaje activada. Sin GPS o sin fix se explica qué falta; nunca se muestra una distancia estimada por ruta.
+- Mapa real centrado en el destino mediante un foco óptico opt-in. La vista previa oculta capas y perspectiva para dejar el pin como protagonista; la atribución del mapa permanece visible. La cámara del Mapa de viaje conserva su seguimiento GPS sin cambios.
+- Ruta y tiempo solo si la sesión activa tiene un plan vial vigente de la misma fuente, destino y sesión. Los estados calcular, vencida, error y sin configurar salen del estado compartido `RoadRoutingState`; no se simulan ETA, tráfico, autonomía ni giros.
+- Clima compartido de Open-Meteo. Si el área visible es «Mi ubicación», la pantalla lo dice y ofrece consultar el destino de forma explícita, sin cambiar la preferencia en silencio. El aviso de lluvia usa únicamente la probabilidad horaria real y el umbral existente.
+- El resumen de navegación y los favoritos no salen del teléfono. Abrir la pantalla no activa micrófono, GPS, foco de audio ni sesión.
 
 ### Viaje e historial
 
@@ -85,9 +101,16 @@ No se agregó GPS propio, permisos nuevos, dependencias nuevas, `applicationId` 
 
 - `TripRepository`: lectura, borrado y exportación selectiva del índice existente. El índice se escribe de forma atómica y los errores de lectura se muestran en la UI. Si falla el guardado al terminar una sesión, la restauración de audio continúa.
 - `CopilotUiState`: `TripHistoryUi`, `TripHistoryItemUi`, `tripHistory`, `onRefreshTripHistory`, `onDeleteTrip`, `onExportTrip`.
+- `CopilotUiState`: `placeSearchFavorites`, `preparedDestination()`, `onToggleFavorite`, `onShareDestination` y `onOpenExternalDestination`. El estado sigue siendo la única fuente; la pantalla no guarda reglas propias.
+- `FavoriteDestinations`: lista local de hasta 16 destinos, sin red ni exportación, independiente de Casa/Trabajo de Waze o Maps. Se carga al reanudar la actividad y se comparte con el buscador y la vista previa.
+- `PrepareTripScreen`: revisión previa con mapa real centrado por un foco opt-in (`LocalTripMapFocusDestination`), controles de cámara ocultos con `LocalTripMapControls`, distancia lineal honesta, clima, aviso de lluvia, ruta vial solo desde `RoadRoutingState` y acciones de favorito/compartir/navegador externo.
+- `NativeTripMap`: el foco del destino se activa solo desde la vista previa y no cambia el seguimiento GPS de la sesión. Las capas y la perspectiva siguen disponibles en el Mapa de viaje.
+- `MainActivity`: `shareDestination`, `openExternalDestination`, favoritos cargados al reanudar y clima visible también en «Preparar viaje». La pantalla no despacha nada al componerse.
+- `MapSearch`: sección de favoritos con tags `map_search_favorite_$index`; usar un favorito no consulta la red.
 - `MainActivity`: carga de historial en segundo plano, refresco al abrir Inicio/Viaje, borrado/exportación con avisos y hoja de compartir común.
 - `CopilotApp`: cinco destinos, Clima, Atrás a Inicio, etiquetas de barra acotadas y títulos/subtítulos por pantalla.
 - Pruebas nuevas: `TripHistoryRepositoryTest` (índice, borrado selectivo, exportación) y `TripHistoryUiTest` (muestras, menú, traza ausente, confirmación de borrado).
+- Pruebas nuevas del bloque: `PrepareTripUiTest` (destino real, distancia lineal, acciones, estado vacío, sesión activa, ruta válida, búsqueda sin arranque y fuente al 200 %) y `FavoriteDestinationsTest` (persistencia, alternancia y comparación de puntos).
 - `HomeDashboardUiTest` cubre búsqueda sin envío, cinco destinos, clima/historial y GPS apagado sin callbacks.
 - `MotorcycleUiTest` verifica que se puede volver a Inicio desde Mi Moto y conserva sus aserciones de edición y consulta durante una sesión.
 
@@ -104,13 +127,13 @@ Comandos ejecutados en Windows con el wrapper del proyecto:
 
 | Comprobación | Resultado |
 |---|---|
-| `testFullDebugUnitTest` | 493 casos: 491 aprobados, 2 omitidos, 0 fallos |
-| `testPlaystoreDebugUnitTest` | 493 casos: 490 aprobados, 3 omitidos, 0 fallos |
-| `lintFullDebug` | 0 errores, 289 advertencias, 13 sugerencias |
-| `lintPlaystoreDebug` | 0 errores, 331 advertencias, 13 sugerencias |
+| `testFullDebugUnitTest` | 505 casos: 503 aprobados, 2 omitidos, 0 fallos |
+| `testPlaystoreDebugUnitTest` | 505 casos: 502 aprobados, 3 omitidos, 0 fallos |
+| `lintFullDebug` | 0 errores, 292 advertencias, 13 sugerencias |
+| `lintPlaystoreDebug` | 0 errores, 334 advertencias, 13 sugerencias |
 | `assembleFullDebug`, `assembleFullFieldTest`, `assemblePlaystoreDebug` | Correctos |
 
-Las omisiones están condicionadas por variante en `DeveloperRuntimeGateTest` y `SettingsNavigationUiTest`. Las suites incluyen `SettingsContrastTest`, `HomeDashboardUiTest`, `MapSearchUiTest`, `PlaceSearchProviderTest`, `MapWeatherUiTest`, `WeatherProviderTest`, `MotorcycleUiTest`, `TripHistoryRepositoryTest` y `TripHistoryUiTest`.
+Las omisiones están condicionadas por variante en `DeveloperRuntimeGateTest` y `SettingsNavigationUiTest`. Las suites incluyen `SettingsContrastTest`, `HomeDashboardUiTest`, `MapSearchUiTest`, `PrepareTripUiTest`, `FavoriteDestinationsTest`, `PlaceSearchProviderTest`, `MapWeatherUiTest`, `WeatherProviderTest`, `MotorcycleUiTest`, `TripHistoryRepositoryTest` y `TripHistoryUiTest`.
 
 En el ajuste de Mapa se ejecutaron `TripMapUiTest`, `MapSearchUiTest` y `SettingsContrastTest` (34 pruebas, sin fallos). Se instaló Full FieldTest en el Samsung S22+; la vista completa quedó revisada en modo oscuro con fuente al 100 % y 200 %. GPS permaneció apagado y no se inició sesión. La cartografía local mostrada era el estado esperado sin ubicación.
 
@@ -135,6 +158,7 @@ A fuente 200 %, Buscar queda completo en la primera pantalla de 360 × 800 dp; e
 - En la primera pasada no había dispositivo conectado. Después se instaló Full FieldTest por ADB en el Samsung S22+ (`SM-S906U`), en su paquete separado. Se revisó en Mapa la nueva distribución a fuente 100 % y 200 %, además del arranque en frío en Inicio, historial vacío, Clima desactivado, acceso a Mi Moto y hoja de búsqueda. No se inició un viaje ni se modificaron permisos durante esta verificación.
 - En el pulido de Inicio se repitió la revisión física en Full FieldTest: búsqueda visible como primera acción, resumen plegado, hoja sin teclado al abrir y categoría Farmacia rellenando el campo. La revisión física no confirmó una respuesta de Nominatim; la presentación de resultados, errores, sugerencias locales y el envío explícito se comprueban en las pruebas automatizadas.
 - La revisión física del APK fusionado con los commits `cae56e9` y `22c49ae` quedó bloqueada en esta sesión: el S22+ aparece como `unauthorized` en ADB y requiere autorización en el teléfono. No se modificó el dispositivo ni se instaló ese APK; la validación de la fusión es automatizada.
+- «Preparar viaje» está validado por pruebas Compose en oscuro y al 200 %, pero el render del mapa centrado, el contraste en claro y las acciones externas con Waze/Maps instalados siguen pendientes de revisión física en el S22+.
 - Ruta vial real Valhalla/OSM, desvío/recálculo, ETA y tráfico siguen fuera de alcance; la ruta propia es experimental.
 - GPS en movimiento, casco/Bluetooth, foco de audio, ducking y reanudación de música requieren prueba física.
 - La observación de Waze/Maps por notificación/accesibilidad no se modifica aquí; una solicitud despachada no confirma ruta.
@@ -144,8 +168,8 @@ A fuente 200 %, Buscar queda completo en la primera pantalla de 360 × 800 dp; e
 ## Punto de continuación
 
 1. Conectar el Samsung S22+ (USB con depuración autorizada) y comprobar `adb devices -l`. Instalar `app/build/outputs/apk/full/fieldTest/app-full-fieldTest.apk` con `adb install -r` para probar con el paquete de campo `com.gust4av033.appcopilotomoto.pruebas`. Full Debug y Playstore Debug comparten el ID de la app principal; usar la variante y la firma que correspondan al dispositivo.
-2. Revisar capturas 200% en dispositivo y contraste de vidrio claro/oscuro.
-3. Validar búsqueda real, selección sin arranque de ruta, permiso GPS, viaje real con casco/Bluetooth, vuelta desde Waze/Maps, recuperación de audio y exportación. Confirmar que abrir Inicio/Clima/Comandos no active micrófono ni GPS.
+2. Revisar capturas 200% en dispositivo y contraste de vidrio claro/oscuro, incluida la nueva vista previa de destino con mapa centrado.
+3. Validar búsqueda real, selección sin arranque de ruta, favoritos locales, compartir destino, apertura/volver desde Waze/Maps, permiso GPS, viaje real con casco/Bluetooth, recuperación de audio y exportación. Confirmar que abrir Inicio/Clima/Comandos/Preparar viaje no active micrófono ni GPS.
 4. Si aparece deuda visual, anotarla en esta nota o en `QA_PROGRESS.md` sin renumerar documentos maestros.
 
 Para reproducir localmente: abrir `feature/midnight-cockpit-evolution` con Android Studio, usar el JDK de Gradle del proyecto y configurar el SDK local. Ejecutar los comandos de verificación anteriores y `:app:testFullDebugUnitTest --tests '*VisualGlassCaptureTest'` para regenerar los renders. No es necesario modificar `local.properties` en Git.

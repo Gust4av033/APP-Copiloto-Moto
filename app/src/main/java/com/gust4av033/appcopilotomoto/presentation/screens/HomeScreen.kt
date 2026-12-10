@@ -54,6 +54,7 @@ import com.gust4av033.appcopilotomoto.presentation.components.QuickLink
 import com.gust4av033.appcopilotomoto.presentation.components.SupportingText
 import com.gust4av033.appcopilotomoto.presentation.components.conditionLabel
 import com.gust4av033.appcopilotomoto.presentation.components.weatherStatus
+import com.gust4av033.appcopilotomoto.presentation.preparedDestination
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 import java.time.Instant
@@ -112,15 +113,9 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
             }
         }
 
-        val destination = if (state.tripActive) state.navigationContext.ownDestination
-            else state.nextTripTarget ?: state.nextTripDestination?.let { saved ->
-                when (saved) {
-                    NavigationDestination.HOME -> parseCoordinates(saved.label, state.navigationHomeCoordinates)
-                    NavigationDestination.WORK -> parseCoordinates(saved.label, state.navigationWorkCoordinates)
-                }
-            }
-        destination?.let { target ->
+        state.preparedDestination()?.let { target ->
             DestinationPreview(target, liveFix, actions, manualAllowed,
+                onPrepare = { onNavigate(CopilotScreen.PREPARE_TRIP) },
                 onOpenMap = { onNavigate(CopilotScreen.MAP) })
         }
 
@@ -160,6 +155,7 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
             workTarget = parseCoordinates(state.navigationWorkAddress.ifBlank { NavigationDestination.WORK.label },
                 state.navigationWorkCoordinates),
             recents = state.placeSearchRecents,
+            favorites = state.placeSearchFavorites,
             reference = liveFix?.let { TargetDestination("", it.latitude, it.longitude) },
             onDismiss = { searchOpen = false },
             onSearch = actions.onPlaceSearch,
@@ -168,6 +164,7 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
             onUseAsDestination = { target ->
                 actions.onUseAsDestination(target)
                 searchOpen = false
+                onNavigate(CopilotScreen.PREPARE_TRIP)
             },
             onClearRecents = actions.onClearPlaceSearchRecents
         )
@@ -257,6 +254,7 @@ private fun DestinationPreview(
     fix: LocationSample?,
     actions: CopilotActions,
     allowed: Boolean,
+    onPrepare: () -> Unit,
     onOpenMap: () -> Unit
 ) {
     val distance = fix?.let { distanceMeters(it.latitude, it.longitude, target.latitude, target.longitude) }
@@ -276,6 +274,10 @@ private fun DestinationPreview(
                 stringResource(R.string.home_dashboard_destination_linear, formatDistance(distance))
             else stringResource(R.string.map_search_distance_unknown))
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                ActionButton(stringResource(R.string.module_prepare_trip), tone = ActionTone.PRIMARY,
+                    iconRes = R.drawable.ic_trip,
+                    modifier = Modifier.fillMaxWidth().testTag("home_destination_prepare"),
+                    onClick = onPrepare)
                 ActionButton(stringResource(R.string.home_dashboard_view_map), tone = ActionTone.SECONDARY,
                     iconRes = R.drawable.ic_map, modifier = Modifier.fillMaxWidth(), onClick = onOpenMap)
                 ActionButton(stringResource(R.string.trip_destination_clear), tone = ActionTone.DESTRUCTIVE,

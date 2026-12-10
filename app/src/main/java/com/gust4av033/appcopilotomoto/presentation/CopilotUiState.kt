@@ -4,7 +4,10 @@ import androidx.compose.runtime.Immutable
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.ContactChatCapability
 import com.gust4av033.appcopilotomoto.MusicPlayer
+import com.gust4av033.appcopilotomoto.NavigationDestination
+import com.gust4av033.appcopilotomoto.TargetDestination
 import com.gust4av033.appcopilotomoto.TripCallPhase
+import com.gust4av033.appcopilotomoto.parseCoordinates
 
 enum class CopilotScreen(val titleRes: Int, val iconRes: Int, val inMainNavigation: Boolean = true) {
     HOME(R.string.nav_home, R.drawable.ic_home),
@@ -13,6 +16,7 @@ enum class CopilotScreen(val titleRes: Int, val iconRes: Int, val inMainNavigati
     TRIP(R.string.nav_trip, R.drawable.ic_trip),
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
     WEATHER(R.string.weather_title, R.drawable.ic_weather, inMainNavigation = false),
+    PREPARE_TRIP(R.string.module_prepare_trip, R.drawable.ic_trip, inMainNavigation = false),
     COMMANDS(R.string.nav_commands, R.drawable.ic_commands, inMainNavigation = false),
     DIAGNOSTICS(R.string.settings_basic_help, R.drawable.ic_help, inMainNavigation = false),
     TESTS(R.string.nav_tests, R.drawable.ic_tests, inMainNavigation = false)
@@ -184,6 +188,7 @@ data class CopilotUiState(
     val placeSearchConsented: Boolean = false,
     val placeSearchEndpoint: String = com.gust4av033.appcopilotomoto.PlaceSearchPreferences.DEFAULT_ENDPOINT,
     val placeSearchRecents: List<com.gust4av033.appcopilotomoto.TargetDestination> = emptyList(),
+    val placeSearchFavorites: List<com.gust4av033.appcopilotomoto.TargetDestination> = emptyList(),
     val nextTripTarget: com.gust4av033.appcopilotomoto.TargetDestination? = null,
     val weather: com.gust4av033.appcopilotomoto.WeatherUiState = com.gust4av033.appcopilotomoto.WeatherUiState(),
     val tripContextReport: String = "",
@@ -230,6 +235,16 @@ data class CopilotUiState(
 fun CopilotScreen.visibleFor(state: CopilotUiState): CopilotScreen =
     if (this == CopilotScreen.TESTS && !state.developerEnabled) CopilotScreen.DIAGNOSTICS else this
 
+/** Destino real ya elegido: el de la sesión activa o el preparado para el próximo viaje. */
+fun CopilotUiState.preparedDestination(): TargetDestination? =
+    if (tripActive) navigationContext.ownDestination
+    else nextTripTarget ?: nextTripDestination?.let { saved ->
+        when (saved) {
+            NavigationDestination.HOME -> parseCoordinates(saved.label, navigationHomeCoordinates)
+            NavigationDestination.WORK -> parseCoordinates(saved.label, navigationWorkCoordinates)
+        }
+    }
+
 /** La Activity adapta estas acciones al runtime existente. Los previews usan callbacks vacíos. */
 data class CopilotActions(
     val onMapOnlineChange: (Boolean) -> Unit = {},
@@ -262,6 +277,9 @@ data class CopilotActions(
     val onPlaceSearchCancel: () -> Unit = {},
     val onPlaceSearchConfiguration: (String, Boolean) -> Unit = { _, _ -> },
     val onClearPlaceSearchRecents: () -> Unit = {},
+    val onToggleFavorite: (com.gust4av033.appcopilotomoto.TargetDestination) -> Unit = {},
+    val onShareDestination: (com.gust4av033.appcopilotomoto.TargetDestination) -> Unit = {},
+    val onOpenExternalDestination: (com.gust4av033.appcopilotomoto.TargetDestination) -> Unit = {},
     val onUseAsDestination: (com.gust4av033.appcopilotomoto.TargetDestination) -> Unit = {},
     val onCalculateRoadRoute: () -> Unit = {},
     val onCancelRoadRoute: () -> Unit = {},

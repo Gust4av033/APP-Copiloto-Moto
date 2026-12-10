@@ -30,9 +30,6 @@
     <string name="module_motorcycle">Mi Moto</string>
     <string name="module_motorcycle_detail">Registrar tu motocicleta, kilometraje y recordatorios de mantenimiento.</string>
     <string name="module_prepare_trip">Preparar viaje</string>
-    <string name="module_prepare_trip_detail">Revisar destino, ruta, clima y autonomía antes de salir.</string>
-    <string name="module_history">Mis viajes</string>
-    <string name="module_history_detail">Consultar recorridos, duración y resúmenes cuando exista la bitácora.</string>
     <string name="trip_audio_check">Audio del viaje</string>
     <string name="trip_audio_check_hint">Compará la salida de música antes, durante y después de la sesión con la moto detenida. El número de volumen no mide la intensidad real.</string>
     <string name="trip_sco_observed">La ruta de comunicación actual es Bluetooth SCO. Puede reducir la calidad o intensidad de la música. En modo botón, se usa temporalmente para la orden.</string>

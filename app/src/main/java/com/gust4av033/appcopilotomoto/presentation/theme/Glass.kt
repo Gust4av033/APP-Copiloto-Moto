@@ -176,6 +176,8 @@ object Glass {
     val screenPadding = 20.dp
     val dashboardGap = 12.dp
     val dashboardMapHeight = 236.dp
+    val prepareMapHeight = 260.dp
+    const val destinationPreviewZoom = 13.0
     val metricTileHeight = 92.dp
     val listRowMinHeight = 64.dp
     val chipHeight = 48.dp

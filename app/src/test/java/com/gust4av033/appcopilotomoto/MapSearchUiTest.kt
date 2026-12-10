@@ -152,6 +152,19 @@ class MapSearchUiTest {
         assertEquals(0, cleared)
     }
 
+    @Test fun favoritesAreListedAndUseDestinationWithoutRemoteSearch() {
+        val favorite = TargetDestination("Mirador", 13.75, -89.25)
+        var used: TargetDestination? = null
+        var searches = 0
+        app(idle().copy(placeSearchFavorites = listOf(favorite)),
+            CopilotActions(onUseAsDestination = { used = it }, onPlaceSearch = { searches++ }))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_favorite_0").assertExists()
+        compose.onNodeWithTag("map_search_favorite_0").performScrollTo().onChild().performClick()
+        assertEquals(favorite, used)
+        assertEquals(0, searches)
+    }
+
     @Test fun errorOffersRetryAndLoadingOffersCancel() {
         var searches = 0
         var cancels = 0

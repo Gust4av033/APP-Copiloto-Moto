@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
     private var placeSearchConsented by mutableStateOf(false)
     private var placeSearchEndpoint by mutableStateOf(PlaceSearchPreferences.DEFAULT_ENDPOINT)
     private var placeSearchRecents by mutableStateOf<List<TargetDestination>>(emptyList())
+    private var placeSearchFavorites by mutableStateOf<List<TargetDestination>>(emptyList())
     companion object {
         // Process-owned serial worker keeps photo/DB changes ordered across Activity recreation.
         private val motorcycleWorker = Executors.newSingleThreadExecutor()
@@ -77,8 +78,8 @@ class MainActivity : ComponentActivity() {
         val here = fix?.takeIf { !it.isSimulated }?.let { TargetDestination("", it.latitude, it.longitude) }
         val destination = if (TripTestState.running) TripNavigationState.context.ownDestination
             else nextTripTarget ?: nextTripDestination?.let { NavigationPreferences.coordinates(this, it) }
-        weatherController.update(selectedScreen == CopilotScreen.MAP || selectedScreen == CopilotScreen.WEATHER,
-            here, destination)
+        weatherController.update(selectedScreen == CopilotScreen.MAP || selectedScreen == CopilotScreen.WEATHER ||
+            selectedScreen == CopilotScreen.PREPARE_TRIP, here, destination)
     }
     private var mapOnlineEnabled by mutableStateOf(false)
     private var firstRunGuideVisible by mutableStateOf(false)
@@ -277,6 +278,39 @@ class MainActivity : ComponentActivity() {
         }.onFailure { showTripHistoryNotice(R.string.trip_export_failed) }
     }
 
+    private fun shareDestination(target: TargetDestination) {
+        val geo = "geo:${target.latitude},${target.longitude}?q=${target.latitude},${target.longitude}" +
+            "(${Uri.encode(target.label)})"
+        val text = getString(R.string.prepare_share_text, target.label, geo)
+        runCatching {
+            val share = Intent(Intent.ACTION_SEND).setType("text/plain")
+                .putExtra(Intent.EXTRA_TEXT, text)
+            startActivity(Intent.createChooser(share, getString(R.string.prepare_share_chooser)))
+        }.onFailure {
+            configurationNotice = getString(R.string.prepare_share_failed)
+            Toast.makeText(this, configurationNotice, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    /** Abre el destino en el navegador elegido; una solicitud no confirma una ruta activa. */
+    private fun openExternalDestination(target: TargetDestination) {
+        val intent = when (navigationProvider) {
+            NavigationApp.WAZE -> Intent(Intent.ACTION_VIEW, Uri.parse(wazeDestinationLink(target)))
+                .setPackage(NavigationApp.WAZE.packageName)
+            NavigationApp.GOOGLE_MAPS ->
+                googleMapsNavigationIntent("${target.latitude},${target.longitude}")
+        }
+        if (intent.resolveActivity(packageManager) == null) {
+            configurationNotice = getString(R.string.prepare_external_missing, navigationProvider.label)
+            Toast.makeText(this, configurationNotice, Toast.LENGTH_LONG).show()
+            return
+        }
+        runCatching { startActivity(intent) }.onFailure {
+            configurationNotice = getString(R.string.prepare_external_missing, navigationProvider.label)
+            Toast.makeText(this, configurationNotice, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun exportStoredTrip(id: String?, gpx: Boolean) {
         if (audioBusy()) return
         motorcycleWorker.execute {
@@ -466,7 +500,8 @@ class MainActivity : ComponentActivity() {
             nextTripDestination, nextTripTarget, TripNavigationState.context.ownDestination) {
             updateWeather()
             if (selectedScreen == CopilotScreen.MAP || selectedScreen == CopilotScreen.HOME ||
-                selectedScreen == CopilotScreen.WEATHER) lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                selectedScreen == CopilotScreen.WEATHER || selectedScreen == CopilotScreen.PREPARE_TRIP)
+                lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 while (true) { updateWeather(); delay(5_000) }
             }
         }
@@ -598,6 +633,7 @@ class MainActivity : ComponentActivity() {
             placeSearchConsented = placeSearchConsented,
             placeSearchEndpoint = placeSearchEndpoint,
             placeSearchRecents = placeSearchRecents,
+            placeSearchFavorites = placeSearchFavorites,
             nextTripTarget = nextTripTarget,
             observedRoute = observedRoute,
             observedRouteAtElapsedMs = routeNow,
@@ -893,6 +929,11 @@ class MainActivity : ComponentActivity() {
                     PlaceSearchRecents.clear(this@MainActivity)
                     placeSearchRecents = emptyList()
                 },
+                onToggleFavorite = { target ->
+                    placeSearchFavorites = FavoriteDestinations.toggle(this@MainActivity, target)
+                },
+                onShareDestination = { target -> shareDestination(target) },
+                onOpenExternalDestination = { target -> openExternalDestination(target) },
                 onPlaceSearchConfiguration = { endpoint, consent ->
                     if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
                         configurationNotice = getString(R.string.road_route_stop_required)
@@ -1191,6 +1232,7 @@ class MainActivity : ComponentActivity() {
         placeSearchEndpoint = PlaceSearchPreferences(this).endpoint()
         placeSearchConsented = PlaceSearchPreferences(this).consented()
         placeSearchRecents = PlaceSearchRecents.list(this)
+        placeSearchFavorites = FavoriteDestinations.list(this)
         mapOnlineEnabled = TripMapPreferences(this).onlineEnabled()
         if (selectedScreen == CopilotScreen.MOTORCYCLE) motorcycleWork()
         tripLocationEnabled = settingsStore.tripLocationEnabled()
