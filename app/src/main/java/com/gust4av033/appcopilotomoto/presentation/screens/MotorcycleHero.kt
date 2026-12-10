@@ -75,4 +75,3 @@ internal fun MotoKpi(title: String, value: String, modifier: Modifier, onClick: 
         Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
     }
 }
-

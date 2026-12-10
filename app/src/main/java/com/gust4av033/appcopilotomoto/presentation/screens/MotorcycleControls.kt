@@ -105,4 +105,3 @@ internal fun specValue(value: String): String = when (value) {
     "" -> stringResource(R.string.motorcycle_unknown)
     else -> value
 }
-

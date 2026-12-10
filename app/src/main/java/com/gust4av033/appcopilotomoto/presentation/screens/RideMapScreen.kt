@@ -681,4 +681,3 @@ private fun RideMapDockButton(
             maxLines = 1, overflow = TextOverflow.Ellipsis)
     }
 }
-
