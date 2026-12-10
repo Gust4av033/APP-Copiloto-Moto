@@ -1,0 +1,3 @@
+# Copiá este archivo como .dev.vars (ignorado por Git) para pruebas locales con `npx wrangler dev`.
+# Nunca subás claves reales al repositorio ni las incluyas en la APK.
+GEOAPIFY_API_KEY=REEMPLAZAR_CON_TU_CLAVE_GEOAPIFY

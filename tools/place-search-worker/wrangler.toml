@@ -1,0 +1,11 @@
+name = "app-copiloto-place-search"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+ALLOWED_COUNTRY_CODE = "sv"
+MAX_RESULTS = "8"
+CACHE_TTL_SECONDS = "21600"
+UPSTREAM_TIMEOUT_MS = "8000"
+RATE_LIMIT_MAX_REQUESTS = "30"
+RATE_LIMIT_WINDOW_SECONDS = "60"

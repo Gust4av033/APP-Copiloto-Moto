@@ -58,34 +58,76 @@ internal interface PlaceSearchProvider {
     suspend fun search(query: String): List<PlaceSearchResult>
 }
 
+enum class PlaceSearchProviderMode(
+    val id: String,
+    val providerId: String,
+    val attribution: String,
+    val supportsLiveSuggestions: Boolean
+) {
+    NOMINIM_MANUAL(
+        id = "nominatim_manual",
+        providerId = "openstreetmap_nominatim",
+        attribution = "© OpenStreetMap contributors",
+        supportsLiveSuggestions = false
+    ),
+    GEOAPIFY_WORKER(
+        id = "geoapify_worker",
+        providerId = "geoapify_worker",
+        attribution = "Powered by Geoapify · © OpenStreetMap contributors",
+        supportsLiveSuggestions = true
+    );
+
+    companion object {
+        fun fromId(id: String?): PlaceSearchProviderMode =
+            entries.firstOrNull { it.id == id } ?: NOMINIM_MANUAL
+    }
+}
+
 /**
- * Adaptador Nominatim (OpenStreetMap). Sin clave ni contratación: endpoint público
- * de la OSMF con su política de uso (máx. 1 petición/s en total, User-Agent válido,
- * atribución © OpenStreetMap contributors, con espera viva limitada y sin bulk; ver la nota
- * de trazabilidad). El endpoint es configurable en el teléfono para poder cambiar
- * de servicio sin actualizar la app, como exige esa política. No envía GPS, sesión
- * ni historial: solo el texto que la persona escribió.
+ * Adaptador Nominatim / Worker compatible (OpenStreetMap). Sin clave en la APK:
+ * endpoint público de la OSMF con su política de uso (máx. 1 petición/s en total,
+ * User-Agent válido, atribución visible, con búsqueda manual y sin bulk) o Worker
+ * propio HTTPS compatible. El endpoint es configurable en el teléfono para poder
+ * cambiar de servicio sin actualizar la app. No envía GPS, sesión ni historial:
+ * solo el texto que la persona escribió.
  */
 internal class NominatimPlaceSearchProvider(
     private val allowed: () -> Boolean,
     private val endpoint: () -> String,
     private val client: OkHttpClient = placeSearchClient(allowed),
-    private val countryCode: () -> String = { "SV" }
+    private val countryCode: () -> String = { "SV" },
+    private val mode: () -> PlaceSearchProviderMode = { PlaceSearchProviderMode.NOMINIM_MANUAL }
 ) : PlaceSearchProvider {
 
-    // Caché solo en memoria (la política pide cachear): no persiste consultas ni coordenadas.
-    private val cache = object : LinkedHashMap<String, List<PlaceSearchResult>>(16, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, List<PlaceSearchResult>>?) =
+    private data class CacheKey(
+        val providerId: String,
+        val endpoint: String,
+        val countryCode: String,
+        val query: String
+    )
+
+    // Caché solo en memoria aislada por proveedor/endpoint normalizado, país y consulta.
+    private val cache = object : LinkedHashMap<CacheKey, List<PlaceSearchResult>>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<CacheKey, List<PlaceSearchResult>>?) =
             size > MAX_CACHE
     }
 
     override suspend fun search(query: String): List<PlaceSearchResult> {
         require(PlaceSearchParser.valid(query.trim())) { "invalid query" }
         val trimmed = query.trim()
-        synchronized(cache) { cache[trimmed.lowercase()] }?.let { return it }
         if (!allowed()) throw PlaceSearchException(PlaceSearchFailure.CONSENT)
-        val url = searchUrl(endpoint(), trimmed)
+        val rawEndpoint = endpoint()
+        val url = searchUrl(rawEndpoint, trimmed)
             ?: throw PlaceSearchException(PlaceSearchFailure.CONFIGURATION)
+        val activeMode = PlaceSearchPreferences.effectiveMode(rawEndpoint, mode())
+        val localCountry = countryCode().trim().uppercase(Locale.US).ifBlank { "SV" }
+        val cacheKey = CacheKey(
+            providerId = activeMode.providerId,
+            endpoint = PlaceSearchPreferences.normalizeEndpoint(rawEndpoint).lowercase(Locale.US),
+            countryCode = localCountry,
+            query = trimmed.lowercase(Locale.US)
+        )
+        synchronized(cache) { cache[cacheKey] }?.let { return it }
         val request = Request.Builder().url(url).build()
         val body = suspendCancellableCoroutine<String> { continuation ->
             val call: Call = client.newCall(request)
@@ -114,8 +156,8 @@ internal class NominatimPlaceSearchProvider(
             })
         }
         if (!allowed()) throw PlaceSearchException(PlaceSearchFailure.CONSENT)
-        val results = parseResults(body, countryCode())
-        synchronized(cache) { cache[trimmed.lowercase()] = results }
+        val results = parseResults(body, localCountry, activeMode.providerId, activeMode.attribution)
+        synchronized(cache) { cache[cacheKey] = results }
         return results
     }
 
@@ -143,8 +185,13 @@ internal class NominatimPlaceSearchProvider(
                 .build()
         }
 
-        /** Parsea la respuesta jsonv2; descarta entradas sin coordenadas finitas válidas. */
-        internal fun parseResults(body: String, localCountryCode: String = "SV"): List<PlaceSearchResult> = runCatching {
+        /** Parsea la respuesta jsonv2; descarta entradas sin coordenadas finitas válidas y conserva el orden relevante. */
+        internal fun parseResults(
+            body: String,
+            localCountryCode: String = "SV",
+            providerId: String = PROVIDER_ID,
+            attribution: String = ATTRIBUTION
+        ): List<PlaceSearchResult> = runCatching {
             val array = JSONArray(body)
             val parsed = buildList {
                 for (i in 0 until array.length()) {
@@ -157,7 +204,7 @@ internal class NominatimPlaceSearchProvider(
                     if (name.isEmpty()) continue
                     val countryCode = item.optJSONObject("address")?.optString("country_code")
                         ?.trim()?.uppercase().orEmpty()
-                    runCatching { add(PlaceSearchResult(name, display, lat, lon, countryCode)) }
+                    runCatching { add(PlaceSearchResult(name, display, lat, lon, countryCode, providerId, attribution)) }
                 }
             }
             val local = localCountryCode.trim().uppercase()
@@ -182,17 +229,41 @@ internal class PlaceSearchPreferences(context: Context) {
     private val prefs = context.applicationContext.getSharedPreferences("place_search", Context.MODE_PRIVATE)
     fun endpoint(): String = prefs.getString("endpoint", DEFAULT_ENDPOINT).orEmpty()
     fun consented(): Boolean = prefs.getBoolean(CONSENT_KEY, false)
-    fun save(endpoint: String, consent: Boolean) {
+    fun mode(): PlaceSearchProviderMode =
+        effectiveMode(endpoint(), PlaceSearchProviderMode.fromId(prefs.getString(MODE_KEY, null)))
+
+    fun save(
+        endpoint: String,
+        consent: Boolean,
+        mode: PlaceSearchProviderMode = PlaceSearchProviderMode.NOMINIM_MANUAL
+    ) {
         require(validEndpoint(endpoint)) { "endpoint" }
+        val normalized = normalizeEndpoint(endpoint)
+        val resolvedMode = effectiveMode(normalized, mode)
         PlaceSearchRuntime.cancel()
-        prefs.edit().putString("endpoint", endpoint.trim().removeSuffix("/"))
-            .putBoolean(CONSENT_KEY, consent).apply()
+        prefs.edit().putString("endpoint", normalized)
+            .putBoolean(CONSENT_KEY, consent)
+            .putString(MODE_KEY, resolvedMode.id)
+            .apply()
     }
     companion object {
         const val DEFAULT_ENDPOINT = "https://nominatim.openstreetmap.org"
         private const val CONSENT_KEY = "place_search_consent_v1"
+        private const val MODE_KEY = "place_search_provider_mode_v1"
+
+        fun normalizeEndpoint(endpoint: String): String = endpoint.trim().removeSuffix("/")
+
+        fun effectiveMode(endpoint: String, mode: PlaceSearchProviderMode): PlaceSearchProviderMode {
+            val normalized = normalizeEndpoint(endpoint)
+            if (normalized.equals(DEFAULT_ENDPOINT, ignoreCase = true)) return PlaceSearchProviderMode.NOMINIM_MANUAL
+            return mode
+        }
+
+        fun supportsLiveAutocomplete(endpoint: String, mode: PlaceSearchProviderMode): Boolean =
+            effectiveMode(endpoint, mode).supportsLiveSuggestions && validEndpoint(endpoint)
+
         fun validEndpoint(endpoint: String): Boolean {
-            val url = endpoint.trim().removeSuffix("/").let { if (it.endsWith("/search")) it else "$it/search" }
+            val url = normalizeEndpoint(endpoint).let { if (it.endsWith("/search")) it else "$it/search" }
                 .toHttpUrlOrNull() ?: return false
             return url.scheme == "https" && url.host.isNotBlank() && url.username.isEmpty() && url.password.isEmpty()
         }
@@ -273,7 +344,8 @@ internal object PlaceSearchRuntime {
         val current = provider ?: NominatimPlaceSearchProvider(
             allowed = { PlaceSearchPreferences(app).consented() },
             endpoint = { PlaceSearchPreferences(app).endpoint() },
-            countryCode = { placeSearchCountryCode(app) }
+            countryCode = { placeSearchCountryCode(app) },
+            mode = { PlaceSearchPreferences(app).mode() }
         ).also { provider = it }
         coordinator.search(query, current)
     }

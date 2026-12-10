@@ -169,4 +169,55 @@ class PlaceSearchProviderTest {
         assertTrue(states.any { it.status == PlaceSearchStatus.LOADING })
         coordinator.cancel()
     }
+
+    @Test fun cacheIsIsolatedByEndpointCountryAndProviderMode() = runBlocking {
+        var endpoint = "https://nominatim.openstreetmap.org"
+        var mode = PlaceSearchProviderMode.NOMINIM_MANUAL
+        var country = "SV"
+        var calls = 0
+        val client = OkHttpClient.Builder().addInterceptor { chain ->
+            calls++
+            val host = chain.request().url.host
+            val body = if (host == "worker.example") {
+                """[{"name":"UES Worker","display_name":"Universidad de El Salvador, San Salvador","lat":"13.7159","lon":"-89.2033","address":{"country_code":"sv"}}]"""
+            } else {
+                """[{"name":"UES Nominatim","display_name":"Universidad de El Salvador, San Salvador","lat":"13.7159","lon":"-89.2033","address":{"country_code":"sv"}}]"""
+            }
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("ok").body(body.toResponseBody()).build()
+        }.build()
+        val provider = NominatimPlaceSearchProvider(
+            allowed = { true },
+            endpoint = { endpoint },
+            client = client,
+            countryCode = { country },
+            mode = { mode }
+        )
+
+        val nominatimResults = provider.search("universidad")
+        assertEquals(1, calls)
+        assertEquals("UES Nominatim", nominatimResults.single().name)
+        assertEquals("openstreetmap_nominatim", nominatimResults.single().providerId)
+        assertEquals("© OpenStreetMap contributors", nominatimResults.single().attribution)
+
+        // Cambiar endpoint/modo no devuelve la caché de Nominatim.
+        endpoint = "https://worker.example/"
+        mode = PlaceSearchProviderMode.GEOAPIFY_WORKER
+        val workerResults = provider.search("universidad")
+        assertEquals(2, calls)
+        assertEquals("UES Worker", workerResults.single().name)
+        assertEquals("geoapify_worker", workerResults.single().providerId)
+        assertEquals("Powered by Geoapify · © OpenStreetMap contributors", workerResults.single().attribution)
+
+        // Mismo endpoint normalizado sin barra final sí reutiliza su propia caché.
+        endpoint = "https://worker.example"
+        assertEquals("UES Worker", provider.search("UNIVERSIDAD").single().name)
+        assertEquals(2, calls)
+
+        // Cambiar país también aísla la clave de caché.
+        country = "GT"
+        provider.search("universidad")
+        assertEquals(3, calls)
+        client.dispatcher.executorService.shutdown()
+    }
 }

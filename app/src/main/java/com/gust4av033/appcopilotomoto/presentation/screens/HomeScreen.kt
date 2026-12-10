@@ -148,6 +148,7 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
         MapSearchSheet(
             consented = state.placeSearchConsented,
             endpoint = state.placeSearchEndpoint,
+            providerMode = state.placeSearchProviderMode,
             search = state.placeSearch,
             manualAllowed = manualAllowed,
             homeTarget = parseCoordinates(state.navigationHomeAddress.ifBlank { NavigationDestination.HOME.label },

@@ -64,33 +64,95 @@ class MapSearchUiTest {
     }
 
     @Test fun withoutSeparateConsentSearchIsBlockedUntilUserAuthorizes() {
-        var saved: Pair<String, Boolean>? = null
+        var saved: Triple<String, Boolean, PlaceSearchProviderMode>? = null
         var searches = 0
         app(idle(consented = false), CopilotActions(
             onPlaceSearch = { searches++ },
-            onPlaceSearchConfiguration = { endpoint, consent -> saved = endpoint to consent }))
+            onPlaceSearchConfiguration = { endpoint, consent, mode -> saved = Triple(endpoint, consent, mode) }))
         compose.onNodeWithTag("map_search").performClick()
         compose.onNodeWithTag("map_search_submit").onChild().assertIsNotEnabled()
         compose.onNodeWithText("Autorizar búsqueda en Internet").performClick()
         compose.onNodeWithText("Al buscar, APP enviará solo el texto que escribas (máx. 160 caracteres) al servicio indicado abajo, por HTTPS. No envía tu GPS, historial, audio ni sesión, y esas consultas no se guardan en el diagnóstico. El servicio puede ver el texto y tu dirección IP. Este permiso es solo para buscar lugares: no autoriza rutas de Valhalla, mapas ni clima.").assertExists()
         compose.onNodeWithTag("map_search_field").performTextInput("plaza")
         compose.onNodeWithTag("map_search_submit").onChild().assertIsNotEnabled()
-        compose.onNodeWithText("Autorizo enviar mis búsquedas de lugares a este servicio").performClick()
+        compose.onNodeWithText("Autorizo enviar mis búsquedas de lugares a este servicio").performScrollTo().performClick()
+        compose.onNodeWithTag("place_search_save_consent").performScrollTo()
         compose.onNodeWithTag("place_search_save_consent").onChild().assertIsEnabled()
         compose.onNodeWithTag("place_search_save_consent").onChild().performClick()
-        assertEquals(PlaceSearchPreferences.DEFAULT_ENDPOINT to true, saved)
+        assertEquals(Triple(PlaceSearchPreferences.DEFAULT_ENDPOINT, true, PlaceSearchProviderMode.NOMINIM_MANUAL), saved)
         assertEquals(0, searches)
     }
 
-    @Test fun liveSearchSendsTrimmedQueryAfterPauseForCompatibleEndpoint() {
+    @Test fun customEndpointWithoutExplicitCompatibleModeRemainsManual() {
         var sent: String? = null
-        app(idle().copy(placeSearchEndpoint = "https://places.example"),
+        app(idle().copy(placeSearchEndpoint = "https://places.example",
+            placeSearchProviderMode = PlaceSearchProviderMode.NOMINIM_MANUAL),
             CopilotActions(onPlaceSearch = { sent = it }))
         compose.onNodeWithTag("map_search").performClick()
-        compose.onNodeWithTag("map_search_field").performTextInput("  plaza central  ")
-        compose.mainClock.advanceTimeBy(1_150)
+        compose.onNodeWithTag("map_search_field").performTextInput("plaza central")
+        compose.mainClock.advanceTimeBy(1_500)
         compose.waitForIdle()
-        assertEquals("plaza central", sent) // búsqueda viva tras pausa breve
+        assertEquals(null, sent)
+    }
+
+    @Test fun liveSearchStartsAtThreeCharsAfterPauseAndDoesNotDuplicateOnSubmit() {
+        val sent = mutableListOf<String>()
+        app(idle(PlaceSearchSessionState(PlaceSearchStatus.RESULTS, listOf(fixtureResult)))
+            .copy(
+                placeSearchEndpoint = "https://places.example",
+                placeSearchProviderMode = PlaceSearchProviderMode.GEOAPIFY_WORKER
+            ),
+            CopilotActions(onPlaceSearch = { sent.add(it) }))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_field").performTextInput("pl")
+        compose.mainClock.advanceTimeBy(450)
+        compose.waitForIdle()
+        assertEquals(emptyList<String>(), sent)
+
+        compose.onNodeWithTag("map_search_field").performTextReplacement("  plaza central  ")
+        compose.mainClock.advanceTimeBy(450)
+        compose.waitForIdle()
+        assertEquals(listOf("plaza central"), sent)
+
+        // Tocar Buscar con la misma consulta ya consultada no duplica la petición.
+        compose.onNodeWithTag("map_search_submit").onChild().performClick()
+        compose.waitForIdle()
+        assertEquals(listOf("plaza central"), sent)
+    }
+
+    @Test fun workerCompatibleOptInRequiresExplicitToggle() {
+        var saved: Triple<String, Boolean, PlaceSearchProviderMode>? = null
+        app(idle(consented = false), CopilotActions(
+            onPlaceSearchConfiguration = { endpoint, consent, mode -> saved = Triple(endpoint, consent, mode) }
+        ))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithText("Autorizar búsqueda en Internet").performScrollTo().performClick()
+        compose.onNodeWithTag("place_search_endpoint").performScrollTo().performTextReplacement("https://worker.example")
+        compose.onNodeWithTag("place_search_live_mode_toggle").performScrollTo().onChild().performClick()
+        compose.onNodeWithText("Autorizo enviar mis búsquedas de lugares a este servicio").performScrollTo().performClick()
+        compose.onNodeWithTag("place_search_save_consent").performScrollTo().onChild().performClick()
+        assertEquals(Triple("https://worker.example", true, PlaceSearchProviderMode.GEOAPIFY_WORKER), saved)
+    }
+
+    @Test fun workerResultsDisplayGeoapifyAttribution() {
+        val workerResult = PlaceSearchResult(
+            name = "Universidad de El Salvador",
+            address = "Universidad de El Salvador, San Salvador",
+            latitude = 13.7159,
+            longitude = -89.2033,
+            countryCode = "SV",
+            providerId = PlaceSearchProviderMode.GEOAPIFY_WORKER.providerId,
+            attribution = PlaceSearchProviderMode.GEOAPIFY_WORKER.attribution
+        )
+        app(idle(PlaceSearchSessionState(PlaceSearchStatus.RESULTS, listOf(workerResult))).copy(
+            placeSearchEndpoint = "https://worker.example",
+            placeSearchProviderMode = PlaceSearchProviderMode.GEOAPIFY_WORKER
+        ))
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_field").performTextInput("Universidad")
+        compose.mainClock.advanceTimeBy(450)
+        compose.waitForIdle()
+        compose.onNodeWithText("Fuente: geoapify_worker · Powered by Geoapify · © OpenStreetMap contributors").assertExists()
     }
 
     @Test fun publicNominatimRemainsManualSearchOnly() {

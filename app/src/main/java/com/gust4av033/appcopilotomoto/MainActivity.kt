@@ -62,6 +62,7 @@ class MainActivity : ComponentActivity() {
     private var roadRoutingConsented by mutableStateOf(false)
     private var placeSearchConsented by mutableStateOf(false)
     private var placeSearchEndpoint by mutableStateOf(PlaceSearchPreferences.DEFAULT_ENDPOINT)
+    private var placeSearchProviderMode by mutableStateOf(PlaceSearchProviderMode.NOMINIM_MANUAL)
     private var placeSearchRecents by mutableStateOf<List<TargetDestination>>(emptyList())
     private var placeSearchFavorites by mutableStateOf<List<TargetDestination>>(emptyList())
     companion object {
@@ -632,6 +633,7 @@ class MainActivity : ComponentActivity() {
             placeSearch = PlaceSearchRuntime.state,
             placeSearchConsented = placeSearchConsented,
             placeSearchEndpoint = placeSearchEndpoint,
+            placeSearchProviderMode = placeSearchProviderMode,
             placeSearchRecents = placeSearchRecents,
             placeSearchFavorites = placeSearchFavorites,
             nextTripTarget = nextTripTarget,
@@ -934,14 +936,16 @@ class MainActivity : ComponentActivity() {
                 },
                 onShareDestination = { target -> shareDestination(target) },
                 onOpenExternalDestination = { target -> openExternalDestination(target) },
-                onPlaceSearchConfiguration = { endpoint, consent ->
+                onPlaceSearchConfiguration = { endpoint, consent, mode ->
                     if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
                         configurationNotice = getString(R.string.road_route_stop_required)
                     } else runCatching {
-                        PlaceSearchPreferences(this@MainActivity).save(endpoint, consent)
+                        PlaceSearchPreferences(this@MainActivity).save(endpoint, consent, mode)
                     }.onSuccess {
-                        placeSearchEndpoint = PlaceSearchPreferences(this@MainActivity).endpoint()
-                        placeSearchConsented = PlaceSearchPreferences(this@MainActivity).consented()
+                        val prefs = PlaceSearchPreferences(this@MainActivity)
+                        placeSearchEndpoint = prefs.endpoint()
+                        placeSearchConsented = prefs.consented()
+                        placeSearchProviderMode = prefs.mode()
                     }.onFailure { configurationNotice = getString(R.string.place_search_error_configuration) }
                 },
                 // Solo fija el destino propio (sesión o preparado); no inicia viaje ni cálculo.
@@ -1229,8 +1233,10 @@ class MainActivity : ComponentActivity() {
         super.onResume()
         roadRoutingConfiguration = RoadRoutingPreferences(this).configuration()
         roadRoutingConsented = RoadRoutingPreferences(this).consented()
-        placeSearchEndpoint = PlaceSearchPreferences(this).endpoint()
-        placeSearchConsented = PlaceSearchPreferences(this).consented()
+        val searchPrefs = PlaceSearchPreferences(this)
+        placeSearchEndpoint = searchPrefs.endpoint()
+        placeSearchConsented = searchPrefs.consented()
+        placeSearchProviderMode = searchPrefs.mode()
         placeSearchRecents = PlaceSearchRecents.list(this)
         placeSearchFavorites = FavoriteDestinations.list(this)
         mapOnlineEnabled = TripMapPreferences(this).onlineEnabled()

@@ -38,6 +38,7 @@ import kotlinx.coroutines.delay
 import com.gust4av033.appcopilotomoto.PlaceSearchFailure
 import com.gust4av033.appcopilotomoto.MinimalIntentRouter
 import com.gust4av033.appcopilotomoto.PlaceSearchPreferences
+import com.gust4av033.appcopilotomoto.PlaceSearchProviderMode
 import com.gust4av033.appcopilotomoto.PlaceSearchParser
 import com.gust4av033.appcopilotomoto.PlaceSearchSessionState
 import com.gust4av033.appcopilotomoto.PlaceSearchStatus
@@ -65,6 +66,7 @@ import kotlinx.coroutines.launch
 internal fun MapSearchSheet(
     consented: Boolean,
     endpoint: String,
+    providerMode: PlaceSearchProviderMode = PlaceSearchProviderMode.NOMINIM_MANUAL,
     search: PlaceSearchSessionState,
     manualAllowed: Boolean,
     homeTarget: TargetDestination?,
@@ -75,7 +77,7 @@ internal fun MapSearchSheet(
     onDismiss: () -> Unit,
     onSearch: (String) -> Unit,
     onCancel: () -> Unit,
-    onConfiguration: (String, Boolean) -> Unit,
+    onConfiguration: (String, Boolean, PlaceSearchProviderMode) -> Unit,
     onUseAsDestination: (TargetDestination) -> Unit,
     onClearRecents: () -> Unit
 ) {
@@ -83,6 +85,7 @@ internal fun MapSearchSheet(
     var submitted by remember { mutableStateOf<String?>(null) }
     var editingConfig by remember { mutableStateOf(!consented) }
     var endpointText by rememberSaveable(endpoint) { mutableStateOf(endpoint) }
+    var selectedMode by remember(providerMode) { mutableStateOf(providerMode) }
     var consentOn by remember { mutableStateOf(consented) }
     val scroll = rememberScrollState()
     val scope = rememberCoroutineScope()
@@ -91,18 +94,20 @@ internal fun MapSearchSheet(
     val loading = search.status == PlaceSearchStatus.LOADING
     val resultsForQuery = submitted != null && query.trim() == submitted
     val canSubmit = valid && consented && manualAllowed && !loading && !editingConfig
-    val liveSearchAllowed = endpoint.trim().removeSuffix("/") != PlaceSearchPreferences.DEFAULT_ENDPOINT
+    val liveSearchAllowed = PlaceSearchPreferences.supportsLiveAutocomplete(endpoint, providerMode)
 
     LaunchedEffect(query, consented, manualAllowed, editingConfig, liveSearchAllowed) {
         val liveQuery = query.trim()
-        if (!liveQuery.equals(submitted, ignoreCase = false) &&
-            liveQuery.length >= 2 &&
+        if (liveQuery != submitted &&
+            liveQuery.length >= 3 &&
             PlaceSearchParser.valid(liveQuery) &&
             consented && manualAllowed && !editingConfig && liveSearchAllowed
         ) {
-            delay(1_100)
-            submitted = liveQuery
-            onSearch(liveQuery)
+            delay(400)
+            if (submitted != liveQuery) {
+                submitted = liveQuery
+                onSearch(liveQuery)
+            }
         }
     }
     DisposableEffect(Unit) { onDispose { onCancel() } }
@@ -110,18 +115,22 @@ internal fun MapSearchSheet(
     fun editQuery(value: String) {
         query = value.take(PlaceSearchParser.MAX_LENGTH)
         if (query.trim() != submitted) {
-            if (loading && submitted != null) onCancel()
+            if (submitted != null && (loading || search.status != PlaceSearchStatus.IDLE)) onCancel()
             submitted = null
         }
     }
 
     fun submit() {
         val q = query.trim()
-        if (!PlaceSearchParser.valid(q) || !consented || !manualAllowed || loading || editingConfig) return
-        submitted = q
-        onSearch(q)
+        if (!PlaceSearchParser.valid(q) || !consented || !manualAllowed || editingConfig) return
         keyboard?.hide()
         scope.launch { scroll.scrollTo(0) }
+        val alreadyHandled = submitted == q &&
+            search.status != PlaceSearchStatus.IDLE &&
+            search.status != PlaceSearchStatus.ERROR
+        if (alreadyHandled) return
+        submitted = q
+        onSearch(q)
     }
 
     ModalBottomSheet(
@@ -187,12 +196,22 @@ internal fun MapSearchSheet(
                 }
 
                 if (editingConfig || !consented) {
+                    val isDefaultEndpoint = PlaceSearchPreferences.normalizeEndpoint(endpointText)
+                        .equals(PlaceSearchPreferences.DEFAULT_ENDPOINT, ignoreCase = true)
+                    val liveModeChecked = selectedMode == PlaceSearchProviderMode.GEOAPIFY_WORKER && !isDefaultEndpoint
                     ExpandableSectionCard(stringResource(R.string.map_search_authorize)) {
                         Text(stringResource(R.string.place_search_consent_title), style = MaterialTheme.typography.titleSmall)
                         SupportingText(stringResource(R.string.place_search_consent_body))
                         OutlinedTextField(
                             value = endpointText,
-                            onValueChange = { endpointText = it; consentOn = false },
+                            onValueChange = {
+                                endpointText = it
+                                consentOn = false
+                                if (PlaceSearchPreferences.normalizeEndpoint(it)
+                                        .equals(PlaceSearchPreferences.DEFAULT_ENDPOINT, ignoreCase = true)) {
+                                    selectedMode = PlaceSearchProviderMode.NOMINIM_MANUAL
+                                }
+                            },
                             label = { Text(stringResource(R.string.place_search_endpoint)) },
                             supportingText = { Text(stringResource(R.string.place_search_endpoint_hint)) },
                             singleLine = true,
@@ -202,6 +221,19 @@ internal fun MapSearchSheet(
                             colors = glassTextFieldColors(),
                             shape = RoundedCornerShape(Glass.controlRadius)
                         )
+                        Box(Modifier.testTag("place_search_live_mode_toggle")) {
+                            ToggleSettingRow(
+                                label = stringResource(R.string.place_search_live_mode_toggle),
+                                checked = liveModeChecked,
+                                enabled = manualAllowed && PlaceSearchPreferences.validEndpoint(endpointText) && !isDefaultEndpoint,
+                                onCheckedChange = { enabledLive ->
+                                    selectedMode = if (enabledLive) PlaceSearchProviderMode.GEOAPIFY_WORKER
+                                    else PlaceSearchProviderMode.NOMINIM_MANUAL
+                                    consentOn = false
+                                }
+                            )
+                        }
+                        SupportingText(stringResource(R.string.place_search_live_mode_hint))
                         ToggleSettingRow(stringResource(R.string.place_search_consent_toggle), consentOn,
                             enabled = manualAllowed && PlaceSearchPreferences.validEndpoint(endpointText),
                             onCheckedChange = { consentOn = it })
@@ -209,14 +241,18 @@ internal fun MapSearchSheet(
                             ActionButton(
                                 label = stringResource(R.string.place_search_consent_save),
                                 enabled = manualAllowed && consentOn && PlaceSearchPreferences.validEndpoint(endpointText),
-                                onClick = { onConfiguration(endpointText.trim(), true); editingConfig = false }
+                                onClick = {
+                                    val resolvedMode = PlaceSearchPreferences.effectiveMode(endpointText, selectedMode)
+                                    onConfiguration(endpointText.trim(), true, resolvedMode)
+                                    editingConfig = false
+                                }
                             )
                         }
                     }
                 } else {
                     ExpandableSectionCard(stringResource(R.string.map_search_service_settings)) {
                         SupportingText(stringResource(R.string.place_search_consented_endpoint, endpoint))
-                        SupportingText(stringResource(R.string.map_search_attribution))
+                        SupportingText(providerMode.attribution)
                         Box(Modifier.testTag("place_search_revoke")) {
                             ActionButton(
                                 label = stringResource(R.string.place_search_revoke),
@@ -225,7 +261,8 @@ internal fun MapSearchSheet(
                                 onClick = {
                                     onCancel()
                                     submitted = null
-                                    onConfiguration(endpoint, false)
+                                    onConfiguration(endpoint, false, PlaceSearchProviderMode.NOMINIM_MANUAL)
+                                    selectedMode = PlaceSearchProviderMode.NOMINIM_MANUAL
                                     consentOn = false
                                     editingConfig = true
                                 }

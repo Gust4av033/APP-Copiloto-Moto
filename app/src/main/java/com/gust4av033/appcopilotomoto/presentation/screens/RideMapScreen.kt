@@ -200,6 +200,7 @@ internal fun RideMapScreen(
         MapSearchSheet(
             consented = state.placeSearchConsented,
             endpoint = state.placeSearchEndpoint,
+            providerMode = state.placeSearchProviderMode,
             search = state.placeSearch,
             manualAllowed = manualAllowed,
             homeTarget = parseCoordinates(stringResource(R.string.map_home), state.navigationHomeCoordinates),

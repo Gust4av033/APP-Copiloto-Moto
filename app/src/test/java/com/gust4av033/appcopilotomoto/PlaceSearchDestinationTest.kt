@@ -78,9 +78,26 @@ class PlaceSearchDestinationTest {
         val prefs = PlaceSearchPreferences(context)
         prefs.save(PlaceSearchPreferences.DEFAULT_ENDPOINT, false)
         assertFalse(prefs.consented())
+        assertEquals(PlaceSearchProviderMode.NOMINIM_MANUAL, prefs.mode())
+        assertFalse(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
+
+        // Una URL distinta por sí sola no habilita autocompletado sin modo compatible explícito.
         prefs.save("https://nominatim.example.org/", true)
         assertTrue(prefs.consented())
         assertEquals("https://nominatim.example.org", prefs.endpoint())
+        assertEquals(PlaceSearchProviderMode.NOMINIM_MANUAL, prefs.mode())
+        assertFalse(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
+
+        // Nominatim público sigue en modo manual aunque se pase GEOAPIFY_WORKER.
+        prefs.save(PlaceSearchPreferences.DEFAULT_ENDPOINT, true, PlaceSearchProviderMode.GEOAPIFY_WORKER)
+        assertEquals(PlaceSearchProviderMode.NOMINIM_MANUAL, prefs.mode())
+        assertFalse(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
+
+        // Solo un endpoint propio HTTPS configurado explícitamente como GEOAPIFY_WORKER habilita sugerencias en vivo.
+        prefs.save("https://places-worker.example/", true, PlaceSearchProviderMode.GEOAPIFY_WORKER)
+        assertEquals(PlaceSearchProviderMode.GEOAPIFY_WORKER, prefs.mode())
+        assertTrue(PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))
+
         // No autoriza Valhalla: consentimientos independientes.
         assertFalse(RoadRoutingPreferences(context).consented())
         assertThrows(IllegalArgumentException::class.java) { prefs.save("http://example.org", true) }
