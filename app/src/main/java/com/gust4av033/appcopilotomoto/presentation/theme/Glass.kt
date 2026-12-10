@@ -141,10 +141,25 @@ object Glass {
     val mapLandscapeDockWidth = 240.dp
     val mapDetailsGap = 12.dp
     const val mapRouteWidth = 4f
+    const val ownRoadRouteWidth = 6f
+    const val ownRoadRouteColor = "#2F6BFF"
+    const val ownRoadRouteRim = "#D4F3FF"
+    const val ownRoadRouteRimWidth = 9f
+    const val roadDialogHeightFraction = .9f
+    val roadDialogMaxWidth = 480.dp
     const val mapPointRadius = 7f
     const val mapPointRimWidth = 2f
     const val mapFitPadding = 40
     const val mapNightBrightness = .82f
+    // Mi Moto illustration tokens only; shared controls and the native overlay are unchanged.
+    // Compose-only parsing; no android.graphics.Color so plain JUnit can load Glass.
+    private fun motoColor(hex: String): Color = Color(0xFF000000L or hex.removePrefix("#").toLong(16))
+    val motorcycleRubber = motoColor(motoRubber)
+    val motorcycleMetal = motoColor(motoMetal)
+    val motorcycleLight = motoColor(motoLight)
+    val motorcycleRed = motoColor(motoTail)
+    val motorcycleSwatchSize = 32.dp
+    val motorcycleSelectionWidth = 2.dp
     val motorcyclePhotoHeight = 224.dp
     val heroRadius = 28.dp
     val cardRadius = 20.dp
@@ -156,6 +171,24 @@ object Glass {
     val actionHeight = 52.dp
     val pageDot = 8.dp
     val pageActiveWidth = 24.dp
+    // Midnight Cockpit geometry. Multiples of 4 dp, shared by every screen.
+    val contentMaxWidth = 680.dp
+    val screenPadding = 20.dp
+    val dashboardGap = 12.dp
+    val dashboardMapHeight = 236.dp
+    val prepareMapHeight = 260.dp
+    const val destinationPreviewZoom = 13.0
+    val metricTileHeight = 92.dp
+    val listRowMinHeight = 64.dp
+    val chipHeight = 48.dp
+    val chipHorizontalPadding = 16.dp
+    val segmentedHeight = 48.dp
+    val noticeIconSize = 20.dp
+    val emptyStateIconSize = 56.dp
+    val minTouchTarget = 48.dp
+    val panelPadding = 20.dp
+    const val selectedSurfaceAlpha = .72f
+    const val chipUnselectedAlpha = .52f
     const val pageGlowAlpha = .30f
     const val pressScale = .98f
     const val secondaryButtonAlpha = .72f

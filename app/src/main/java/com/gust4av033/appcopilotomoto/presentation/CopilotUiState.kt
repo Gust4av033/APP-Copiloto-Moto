@@ -4,18 +4,42 @@ import androidx.compose.runtime.Immutable
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.ContactChatCapability
 import com.gust4av033.appcopilotomoto.MusicPlayer
+import com.gust4av033.appcopilotomoto.NavigationDestination
+import com.gust4av033.appcopilotomoto.TargetDestination
 import com.gust4av033.appcopilotomoto.TripCallPhase
+import com.gust4av033.appcopilotomoto.parseCoordinates
 
 enum class CopilotScreen(val titleRes: Int, val iconRes: Int, val inMainNavigation: Boolean = true) {
-    MAP(R.string.nav_map, R.drawable.ic_map),
     HOME(R.string.nav_home, R.drawable.ic_home),
+    MAP(R.string.nav_map, R.drawable.ic_map),
+    MOTORCYCLE(R.string.module_motorcycle, R.drawable.ic_motorcycle),
     TRIP(R.string.nav_trip, R.drawable.ic_trip),
     SETTINGS(R.string.nav_settings, R.drawable.ic_settings),
-    MOTORCYCLE(R.string.module_motorcycle, R.drawable.ic_motorcycle, inMainNavigation = false),
+    WEATHER(R.string.weather_title, R.drawable.ic_weather, inMainNavigation = false),
+    PREPARE_TRIP(R.string.module_prepare_trip, R.drawable.ic_trip, inMainNavigation = false),
     COMMANDS(R.string.nav_commands, R.drawable.ic_commands, inMainNavigation = false),
     DIAGNOSTICS(R.string.settings_basic_help, R.drawable.ic_help, inMainNavigation = false),
     TESTS(R.string.nav_tests, R.drawable.ic_tests, inMainNavigation = false)
 }
+
+/** Índice local de viajes reales; la UI nunca inventa trayectos ni distancias. */
+@Immutable
+data class TripHistoryItemUi(
+    val id: String,
+    val startedAtEpochMs: Long,
+    val distanceMeters: Double,
+    val durationMs: Long,
+    val samples: Int,
+    val traceAvailable: Boolean
+)
+
+@Immutable
+data class TripHistoryUi(
+    val items: List<TripHistoryItemUi> = emptyList(),
+    val loaded: Boolean = false,
+    val loading: Boolean = false,
+    val failed: Boolean = false
+)
 
 @Immutable
 data class ChoiceUi(val id: String, val titleRes: Int, val descriptionRes: Int? = null)
@@ -156,7 +180,16 @@ data class CopilotUiState(
     val tripLocationEnabled: Boolean = false,
     val tripLocationAvailable: Boolean = false,
     val tripMap: com.gust4av033.appcopilotomoto.TripMapSession = com.gust4av033.appcopilotomoto.TripMapSession(),
+    val tripHistory: TripHistoryUi = TripHistoryUi(),
     val mapOnlineEnabled: Boolean = false,
+    val roadRoutingConfiguration: com.gust4av033.appcopilotomoto.ValhallaConfiguration = com.gust4av033.appcopilotomoto.ValhallaConfiguration("", "", false),
+    val roadRoutingConsented: Boolean = false,
+    val placeSearch: com.gust4av033.appcopilotomoto.PlaceSearchSessionState = com.gust4av033.appcopilotomoto.PlaceSearchSessionState(),
+    val placeSearchConsented: Boolean = false,
+    val placeSearchEndpoint: String = com.gust4av033.appcopilotomoto.PlaceSearchPreferences.DEFAULT_ENDPOINT,
+    val placeSearchRecents: List<com.gust4av033.appcopilotomoto.TargetDestination> = emptyList(),
+    val placeSearchFavorites: List<com.gust4av033.appcopilotomoto.TargetDestination> = emptyList(),
+    val nextTripTarget: com.gust4av033.appcopilotomoto.TargetDestination? = null,
     val weather: com.gust4av033.appcopilotomoto.WeatherUiState = com.gust4av033.appcopilotomoto.WeatherUiState(),
     val tripContextReport: String = "",
     val wazeObservationEnabled: Boolean = false,
@@ -202,6 +235,16 @@ data class CopilotUiState(
 fun CopilotScreen.visibleFor(state: CopilotUiState): CopilotScreen =
     if (this == CopilotScreen.TESTS && !state.developerEnabled) CopilotScreen.DIAGNOSTICS else this
 
+/** Destino real ya elegido: el de la sesión activa o el preparado para el próximo viaje. */
+fun CopilotUiState.preparedDestination(): TargetDestination? =
+    if (tripActive) navigationContext.ownDestination
+    else nextTripTarget ?: nextTripDestination?.let { saved ->
+        when (saved) {
+            NavigationDestination.HOME -> parseCoordinates(saved.label, navigationHomeCoordinates)
+            NavigationDestination.WORK -> parseCoordinates(saved.label, navigationWorkCoordinates)
+        }
+    }
+
 /** La Activity adapta estas acciones al runtime existente. Los previews usan callbacks vacíos. */
 data class CopilotActions(
     val onMapOnlineChange: (Boolean) -> Unit = {},
@@ -230,8 +273,22 @@ data class CopilotActions(
     val onNavigationCoordinatesSave: (com.gust4av033.appcopilotomoto.NavigationDestination, String) -> Unit = { _, _ -> },
     val onNavigationPinCurrentGps: (com.gust4av033.appcopilotomoto.NavigationDestination) -> Unit = {},
     val onTripDestinationChange: (com.gust4av033.appcopilotomoto.NavigationDestination?) -> Unit = {},
+    val onPlaceSearch: (String) -> Unit = {},
+    val onPlaceSearchCancel: () -> Unit = {},
+    val onPlaceSearchConfiguration: (String, Boolean) -> Unit = { _, _ -> },
+    val onClearPlaceSearchRecents: () -> Unit = {},
+    val onToggleFavorite: (com.gust4av033.appcopilotomoto.TargetDestination) -> Unit = {},
+    val onShareDestination: (com.gust4av033.appcopilotomoto.TargetDestination) -> Unit = {},
+    val onOpenExternalDestination: (com.gust4av033.appcopilotomoto.TargetDestination) -> Unit = {},
+    val onUseAsDestination: (com.gust4av033.appcopilotomoto.TargetDestination) -> Unit = {},
+    val onCalculateRoadRoute: () -> Unit = {},
+    val onCancelRoadRoute: () -> Unit = {},
+    val onRoadRoutingConfiguration: (com.gust4av033.appcopilotomoto.ValhallaConfiguration, Boolean) -> Unit = { _, _ -> },
     val onTripLocationChange: (Boolean) -> Unit = {},
     val onForgetTripHistory: () -> Unit = {},
+    val onRefreshTripHistory: () -> Unit = {},
+    val onDeleteTrip: (String) -> Unit = {},
+    val onExportTrip: (String, Boolean) -> Unit = { _, _ -> },
     val onExportLastTrip: (Boolean) -> Unit = {},
     val onWazeObservationChange: (Boolean) -> Unit = {},
     val onWazeScreenChange: (Boolean) -> Unit = {},

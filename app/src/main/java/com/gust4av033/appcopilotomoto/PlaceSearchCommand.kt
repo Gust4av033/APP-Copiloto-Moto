@@ -46,3 +46,7 @@ internal fun wazePlaceSearchLink(query: String): String {
     require(PlaceSearchParser.valid(query)) { "Pedí un lugar breve, de hasta 160 caracteres." }
     return "waze://?q=" + URLEncoder.encode(query, "UTF-8").replace("+", "%20")
 }
+
+/** Enlace de Waze para un punto elegido en APP; no confirma que la ruta se inicie. */
+internal fun wazeDestinationLink(target: TargetDestination): String =
+    "waze://?ll=${target.latitude},${target.longitude}&navigate=yes"

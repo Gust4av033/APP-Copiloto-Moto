@@ -1,0 +1,305 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 210" width="360" height="210">
+  <!-- Hero Ignitor 125 (5 velocidades, Modelo 2025) -->
+
+  <g id="frame">
+    <!-- Espina dorsal, cuna del motor y subchasis -->
+    <path d="M 241,65 L 168,82 L 154,136 L 160,141 L 175,89 L 243,72 Z" fill="#23272D"/>
+    <path d="M 239,71 L 222,124 L 213,157 L 163,157 L 156,138 L 162,138 L 168,151 L 208,151 L 216,121 L 233,70 Z" fill="#1D2026"/>
+    <!-- Caja de filtro de aire y carenado interno oscuro bajo el asiento -->
+    <path d="M 168,85 L 130,85 L 126,112 L 158,125 L 166,115 Z" fill="#1B1E24"/>
+    <!-- Subchasis trasero y soporte de estribo de pasajero -->
+    <path d="M 164,84 L 116,83 L 60,72 L 60,78 L 115,89 L 162,90 Z" fill="#292D34"/>
+    <path d="M 153,137 L 122,117 L 118,122 L 149,142 Z" fill="#323740"/>
+    <!-- Guardabarros trasero pegado a la rueda (tire hugger) -->
+    <path d="M 41,119 C 45,98 64,87 88,88 C 97,89 104,92 108,96 L 101,100 C 96,96 89,94 82,94 C 65,94 52,104 48,121 Z" fill="#202328"/>
+    <path d="M 47,113 C 53,98 68,91 86,91.5" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.16" stroke-linecap="round"/>
+    <!-- Portaplaca y salpicadera trasera colgante -->
+    <path d="M 55,77 L 42,82 L 33,108 L 38,110 L 49,89 L 59,83 Z" fill="#1E2126"/>
+    <!-- Basculante trasero (swingarm) -->
+    <path d="M 155,138 L 85.5,139.5 L 85.5,146.5 L 155,146 Z" fill="#2D323A"/>
+    <path d="M 153,139.5 L 89,140.8" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.18" stroke-linecap="round"/>
+    <path d="M 153,145 L 89,145.6" fill="none" stroke="#000000" stroke-width="1.3" opacity="0.34" stroke-linecap="round"/>
+    <!-- Parador central recogido -->
+    <path d="M 166,156 L 145,165 L 148,169 L 171,160 Z" fill="#1B1E23"/>
+  </g>
+
+  <g id="rear-wheel">
+    <!-- Neumático 100/80-18 (anillo con centro transparente real) -->
+    <circle cx="85.5" cy="142.5" r="41.5" fill="none" stroke="#1E2126" stroke-width="12.0"/>
+    <path d="M 46,133 A 41.5,41.5 0 0,1 125,133" fill="none" stroke="#FFFFFF" stroke-width="2.2" opacity="0.10" stroke-linecap="round"/>
+    <path d="M 47,156 A 41.5,41.5 0 0,0 124,156" fill="none" stroke="#000000" stroke-width="2.8" opacity="0.35" stroke-linecap="round"/>
+    <!-- Rin de aleación negro 18" -->
+    <circle cx="85.5" cy="142.5" r="33.5" fill="none" stroke="#2D323A" stroke-width="4.0"/>
+    <circle cx="85.5" cy="142.5" r="35.1" fill="none" stroke="#FFFFFF" stroke-width="0.9" opacity="0.20"/>
+    <!-- 5 rayos dobles en Y -->
+    <path d="M 96.13,143.71 L 104.28,145.41 L 118.08,139.65 L 118.18,143.53 L 106.85,147.82 L 114.84,156.94 L 112.92,160.31 L 103.44,148.75 L 95.46,146.42 Z" fill="#262A31"/>
+    <path d="M 98.6,145.77 L 106.85,147.82 L 116.49,141.63" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.16" stroke-linecap="round"/>
+    <path d="M 106.85,147.82 L 112.45,157.81" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.12" stroke-linecap="round"/>
+    <path d="M 87.63,152.99 L 88.54,161.26 L 98.28,172.6 L 94.62,173.9 L 87.03,164.45 L 80.84,174.87 L 77.04,174.09 L 85.1,161.5 L 84.85,153.18 Z" fill="#262A31"/>
+    <path d="M 86.44,155.97 L 87.03,164.45 L 95.9,171.7" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.16" stroke-linecap="round"/>
+    <path d="M 87.03,164.45 L 79.27,172.87" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.12" stroke-linecap="round"/>
+    <path d="M 76.19,147.77 L 68.6,151.18 L 60.82,163.95 L 58.45,160.88 L 65.1,150.74 L 53.28,148.07 L 52.84,144.21 L 67.31,147.99 L 75.14,145.18 Z" fill="#262A31"/>
+    <path d="M 72.98,147.56 L 65.1,150.74 L 60.94,161.41" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.16" stroke-linecap="round"/>
+    <path d="M 65.1,150.74 L 54.69,145.96" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.12" stroke-linecap="round"/>
+    <path d="M 77.61,135.27 L 72.02,129.11 L 57.47,125.66 L 59.66,122.46 L 71.36,125.65 L 70.25,113.57 L 73.78,111.97 L 74.66,126.9 L 79.75,133.48 Z" fill="#262A31"/>
+    <path d="M 76.82,132.16 L 71.36,125.65 L 59.92,124.99" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.16" stroke-linecap="round"/>
+    <path d="M 71.36,125.65 L 72.69,114.27" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.12" stroke-linecap="round"/>
+    <path d="M 89.94,132.76 L 94.07,125.54 L 92.86,110.64 L 96.58,111.73 L 97.16,123.84 L 108.3,119.06 L 110.91,121.92 L 96.99,127.37 L 92.31,134.24 Z" fill="#262A31"/>
+    <path d="M 92.65,131.05 L 97.16,123.84 L 94.25,112.76" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.16" stroke-linecap="round"/>
+    <path d="M 97.16,123.84 L 108.39,121.6" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.12" stroke-linecap="round"/>
+    <!-- Tambor trasero (130 mm) y eje -->
+    <circle cx="85.5" cy="142.5" r="11.5" fill="#464C56"/>
+    <circle cx="85.5" cy="142.5" r="8.2" fill="#2E333B"/>
+    <circle cx="85.5" cy="142.5" r="3.6" fill="#9AA2AE"/>
+    <circle cx="85.5" cy="142.5" r="1.6" fill="#3B4048"/>
+  </g>
+
+  <g id="rear-suspension">
+    <!-- Amortiguador trasero izquierdo (profundidad sutil) -->
+    <path d="M 96,134 L 112,87" fill="none" stroke="#1A1D22" stroke-width="5.2" stroke-linecap="round" opacity="0.55"/>
+    <!-- Cuerpo superior y vástago del amortiguador derecho -->
+    <path d="M 100.5,134.5 L 117.5,86.0" fill="none" stroke="#24282E" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M 113.5,97.5 L 118.2,84.2" fill="none" stroke="#181B20" stroke-width="8.0" stroke-linecap="round"/>
+    <path d="M 114.6,96.5 L 118.4,85.6" fill="none" stroke="#FFFFFF" stroke-width="1.3" opacity="0.22" stroke-linecap="round"/>
+    <!-- Resorte helicoidal rojo característico -->
+    <path d="M 99.54,125.45 L 107.83,125.37" fill="none" stroke="#D9232E" stroke-width="2.65" stroke-linecap="round"/>
+    <path d="M 99.70,124.98 L 108.00,124.89" fill="none" stroke="#FFFFFF" stroke-width="0.65" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 101.05,121.15 L 109.34,121.07" fill="none" stroke="#D9232E" stroke-width="2.65" stroke-linecap="round"/>
+    <path d="M 101.21,120.68 L 109.51,120.60" fill="none" stroke="#FFFFFF" stroke-width="0.65" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 102.55,116.86 L 110.85,116.78" fill="none" stroke="#D9232E" stroke-width="2.65" stroke-linecap="round"/>
+    <path d="M 102.72,116.39 L 111.01,116.30" fill="none" stroke="#FFFFFF" stroke-width="0.65" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 104.06,112.56 L 112.35,112.48" fill="none" stroke="#D9232E" stroke-width="2.65" stroke-linecap="round"/>
+    <path d="M 104.22,112.09 L 112.52,112.01" fill="none" stroke="#FFFFFF" stroke-width="0.65" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 105.56,108.27 L 113.86,108.18" fill="none" stroke="#D9232E" stroke-width="2.65" stroke-linecap="round"/>
+    <path d="M 105.73,107.80 L 114.02,107.71" fill="none" stroke="#FFFFFF" stroke-width="0.65" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 107.07,103.97 L 115.36,103.89" fill="none" stroke="#D9232E" stroke-width="2.65" stroke-linecap="round"/>
+    <path d="M 107.23,103.50 L 115.53,103.42" fill="none" stroke="#FFFFFF" stroke-width="0.65" opacity="0.34" stroke-linecap="round"/>
+    <path d="M 108.57,99.68 L 116.87,99.59" fill="none" stroke="#D9232E" stroke-width="2.65" stroke-linecap="round"/>
+    <path d="M 108.74,99.20 L 117.03,99.12" fill="none" stroke="#FFFFFF" stroke-width="0.65" opacity="0.34" stroke-linecap="round"/>
+    <!-- Anclajes superior e inferior -->
+    <circle cx="117.5" cy="86.0" r="3.1" fill="#383E47"/>
+    <circle cx="100.5" cy="134.5" r="3.2" fill="#383E47"/>
+    <circle cx="100.5" cy="134.5" r="1.3" fill="#AEB6C2"/>
+  </g>
+
+  <g id="front-wheel">
+    <!-- Neumático 80/100-18 (anillo con centro transparente real) -->
+    <circle cx="282.5" cy="142.5" r="41.5" fill="none" stroke="#1E2126" stroke-width="12.0"/>
+    <path d="M 243,133 A 41.5,41.5 0 0,1 322,133" fill="none" stroke="#FFFFFF" stroke-width="2.2" opacity="0.10" stroke-linecap="round"/>
+    <path d="M 244,156 A 41.5,41.5 0 0,0 321,156" fill="none" stroke="#000000" stroke-width="2.8" opacity="0.35" stroke-linecap="round"/>
+    <!-- Rin de aleación negro 18" -->
+    <circle cx="282.5" cy="142.5" r="33.5" fill="none" stroke="#2D323A" stroke-width="4.0"/>
+    <circle cx="282.5" cy="142.5" r="35.1" fill="none" stroke="#FFFFFF" stroke-width="0.9" opacity="0.20"/>
+    <!-- 5 rayos dobles en Y -->
+    <path d="M 291.7,145.58 L 299.33,148.89 L 314.96,146.49 L 314.26,150.3 L 301.37,151.71 L 308.2,162.72 L 305.62,165.62 L 297.9,151.82 L 290.59,147.85 Z" fill="#262A31"/>
+    <path d="M 293.73,147.98 L 301.37,151.71 L 312.99,148.1" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.16" stroke-linecap="round"/>
+    <path d="M 301.37,151.71 L 305.68,163.08" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.12" stroke-linecap="round"/>
+    <path d="M 282.42,152.2 L 281.62,160.48 L 288.74,174.6 L 284.89,175.11 L 279.58,163.3 L 271.21,173.19 L 267.65,171.64 L 278.39,160.02 L 279.91,151.85 Z" fill="#262A31"/>
+    <path d="M 280.76,154.88 L 279.58,163.3 L 286.6,173.23" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.16" stroke-linecap="round"/>
+    <path d="M 279.58,163.3 L 270.09,170.91" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.12" stroke-linecap="round"/>
+    <path d="M 273.25,145.42 L 265.13,147.22 L 253.9,158.35 L 252.22,154.86 L 261.82,146.15 L 249.82,141.24 L 250.2,137.38 L 264.56,144.01 L 272.81,142.92 Z" fill="#262A31"/>
+    <path d="M 270.19,144.67 L 261.82,146.15 L 254.54,155.89" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.16" stroke-linecap="round"/>
+    <path d="M 261.82,146.15 L 251.65,139.47" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.12" stroke-linecap="round"/>
+    <path d="M 276.87,134.6 L 272.64,127.44 L 258.58,120.2 L 261.39,117.52 L 272.64,123.96 L 273.6,111.04 L 277.38,110.2 L 275.52,125.91 L 279.1,133.41 Z" fill="#262A31"/>
+    <path d="M 276.63,131.46 L 272.64,123.96 L 261.12,120.05" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.16" stroke-linecap="round"/>
+    <path d="M 272.64,123.96 L 275.84,112.22" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.12" stroke-linecap="round"/>
+    <path d="M 288.27,134.7 L 293.78,128.47 L 296.32,112.86 L 299.73,114.71 L 297.09,127.39 L 309.67,124.31 L 311.64,127.65 L 296.13,130.74 L 290.09,136.46 Z" fill="#262A31"/>
+    <path d="M 291.18,133.51 L 297.09,127.39 L 297.24,115.23" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.16" stroke-linecap="round"/>
+    <path d="M 297.09,127.39 L 309.24,126.81" fill="none" stroke="#FFFFFF" stroke-width="0.85" opacity="0.12" stroke-linecap="round"/>
+    <!-- Freno de disco delantero perforado (240 mm) -->
+    <circle cx="282.5" cy="142.5" r="15.85" fill="none" stroke="#C9D0D9" stroke-width="7.30"/>
+    <circle cx="282.5" cy="142.5" r="19.50" fill="none" stroke="#8B94A0" stroke-width="0.8"/>
+    <circle cx="282.5" cy="142.5" r="12.20" fill="none" stroke="#5E6672" stroke-width="1.2"/>
+    <path d="M 270.36,132.31 A 15.85,15.85 0 0,1 294.64,132.31" fill="none" stroke="#FFFFFF" stroke-width="2.0" opacity="0.45" stroke-linecap="round"/>
+    <circle cx="298.0" cy="145.8" r="1.05" fill="#2A2F36"/>
+    <circle cx="294.28" cy="153.11" r="1.05" fill="#2A2F36"/>
+    <circle cx="287.4" cy="157.57" r="1.05" fill="#2A2F36"/>
+    <circle cx="279.2" cy="158.0" r="1.05" fill="#2A2F36"/>
+    <circle cx="271.89" cy="154.28" r="1.05" fill="#2A2F36"/>
+    <circle cx="267.43" cy="147.4" r="1.05" fill="#2A2F36"/>
+    <circle cx="267.0" cy="139.2" r="1.05" fill="#2A2F36"/>
+    <circle cx="270.72" cy="131.89" r="1.05" fill="#2A2F36"/>
+    <circle cx="277.6" cy="127.43" r="1.05" fill="#2A2F36"/>
+    <circle cx="285.8" cy="127.0" r="1.05" fill="#2A2F36"/>
+    <circle cx="293.11" cy="130.72" r="1.05" fill="#2A2F36"/>
+    <circle cx="297.57" cy="137.6" r="1.05" fill="#2A2F36"/>
+    <circle cx="282.5" cy="142.5" r="11.2" fill="#353A42"/>
+    <circle cx="290.21" cy="145.3" r="1.0" fill="#CFD5DC"/>
+    <circle cx="282.21" cy="150.7" r="1.0" fill="#CFD5DC"/>
+    <circle cx="274.62" cy="144.76" r="1.0" fill="#CFD5DC"/>
+    <circle cx="277.91" cy="135.7" r="1.0" fill="#CFD5DC"/>
+    <circle cx="287.55" cy="136.04" r="1.0" fill="#CFD5DC"/>
+    <!-- Cáliper de freno delantero negro -->
+    <path d="M 263,133 C 261,137 261,146 264,150 L 272,148 C 270,144 270,138 272,134 Z" fill="#23272D"/>
+    <path d="M 264,135 L 269,136" fill="none" stroke="#FFFFFF" stroke-width="1.0" opacity="0.22" stroke-linecap="round"/>
+    <!-- Eje delantero -->
+    <circle cx="282.5" cy="142.5" r="4.0" fill="#9AA2AE"/>
+    <circle cx="282.5" cy="142.5" r="1.8" fill="#323740"/>
+  </g>
+
+  <g id="engine">
+    <!-- Cilindro vertical y culata negra con aletas de refrigeración -->
+    <path d="M 183,95 L 214,96 L 213,128 L 179,128 Z" fill="#2A2E35"/>
+    <!-- Tapa superior de válvulas (culata) -->
+    <path d="M 184,91 C 193,88 206,89 214,93 L 214,98 L 183,97 Z" fill="#3B404A"/>
+    <path d="M 187,92 C 195,90 205,91 212,94" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.22" stroke-linecap="round"/>
+    <!-- Aletas de refrigeración -->
+    <path d="M 183.5,100.5 L 214.0,101.5" fill="none" stroke="#525864" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 184.5,101.8 L 213.0,102.8" fill="none" stroke="#000000" stroke-width="0.9" opacity="0.45" stroke-linecap="round"/>
+    <path d="M 183.1,104.3 L 213.7,105.3" fill="none" stroke="#525864" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 184.1,105.6 L 212.7,106.6" fill="none" stroke="#000000" stroke-width="0.9" opacity="0.45" stroke-linecap="round"/>
+    <path d="M 182.7,108.2 L 213.3,109.2" fill="none" stroke="#525864" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 183.7,109.5 L 212.3,110.5" fill="none" stroke="#000000" stroke-width="0.9" opacity="0.45" stroke-linecap="round"/>
+    <path d="M 182.2,112.0 L 213.0,113.0" fill="none" stroke="#525864" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 183.2,113.3 L 212.0,114.3" fill="none" stroke="#000000" stroke-width="0.9" opacity="0.45" stroke-linecap="round"/>
+    <path d="M 181.8,115.8 L 212.7,116.8" fill="none" stroke="#525864" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 182.8,117.1 L 211.7,118.1" fill="none" stroke="#000000" stroke-width="0.9" opacity="0.45" stroke-linecap="round"/>
+    <path d="M 181.4,119.7 L 212.3,120.7" fill="none" stroke="#525864" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 182.4,121.0 L 211.3,122.0" fill="none" stroke="#000000" stroke-width="0.9" opacity="0.45" stroke-linecap="round"/>
+    <path d="M 181.0,123.5 L 212.0,124.5" fill="none" stroke="#525864" stroke-width="1.4" stroke-linecap="round"/>
+    <path d="M 182.0,124.8 L 211.0,125.8" fill="none" stroke="#000000" stroke-width="0.9" opacity="0.45" stroke-linecap="round"/>
+    <!-- Carburador y conducto hacia la caja de aire -->
+    <path d="M 161,102 L 182,101 L 181,119 L 161,117 Z" fill="#5C636E"/>
+    <path d="M 164,104 L 179,104" fill="none" stroke="#FFFFFF" stroke-width="1.2" opacity="0.25"/>
+    <!-- Cárter derecho y tapa de embrague en aluminio gris -->
+    <path id="engine-crankcase-base" d="M 163,130 C 166,125 182,124 198,125 C 211,126 216,133 215,144 C 214,154 205,159 190,159 C 175,159 162,154 160,145 C 159,138 160,133 163,130 Z" fill="#B5BCC5"/>
+    <path id="engine-crankcase-light" d="M 167,131 C 176,127 195,127 209,131 C 204,135 190,135 174,136 C 169,136 166,134 167,131 Z" fill="#FFFFFF" opacity="0.34"/>
+    <path id="engine-crankcase-shadow" d="M 161,146 C 167,154 185,157 204,154 C 211,152 214,148 215,144 C 214,154 205,159 190,159 C 174,159 162,154 161,146 Z" fill="#000000" opacity="0.26"/>
+    <!-- Relieve tapa redonda de embrague -->
+    <circle cx="196" cy="144" r="10.5" fill="none" stroke="#808894" stroke-width="1.4"/>
+    <circle cx="196" cy="144" r="7.2" fill="#A5ACB6"/>
+    <!-- Pedal de arranque (kick starter) -->
+    <path d="M 173,139 L 167,125 L 160,122" fill="none" stroke="#8E96A2" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 172.5,138.5 L 166.8,125.2" fill="none" stroke="#FFFFFF" stroke-width="0.9" opacity="0.45" stroke-linecap="round"/>
+    <path d="M 162,122 L 156,121" fill="none" stroke="#202328" stroke-width="3.8" stroke-linecap="round"/>
+    <!-- Estribo del conductor y pedal de freno trasero -->
+    <path d="M 192,156 L 213,152" fill="none" stroke="#BFC6D0" stroke-width="2.4" stroke-linecap="round"/>
+    <circle cx="190" cy="157" r="3.6" fill="#23272D"/>
+    <circle cx="190" cy="157" r="1.4" fill="#9AA2AE"/>
+    <!-- Estribo de pasajero -->
+    <path d="M 122,120 L 128,120" fill="none" stroke="#23272D" stroke-width="4.2" stroke-linecap="round"/>
+    <circle cx="122" cy="120" r="2.2" fill="#9AA2AE"/>
+  </g>
+
+  <g id="front-fork">
+    <!-- Barra telescópica cromada superior -->
+    <path d="M 244,61 L 266,108" fill="none" stroke="#DCE2EA" stroke-width="5.2" stroke-linecap="round"/>
+    <path d="M 245.5,61 L 267.5,108" fill="none" stroke="#FFFFFF" stroke-width="1.5" opacity="0.72" stroke-linecap="round"/>
+    <path d="M 242.5,61 L 264.5,108" fill="none" stroke="#6E7682" stroke-width="1.2" opacity="0.55" stroke-linecap="round"/>
+    <!-- Tijas / abrazaderas de dirección -->
+    <path d="M 239,56 L 250,60 L 248,66 L 237,62 Z" fill="#252930"/>
+    <path d="M 246,74 L 257,78 L 255,83 L 244,79 Z" fill="#252930"/>
+    <!-- Manillar y puño derecho -->
+    <path d="M 241,56 L 231,51 L 222,52" fill="none" stroke="#2B3038" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 229,51.5 L 220,52.5" fill="none" stroke="#181A1F" stroke-width="5.8" stroke-linecap="round"/>
+    <!-- Botella inferior de horquilla en negro -->
+    <path d="M 263,101 L 282.5,142.5" fill="none" stroke="#22262C" stroke-width="8.2" stroke-linecap="round"/>
+    <path d="M 265,102 L 284,141" fill="none" stroke="#FFFFFF" stroke-width="1.3" opacity="0.18" stroke-linecap="round"/>
+    <!-- Reflector lateral ámbar rectangular en botella -->
+    <path d="M 268,113 L 271.5,111.5 L 274.5,118 L 271,119.5 Z" fill="#F59E0B"/>
+    <!-- Guardafango delantero en dos piezas: extensión trasera negro mate -->
+    <path d="M 240,123 C 242,108 252,98 266,94 L 268,100 C 256,104 249,113 247,125 Z" fill="#202328"/>
+    <!-- Guardafango delantero superior al color de carrocería (base, luz, sombra) -->
+    <path id="front-fender-base" d="M 259,95 C 274,88 297,88 319,98 C 321,99.5 321,102 317,102.5 C 300,96 279,95 264,102.5 Z" fill="#C81E2B"/>
+    <path id="front-fender-light" d="M 265,94 C 279,89 298,89.5 316,98 C 299,93 280,92.5 266,97 Z" fill="#FFFFFF" opacity="0.28"/>
+    <path id="front-fender-shadow" d="M 264,102.5 C 279,95 300,96 317,102.5 C 302,99 282,98.5 266,103.5 Z" fill="#000000" opacity="0.28"/>
+  </g>
+
+  <g id="exhaust-stock">
+    <!-- Tubo de escape (header) desde salida de culata hasta silenciador -->
+    <path d="M 214,109 C 225,112 227,128 223,144 C 219,157 210,162 194,162 L 154,161" fill="none" stroke="#2B2F36" stroke-width="6.2" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M 215,109 C 224,113 225.5,127 222,143 C 218.5,155 210,160.5 194,160.5 L 156,159.5" fill="none" stroke="#FFFFFF" stroke-width="1.3" opacity="0.16" stroke-linecap="round"/>
+    <!-- Soporte de anclaje del silenciador -->
+    <path d="M 118,136 L 122,121 L 126,122 L 122,137 Z" fill="#2A2E35"/>
+    <!-- Cuerpo compacto del silenciador original en negro mate -->
+    <path id="exhaust-muffler-base" d="M 155,156.5 L 69,125.5 C 65,124.5 62,127 62,131.5 L 63,136.5 C 64,139.5 67,141.5 71,142.5 L 152,164.5 C 156,165.5 159,163.5 159,160 C 159,158 157,157 155,156.5 Z" fill="#23262C"/>
+    <path id="exhaust-muffler-light" d="M 153,157 L 70,127 C 68,126.5 67,127.8 68,129.5 L 151,159.5 Z" fill="#FFFFFF" opacity="0.15"/>
+    <path id="exhaust-muffler-shadow" d="M 152,164.5 L 71,142.5 C 67,141.5 65,139.5 64,137.5 L 152,161.5 Z" fill="#000000" opacity="0.35"/>
+    <!-- Punta final metálica del escape -->
+    <path d="M 68,125.5 L 62,123.5 C 59,123.5 58,128 60,133.5 L 65,137 Z" fill="#636B77"/>
+    <ellipse cx="60.5" cy="129.5" rx="2.0" ry="3.8" fill="#14161A"/>
+    <!-- Protector térmico negro angular atornillado -->
+    <path id="exhaust-shield-base" d="M 145,153.5 L 82,131 C 79,130 77,132 77,135.5 L 78,140 C 79,142.5 81,143.5 84,144.5 L 143,161.5 C 146,162.5 148,160.5 148,157.5 C 148,155 147,154 145,153.5 Z" fill="#2F343C"/>
+    <path id="exhaust-shield-light" d="M 144,154 L 82,132 L 81,134.5 L 143,156.5 Z" fill="#FFFFFF" opacity="0.17"/>
+    <path id="exhaust-shield-shadow" d="M 143,161.5 L 83,144 L 83,141 L 143,158.5 Z" fill="#000000" opacity="0.30"/>
+    <!-- Tornillos del protector térmico -->
+    <circle cx="90" cy="138.5" r="1.2" fill="#9AA2AE"/>
+    <circle cx="135" cy="154" r="1.2" fill="#9AA2AE"/>
+  </g>
+
+  <g id="seat">
+    <!-- Agarradera trasera deportiva tipo asa envolvente en negro brillante -->
+    <path d="M 63,63.5 L 43,60.5 C 39,60.5 37.5,63.5 40,66.5 L 53,69.5 L 56.5,65.5 L 45,63.8 L 64,67 Z" fill="#1C1F24"/>
+    <path d="M 62,64 L 43.5,61.2" fill="none" stroke="#FFFFFF" stroke-width="1.15" opacity="0.28" stroke-linecap="round"/>
+    <!-- Asiento corrido de una sola pieza con escalonamiento suave -->
+    <path id="seat-base" d="M 171,72.5 C 157,74.5 140,74.5 127,71.5 C 118,69 112,65 101,63 C 87,61 71,60.5 58,61 C 55,61.2 54.5,66 57.5,70.5 C 74,73.5 102,77.5 124,80.5 C 143,82.5 159,82.5 170,79.5 Z" fill="#23262C"/>
+    <path id="seat-light" d="M 168,73 C 154,75 139,74.8 127,71.8 C 118,69.3 112,65.5 101,63.6 C 88,61.8 73,61.4 60,61.8 C 75,64.2 91,65.5 102,67.5 C 112,69.5 118,73.2 128,75.5 C 141,77.6 156,77.5 168,75.5 Z" fill="#FFFFFF" opacity="0.14"/>
+    <path id="seat-shadow" d="M 57.5,70.5 C 74,73.5 102,77.5 124,80.5 C 143,82.5 159,82.5 170,79.5 L 169.5,77 C 157,79.5 141,79.5 123,77.5 C 101,74.8 75,71 58.5,68.2 Z" fill="#000000" opacity="0.34"/>
+  </g>
+
+  <g id="body-side">
+    <!-- Tapa lateral media angular/búmeran en acabado gris/plata mate -->
+    <path id="body-side-trim-base" d="M 170,79.5 L 125,79.5 L 116,96 L 135,114 L 154,113 L 169,96 Z" fill="#9AA1AA"/>
+    <path id="body-side-trim-light" d="M 168,80.5 L 126,80.5 L 121,90 L 163,89.5 Z" fill="#FFFFFF" opacity="0.28"/>
+    <path id="body-side-trim-shadow" d="M 116,96 L 135,114 L 154,113 L 166,99 L 150,106 L 135,106 L 121,94 Z" fill="#000000" opacity="0.24"/>
+    <!-- Detalle angular negro superior de la tapa lateral -->
+    <path d="M 168,82 L 151,82 L 148,90.5 L 166,90.5 Z" fill="#23262C"/>
+    <!-- Colín / tapa lateral trasera afilada al color de carrocería (recoloreable) -->
+    <path id="body-side-base" d="M 125,79.5 C 102,77.5 74,73.5 57.5,70.5 L 47,68.5 L 45,75 L 54,80.5 C 73,84.5 97,89 118,93 Z" fill="#C81E2B"/>
+    <path id="body-side-light" d="M 123,80.5 C 101,78.5 74,74.5 58.5,71.5 L 48,69.8 L 48.5,72.8 C 68,76.5 95,81 121,84 Z" fill="#FFFFFF" opacity="0.24"/>
+    <path id="body-side-shadow" d="M 45,75 L 54,80.5 C 73,84.5 97,89 118,93 L 120,88 C 97,84.5 73,81 54,77.2 Z" fill="#000000" opacity="0.28"/>
+  </g>
+
+  <g id="body-tank">
+    <!-- Tanque esculpido musculoso + aleta lateral (shroud) diagonal prominente (recoloreable) -->
+    <path id="body-tank-base" d="M 168,75 C 173,63 186,55 204,54 C 219,53.5 232,58 240,65 L 245,79 L 228,101 L 210,91 L 197,85 C 185,84 174,82.5 168,79.5 Z" fill="#C81E2B"/>
+    <!-- Luz superior del tanque y arista esculpida de la aleta -->
+    <path id="body-tank-light" d="M 174,70 C 180,60 192,56 207,55.5 C 219,55.5 229,59 236,65 C 224,61 211,60 199,62 C 188,64 180,67.5 174,70 Z" fill="#FFFFFF" opacity="0.28"/>
+    <path id="body-tank-shroud-light" d="M 212,65 L 240,76 L 229,94 L 225,91 L 233,78.5 L 210,69.5 Z" fill="#FFFFFF" opacity="0.22"/>
+    <!-- Sombra inferior del tanque y escultura lateral -->
+    <path id="body-tank-shadow" d="M 168,79.5 C 177,83 189,84 202,86 L 228,101 L 238,88 L 226,93 L 204,80 C 191,78 178,78 169,75 Z" fill="#000000" opacity="0.26"/>
+    <!-- Pliegue angular de la extensión lateral (shroud) -->
+    <path d="M 205,65 L 236,77 L 226,96" fill="none" stroke="#000000" stroke-width="1.2" opacity="0.22" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Tapón de combustible redondo al ras en acabado plateado -->
+    <path d="M 206,53.5 C 210,52.8 215,53.0 218.5,54.2 L 217.5,55.8 C 213.5,55.0 209.5,54.8 206,55.2 Z" fill="#C4CBD4"/>
+  </g>
+
+  <g id="body-front">
+    <!-- Cúpula / visera superior inclinada en negro brillante -->
+    <path id="body-front-visor-base" d="M 239,57 C 243,47 251,42 259,44 C 266,46 271,52 275,60 L 263,63 L 245,61 Z" fill="#1C1F25"/>
+    <path id="body-front-visor-light" d="M 244,54 C 248,47 253,45 259,46 C 263,47.5 267,51 270,56 C 263,52 254,51 244,54 Z" fill="#FFFFFF" opacity="0.24"/>
+    <!-- Careta deportiva angular al color de carrocería (recoloreable) -->
+    <path id="body-front-base" d="M 245,60 L 273,59 L 281,74 L 273,88 L 254,84 L 244,72 Z" fill="#C81E2B"/>
+    <path id="body-front-light" d="M 248,61 L 271,60.5 L 276,69 L 263,67 L 248,66 Z" fill="#FFFFFF" opacity="0.24"/>
+    <path id="body-front-shadow" d="M 244,72 L 254,84 L 273,88 L 276,81 L 256,79 L 247,70 Z" fill="#000000" opacity="0.28"/>
+  </g>
+
+  <g id="lights">
+    <!-- Faro delantero poligonal multireflector -->
+    <path d="M 273,59.5 L 282,73.5 L 275,86.5 L 268,83 L 268,68 Z" fill="#E8EEF5"/>
+    <path d="M 273.5,61.5 L 280,73.5 L 274.5,83.5 L 269.5,81 L 269.5,68 Z" fill="#FFFFFF" opacity="0.82"/>
+    <path d="M 272.5,59.5 L 278.5,66.5 L 270.5,67.5 Z" fill="#CFE3F7" opacity="0.85"/>
+    <path d="M 273,59.5 L 282,73.5 L 275,86.5" fill="none" stroke="#9AA5B4" stroke-width="1.0" stroke-linejoin="round"/>
+    <!-- Direccional delantera en soporte flexible negro (bajo la visera, lateral) -->
+    <path d="M 246,66 L 252,65" fill="none" stroke="#1E2126" stroke-width="2.3" stroke-linecap="round"/>
+    <path d="M 252,63 L 259,62.5 L 259.5,66.8 L 252,67.2 Z" fill="#E6ECF2"/>
+    <circle cx="255.6" cy="64.9" r="1.35" fill="#F59E0B"/>
+    <!-- Luz trasera (stop) poligonal roja integrada al colín -->
+    <path d="M 47,68.5 L 41.5,70.5 L 41,76 L 45.5,77 L 48.5,72 Z" fill="#E02424"/>
+    <path d="M 46.5,70 L 42.5,71.5 L 42.5,74.2 L 45.5,74.8 Z" fill="#FFFFFF" opacity="0.34"/>
+    <!-- Direccional trasera con mica transparente -->
+    <path d="M 44,85 L 38,85.5" fill="none" stroke="#1E2126" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M 38,83.5 L 32.5,84 L 33,87.8 L 38,87.8 Z" fill="#E6ECF2"/>
+    <circle cx="35.3" cy="85.8" r="1.25" fill="#F59E0B"/>
+    <!-- Reflector trasero rojo en portaplaca -->
+    <path d="M 38.5,95 L 41.5,96 L 40,101 L 37,100 Z" fill="#DC2626"/>
+  </g>
+
+  <g id="mirrors">
+    <!-- Brazo metálico del espejo derecho -->
+    <path d="M 233,51 L 228,35 L 223,31" fill="none" stroke="#1E2126" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Carcasa poligonal angular negra del espejo -->
+    <path d="M 210,27.5 C 212.5,24.5 222,23.5 230,25.5 C 232.5,26.5 232.5,31.5 229,33 C 223,34.5 214.5,34 210,31.5 C 208.5,30.5 208.5,28.8 210,27.5 Z" fill="#1F2228"/>
+    <path d="M 212.5,27 C 217,25.5 224,25.3 229,26.8 C 225,28.2 217.5,28.2 212.5,27 Z" fill="#FFFFFF" opacity="0.22"/>
+  </g>
+</svg>

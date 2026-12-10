@@ -1,0 +1,14 @@
+services:
+  valhalla:
+    build: .
+    platform: linux/amd64
+    ports:
+      - "127.0.0.1:8002:8002"
+    volumes:
+      - ./input:/input:ro
+      - ./graph:/graph
+    environment:
+      OSM_SHA256: "${OSM_SHA256:?Set the SHA256 of input/el-salvador.osm.pbf}"
+    mem_limit: 4g
+    cpus: 2
+    restart: "no"

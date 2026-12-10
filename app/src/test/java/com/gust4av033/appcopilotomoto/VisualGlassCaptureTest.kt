@@ -56,7 +56,8 @@ class VisualGlassCaptureTest {
                     { screen.value = it }, CopilotActions())
             }
         }
-        for (target in listOf(CopilotScreen.MAP, CopilotScreen.HOME, CopilotScreen.TRIP, CopilotScreen.SETTINGS)) {
+        for (target in listOf(CopilotScreen.MAP, CopilotScreen.HOME, CopilotScreen.TRIP, CopilotScreen.WEATHER,
+            CopilotScreen.COMMANDS, CopilotScreen.SETTINGS)) {
             compose.runOnIdle { screen.value = target }
             compose.runOnIdle {
                 val view = (compose as AndroidComposeTestRule<*, *>).activity.window.decorView

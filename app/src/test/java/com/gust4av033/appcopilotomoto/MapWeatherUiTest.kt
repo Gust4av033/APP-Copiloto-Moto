@@ -29,7 +29,8 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class MapWeatherUiTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val composeHost = RobolectricComposeHostRule()
+    @get:Rule(order = 1) val compose = createComposeRule()
     private val epoch = 1_800_000_000_000L
     private val weather = WeatherUiState(enabled = true, hasTarget = true, refreshAvailable = true,
         destinationLabel = "Destino de prueba", nowElapsedMs = 1000, nowEpochMs = epoch,
@@ -62,7 +63,7 @@ class MapWeatherUiTest {
         assertEquals(WeatherArea.HERE, area)
         assertEquals(false, weatherEnabled)
         compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.weather_attribution)).assertExists()
-        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.ride_done)).performClick()
+        compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.ride_done)).performClick()
         compose.runOnIdle { data.value = weather.copy(nowElapsedMs = 61_000) }
         compose.onNodeWithText("24 °C").assertDoesNotExist()
         compose.onNodeWithTag("map_status_pill").performClick()
@@ -191,6 +192,7 @@ class MapWeatherUiTest {
         compose.onNodeWithTag("map_dock").assertIsDisplayed()
         val viewport = compose.onNodeWithTag("ride_map_viewport").fetchSemanticsNode().boundsInRoot
         val status = compose.onNodeWithTag("map_status_pill").fetchSemanticsNode().boundsInRoot
+        val search = compose.onNodeWithTag("map_search").fetchSemanticsNode().boundsInRoot
         val camera = compose.onNodeWithTag("map_layers").fetchSemanticsNode().boundsInRoot
         val perspective = compose.onNodeWithTag("map_perspective").fetchSemanticsNode().boundsInRoot
         val attribution = compose.onNodeWithTag("map_attribution").fetchSemanticsNode().boundsInRoot
@@ -203,7 +205,12 @@ class MapWeatherUiTest {
             assertTrue(!status.overlaps(camera))
             assertTrue(attribution.bottom <= dock.top)
             if (scale >= 1.5f) {
-                assertTrue(attribution.top - maxOf(status.bottom, camera.bottom, perspective.bottom) >= viewport.height * .5f)
+                // Con los controles de cámara sobre el dock, el área libre se mide
+                // desde la fila superior hasta el primer control inferior, no hasta su borde.
+                val topRow = maxOf(status.bottom, search.bottom)
+                val firstBottomControl = minOf(attribution.top, camera.top, perspective.top)
+                assertTrue("Map remains the majority of the viewport",
+                    firstBottomControl - topRow >= viewport.height * .5f)
             }
         }
         compose.runOnIdle {

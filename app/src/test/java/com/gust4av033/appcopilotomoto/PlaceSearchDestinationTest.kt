@@ -1,0 +1,91 @@
+package com.gust4av033.appcopilotomoto
+
+import android.content.Context
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [35])
+class PlaceSearchDestinationTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private val custom = TargetDestination("Plaza Central, San Salvador", 13.6929, -89.2182)
+
+    @Before fun prepare() = clean()
+    @After fun clean() {
+        NavigationPreferences.planNextTripDestination(context, null)
+        NavigationPreferences.saveCoordinates(context, NavigationDestination.HOME, "")
+        NavigationPreferences.saveCoordinates(context, NavigationDestination.WORK, "")
+        TripNavigationState.endSession()
+    }
+
+    @Test fun arbitraryDestinationIsPreparedPeekedAndConsumedOnceAtTripStart() {
+        assertNull(NavigationPreferences.nextTripTarget(context))
+        NavigationPreferences.planNextCustomDestination(context, custom)
+        // Peek (UI) no consume; start consume lo transfiere una sola vez.
+        assertEquals(custom, NavigationPreferences.nextTripTarget(context))
+        assertEquals(custom, NavigationPreferences.consumeNextTripDestination(context))
+        assertNull(NavigationPreferences.consumeNextTripDestination(context))
+        assertNull(NavigationPreferences.nextTripTarget(context))
+    }
+
+    @Test fun favoritesArePreservedAndCustomAndFavoriteAreExclusive() {
+        NavigationPreferences.saveCoordinates(context, NavigationDestination.HOME, "13.7,-89.2")
+        NavigationPreferences.planNextTripDestination(context, NavigationDestination.HOME)
+        assertEquals(NavigationDestination.HOME, NavigationPreferences.nextTripDestination(context))
+
+        NavigationPreferences.planNextCustomDestination(context, custom)
+        assertNull(NavigationPreferences.nextTripDestination(context)) // favorito deja de ser el próximo…
+        assertEquals(TargetDestination("Casa", 13.7, -89.2),
+            NavigationPreferences.coordinates(context, NavigationDestination.HOME)) // …pero sus datos se conservan
+        assertEquals(custom, NavigationPreferences.nextTripTarget(context))
+
+        NavigationPreferences.planNextTripDestination(context, NavigationDestination.HOME)
+        assertNull(NavigationPreferences.nextCustomDestination(context))
+        assertEquals(TargetDestination("Casa", 13.7, -89.2), NavigationPreferences.nextTripTarget(context))
+
+        NavigationPreferences.planNextCustomDestination(context, custom)
+        NavigationPreferences.planNextCustomDestination(context, null) // cancelar limpia solo lo preparado
+        assertNull(NavigationPreferences.nextTripTarget(context))
+        assertEquals(TargetDestination("Casa", 13.7, -89.2),
+            NavigationPreferences.coordinates(context, NavigationDestination.HOME))
+    }
+
+    @Test fun choosingDestinationInSessionReplacesOwnAndStaleSessionIsIgnored() {
+        TripNavigationState.beginSession(custom)
+        assertEquals(custom, TripNavigationState.context.ownDestination)
+        val other = TargetDestination("Otro lugar", 14.0, -89.5)
+        TripNavigationState.chooseOwnDestination("sesion-anterior", other)
+        assertEquals(custom, TripNavigationState.context.ownDestination)
+        val session = TripNavigationState.context.sessionId
+        TripNavigationState.chooseOwnDestination(session, other)
+        assertEquals(other, TripNavigationState.context.ownDestination)
+        TripNavigationState.chooseOwnDestination(session, null)
+        assertNull(TripNavigationState.context.ownDestination)
+        assertEquals(RoadRoutingState(), TripNavigationState.context.roadRouting)
+    }
+
+    @Test fun placeSearchConsentIsSeparateOffByDefaultAndEndpointMustBeHttps() {
+        val prefs = PlaceSearchPreferences(context)
+        prefs.save(PlaceSearchPreferences.DEFAULT_ENDPOINT, false)
+        assertFalse(prefs.consented())
+        prefs.save("https://nominatim.example.org/", true)
+        assertTrue(prefs.consented())
+        assertEquals("https://nominatim.example.org", prefs.endpoint())
+        // No autoriza Valhalla: consentimientos independientes.
+        assertFalse(RoadRoutingPreferences(context).consented())
+        assertThrows(IllegalArgumentException::class.java) { prefs.save("http://example.org", true) }
+        assertThrows(IllegalArgumentException::class.java) { prefs.save("https://user@example.org", true) }
+        prefs.save(PlaceSearchPreferences.DEFAULT_ENDPOINT, false)
+        assertFalse(prefs.consented())
+    }
+}

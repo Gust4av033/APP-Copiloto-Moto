@@ -22,7 +22,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk=[35], qualifiers="w360dp-h800dp-night")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class HomeDashboardUiTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val composeHost = RobolectricComposeHostRule()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     private fun app(
         state: CopilotUiState = CopilotUiState(),
@@ -46,11 +47,45 @@ class HomeDashboardUiTest {
             onManualTripCommand = { callbacks++ }
         ))
         compose.onNodeWithTag("home_map_status").assertExists()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_overview))
+            .performClick()
         compose.onNodeWithText(
             RuntimeEnvironment.getApplication().getString(R.string.home_map_empty_gps_off),
             substring = true
         ).assertExists()
         assert(callbacks == 0)
+    }
+
+    @Test fun homeDashboardExposesSearchWeatherHistoryAndAllFiveDestinations() {
+        app()
+        compose.onNodeWithTag("home_search").assertExists()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_search_title))
+            .assertExists()
+        listOf("home", "map", "motorcycle", "trip", "settings").forEach {
+            compose.onNodeWithTag("nav_$it").assertExists()
+        }
+        compose.onNodeWithTag("home_search").assertIsDisplayed()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.weather_title))
+            .assertIsDisplayed()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_history))
+            .assertDoesNotExist()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_overview))
+            .performClick()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_weather_open))
+            .assertExists()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.home_dashboard_history))
+            .assertExists()
+    }
+
+    @Test fun homeSearchOpensRealSearchSheetWithoutSubmitting() {
+        var searches = 0
+        app(actions = CopilotActions(onPlaceSearch = { searches++ }))
+        compose.onNodeWithTag("home_search").performClick()
+        compose.onNodeWithTag("map_search_sheet").assertExists()
+        compose.onNodeWithTag("map_search_field").performTextInput("plaza")
+        assert(searches == 0)
+        compose.onNodeWithTag("map_search_close").performClick()
+        compose.onNodeWithTag("map_search_sheet").assertDoesNotExist()
     }
 
     @Test fun explicitMainMapDockStartStartsTripWithoutNavigating() {

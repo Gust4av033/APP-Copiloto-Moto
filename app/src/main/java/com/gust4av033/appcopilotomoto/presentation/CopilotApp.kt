@@ -31,6 +31,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -41,11 +42,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalInspectionMode
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.gust4av033.appcopilotomoto.presentation.components.GlassIconButton
@@ -60,9 +64,11 @@ import com.gust4av033.appcopilotomoto.presentation.screens.BasicDiagnosticsScree
 import com.gust4av033.appcopilotomoto.presentation.screens.CommandsScreen
 import com.gust4av033.appcopilotomoto.presentation.screens.HomeScreen
 import com.gust4av033.appcopilotomoto.presentation.screens.MotorcycleScreen
+import com.gust4av033.appcopilotomoto.presentation.screens.PrepareTripScreen
 import com.gust4av033.appcopilotomoto.presentation.screens.SettingsScreen
 import com.gust4av033.appcopilotomoto.presentation.screens.TestsScreen
 import com.gust4av033.appcopilotomoto.presentation.screens.TripScreen
+import com.gust4av033.appcopilotomoto.presentation.screens.WeatherScreen
 import com.gust4av033.appcopilotomoto.presentation.theme.CopilotTheme
 import com.gust4av033.appcopilotomoto.presentation.theme.CopilotBackdrop
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
@@ -94,8 +100,8 @@ fun CopilotApp(
         settingsParentName = settingsSection.name
         settingsSectionName = next.visibleFor(state).name
     }
-    var secondaryParentName by rememberSaveable { mutableStateOf(CopilotScreen.SETTINGS.name) }
-    val secondaryParent = runCatching { CopilotScreen.valueOf(secondaryParentName) }.getOrDefault(CopilotScreen.SETTINGS)
+    var secondaryParentName by rememberSaveable { mutableStateOf(CopilotScreen.HOME.name) }
+    val secondaryParent = runCatching { CopilotScreen.valueOf(secondaryParentName) }.getOrDefault(CopilotScreen.HOME)
     val navigate: (CopilotScreen) -> Unit = { screen ->
         if (!screen.inMainNavigation && visibleScreen.inMainNavigation) {
             secondaryParentName = visibleScreen.name
@@ -110,11 +116,11 @@ fun CopilotApp(
     }
     val navigateBack: () -> Unit = {
         if (settingsDetail) settingsBack()
-        else navigate(if (!visibleScreen.inMainNavigation) secondaryParent else CopilotScreen.MAP)
+        else navigate(if (!visibleScreen.inMainNavigation) secondaryParent else CopilotScreen.HOME)
     }
     val mainSelection = if (!visibleScreen.inMainNavigation) secondaryParent else visibleScreen
     if (!LocalInspectionMode.current) {
-        BackHandler(enabled = visibleScreen != CopilotScreen.MAP, onBack = navigateBack)
+        BackHandler(enabled = visibleScreen != CopilotScreen.HOME, onBack = navigateBack)
     }
     CopilotTheme {
         if (state.developerConfirmationRequested) AlertDialog(
@@ -163,14 +169,20 @@ fun CopilotApp(
                     }
                     GlassPanel(modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(), mode = GlassMode.LITE,
                         shape = MaterialTheme.shapes.large) {
+                    val density = LocalDensity.current
+                    CompositionLocalProvider(LocalDensity provides Density(density.density,
+                        density.fontScale.coerceAtMost(1.3f))) {
                     NavigationBar(containerColor = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onSurface) {
-                        CopilotScreen.entries.filter { it.inMainNavigation && it != CopilotScreen.HOME }.forEach { screen ->
+                        CopilotScreen.entries.filter { it.inMainNavigation }.forEach { screen ->
                             NavigationBarItem(
                                 selected = mainSelection == screen,
                                 onClick = { navigate(screen) },
+                                modifier = Modifier.testTag("nav_${screen.name.lowercase()}"),
                                 icon = { Icon(painterResource(screen.iconRes), contentDescription = null, modifier = Modifier.size(24.dp)) },
-                                label = { Text(stringResource(screen.titleRes)) },
+                                label = { Text(stringResource(if (screen == CopilotScreen.MOTORCYCLE)
+                                    R.string.nav_moto_short else screen.titleRes),
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 colors = NavigationBarItemDefaults.colors(
                                     selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
                                     selectedTextColor = MaterialTheme.colorScheme.onSurface,
@@ -179,6 +191,7 @@ fun CopilotApp(
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant)
                             )
                         }
+                    }
                     }
                     }
                 }
@@ -192,8 +205,9 @@ fun CopilotApp(
                     return@SaveableStateProvider
                 }
                 LazyColumn(
-                    modifier = Modifier.fillMaxSize().padding(padding).wrapContentSize(Alignment.TopCenter).widthIn(max = 680.dp).fillMaxWidth().testTag("settings_content"),
-                    contentPadding = PaddingValues(horizontal = 20.dp, vertical = 24.dp),
+                    modifier = Modifier.fillMaxSize().padding(padding).wrapContentSize(Alignment.TopCenter)
+                        .widthIn(max = Glass.contentMaxWidth).fillMaxWidth().testTag("settings_content"),
+                    contentPadding = PaddingValues(horizontal = Glass.screenPadding, vertical = 24.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -222,6 +236,8 @@ fun CopilotApp(
                                 CopilotScreen.MOTORCYCLE -> R.string.motorcycle_subtitle
                                 CopilotScreen.TRIP -> R.string.trip_subtitle
                                 CopilotScreen.SETTINGS -> R.string.settings_subtitle
+                                CopilotScreen.WEATHER -> R.string.weather_screen_subtitle
+                                CopilotScreen.PREPARE_TRIP -> R.string.prepare_trip_subtitle
                                 CopilotScreen.COMMANDS -> R.string.commands_subtitle
                                 CopilotScreen.DIAGNOSTICS -> R.string.settings_basic_help_hint
                                 CopilotScreen.TESTS -> R.string.tests_subtitle
@@ -238,6 +254,8 @@ fun CopilotApp(
                                 onOpenTests = { navigate(CopilotScreen.TESTS) },
                                 onViewMap = { navigate(CopilotScreen.MAP) })
                             CopilotScreen.COMMANDS -> CommandsScreen(state, actions)
+                            CopilotScreen.WEATHER -> WeatherScreen(state, actions)
+                            CopilotScreen.PREPARE_TRIP -> PrepareTripScreen(state, actions) { navigate(it) }
                             CopilotScreen.DIAGNOSTICS -> BasicDiagnosticsScreen(state, actions)
                             CopilotScreen.TESTS -> TestsScreen(state, actions)
                             CopilotScreen.MOTORCYCLE -> MotorcycleScreen(state, actions)

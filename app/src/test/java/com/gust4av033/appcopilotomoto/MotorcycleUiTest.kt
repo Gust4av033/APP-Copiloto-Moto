@@ -3,6 +3,7 @@ package com.gust4av033.appcopilotomoto
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -18,6 +19,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.LooperMode
+import org.robolectric.shadows.ShadowDialog
 import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
@@ -36,14 +38,47 @@ class MotorcycleUiTest {
 
     private fun reveal(text: String): SemanticsNodeInteraction {
         val node = compose.onNodeWithText(text)
-        if (!node.isDisplayed()) compose.onNodeWithTag("settings_content").performScrollToIndex(0)
-        repeat(30) {
-            if (!node.isDisplayed()) compose.onNodeWithTag("settings_content").performTouchInput {
-                swipeUp(startY = height * .8f, endY = height * .35f, durationMillis = 250)
+        if (!node.isDisplayed()) {
+            compose.onNodeWithTag("settings_content").performScrollToIndex(0)
+            repeat(30) {
+                if (!node.isDisplayed()) compose.onNodeWithTag("settings_content").performTouchInput {
+                    swipeUp(startY = height * .8f, endY = height * .35f, durationMillis = 250)
+                }
             }
         }
         node.assertIsDisplayed()
         return node
+    }
+
+    private fun revealModule(tag: String): SemanticsNodeInteraction {
+        compose.onNodeWithTag("settings_content").performScrollToNode(hasTestTag(tag))
+        return compose.onNodeWithTag(tag).assertIsDisplayed()
+    }
+
+    private fun sheetRoot(): SemanticsNodeInteraction =
+        compose.onAllNodesWithTag("moto_sheet_content").onLast()
+
+    /** The editor and module sheets scroll as a single column; scroll the requested control into view. */
+    private fun sheetNode(text: String): SemanticsNodeInteraction {
+        sheetRoot().performScrollToNode(hasText(text))
+        return compose.onAllNodesWithText(text).onLast().assertIsDisplayed()
+    }
+
+    private fun sheetScroll(matcher: SemanticsMatcher) {
+        sheetRoot().performScrollToNode(matcher)
+    }
+
+    /** Close the topmost sheet, scrolling its header back into view first. */
+    private fun closeSheet() {
+        val close = hasContentDescription("Cerrar y volver a Mi Moto")
+        sheetRoot().performScrollToNode(close)
+        compose.onAllNodes(close).onLast().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("moto_sheet_content").fetchSemanticsNodes().isEmpty() }
+    }
+
+    private fun catalogNode(text: String): SemanticsNodeInteraction {
+        compose.onNodeWithTag("moto_catalog_content").performScrollToNode(hasText(text))
+        return compose.onNodeWithText(text).assertIsDisplayed()
     }
 
     @Test fun editingProfileEmitsValidatedDraftWithoutStartingAnyAudio() {
@@ -55,9 +90,9 @@ class MotorcycleUiTest {
                     onToggleWake = { audio++ }, onToggleListening = { audio++ }, onManualTripCommand = { audio++ }))
         }
         reveal("Editar Mi Moto").performClick()
-        reveal("Nombre de tu moto").performTextReplacement("Tormenta")
-        reveal("Kilometraje del tablero en km (opcional)").performTextReplacement("12450,5")
-        reveal("Guardar Mi Moto").performClick()
+        sheetNode("Nombre de tu moto").performTextReplacement("Tormenta")
+        sheetNode("Kilometraje del tablero en km (opcional)").performTextReplacement("12450,5")
+        sheetNode("Guardar Mi Moto").performClick()
         assertEquals(MotorcycleDraft("Tormenta", "Modelo de prueba", "12450,5"), draft)
         assertEquals(0, audio)
     }
@@ -68,12 +103,14 @@ class MotorcycleUiTest {
             CopilotApp(CopilotUiState(motorcycle = saved, tripActive = true), CopilotScreen.MOTORCYCLE,
                 { back = it }, CopilotActions())
         }
-        reveal("Elegir moto del catálogo").assertIsNotEnabled()
-        reveal("Nombre de tu moto").assertIsNotEnabled()
-        reveal("Guardar Mi Moto").assertIsNotEnabled()
+        reveal("Editar Mi Moto").assertIsNotEnabled()
+        revealModule("moto_module_SPECS").performClick()
+        sheetNode("Capacidad del tanque (L)").assertIsDisplayed()
+        compose.onNode(hasText("Capacidad del tanque (L)") and hasSetTextAction()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Cerrar y volver a Mi Moto").performClick()
         compose.onNodeWithTag("settings_content").performScrollToIndex(0)
-        compose.onNodeWithContentDescription("Volver a Ajustes").performClick()
-        assertEquals(CopilotScreen.SETTINGS, back)
+        compose.onNodeWithText("Inicio").performClick()
+        assertEquals(CopilotScreen.HOME, back)
     }
 
     @Test fun aNewBikeIsChosenFromTheCatalogueAndSavedWithoutPhotoAccess() {
@@ -83,12 +120,47 @@ class MotorcycleUiTest {
                 CopilotActions(onSaveMotorcycle = { draft = it }))
         }
         reveal("Elegir moto del catálogo").performClick()
-        compose.onNodeWithText("Hero Ignitor 125").performClick()
-        reveal("Nombre de tu moto").performTextReplacement("Ignitor azul")
-        reveal("Guardar Mi Moto").performClick()
-        assertEquals("hero_ignitor_125", draft!!.catalogId)
-        assertEquals("Hero Ignitor 125", draft!!.model)
-        compose.onNodeWithText("Elegir foto").assertDoesNotExist()
+        catalogNode("Buscar marca, modelo o cilindrada").performTextReplacement("Ignitor")
+        catalogNode("Hero Ignitor 125").performClick()
+        sheetNode("Nombre de tu moto").performTextReplacement("Ignitor azul")
+        sheetNode("Guardar Mi Moto").performClick()
+        assertEquals("hero_ignitor125", draft?.catalogId)
+        assertEquals("Hero Ignitor 125", draft?.model)
+        sheetNode("Elegir foto").assertIsNotEnabled()
+    }
+
+    @Test fun catalogueClosesWithItsOwnButtonWithoutChangingTheBike() {
+        compose.setContent {
+            CopilotApp(CopilotUiState(motorcycle = MotorcycleUiState(loaded = true)), CopilotScreen.MOTORCYCLE, {},
+                CopilotActions())
+        }
+        reveal("Elegir moto del catálogo").performClick()
+        catalogNode("Buscar marca, modelo o cilindrada").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Cerrar catálogo").performClick()
+        compose.onNodeWithText("Buscar marca, modelo o cilindrada").assertDoesNotExist()
+        compose.onNodeWithText("Hero Ignitor 125").assertDoesNotExist()
+        sheetNode("Guardar Mi Moto").assertIsNotEnabled()
+    }
+
+    @Test fun manualRecordAcceptsABikeMissingFromTheCatalogue() {
+        var draft: MotorcycleDraft? = null
+        compose.setContent {
+            CopilotApp(CopilotUiState(motorcycle = MotorcycleUiState(loaded = true)), CopilotScreen.MOTORCYCLE, {},
+                CopilotActions(onSaveMotorcycle = { draft = it }))
+        }
+        reveal("Elegir moto del catálogo").performClick()
+        catalogNode("Mi moto no está en el catálogo").performClick()
+        sheetNode("Nombre de tu moto").performTextReplacement("Mi moto de trabajo")
+        sheetNode("Marca y modelo escritos manualmente").performTextReplacement("Marca X 150")
+        sheetNode("Año, versión y datos personales").performClick()
+        sheetNode("Año (opcional, 4 dígitos)").performTextReplacement("2023")
+        sheetNode("Color real de tu moto (opcional)").performTextReplacement("Azul")
+        sheetNode("Placa (opcional)").performTextReplacement("P123456")
+        sheetNode("Guardar Mi Moto").performClick()
+        assertNull(draft?.catalogId)
+        assertEquals("Marca X 150", draft?.model)
+        assertEquals("2023", draft?.year)
+        assertEquals("P123456", draft?.plate)
     }
 
     @Test fun catalogueSpecificationsAreReadOnlyUntilExplicitEditAndEmitOnlyOverrides() {
@@ -98,11 +170,18 @@ class MotorcycleUiTest {
             CopilotApp(CopilotUiState(motorcycle = selected), CopilotScreen.MOTORCYCLE, {},
                 CopilotActions(onSaveMotorcycle = { draft = it }))
         }
-        reveal("Capacidad del tanque (L)").assertIsNotEnabled()
-        compose.onNodeWithText("10").assertExists()
         reveal("Editar Mi Moto").performClick()
-        reveal("Capacidad del tanque (L)").performTextReplacement("9.8")
-        reveal("Guardar Mi Moto").performClick()
+        sheetNode("Capacidad del tanque (L)").assertIsDisplayed()
+        compose.onNodeWithText("10").assertExists()
+        compose.onNode(hasText("Capacidad del tanque (L)") and hasSetTextAction()).assertDoesNotExist()
+        sheetNode("Personalizar datos").performClick()
+        val exactFuel = hasText("Valor exacto") and hasAnyAncestor(hasTestTag("moto_spec_FUEL"))
+        sheetScroll(exactFuel)
+        compose.onNode(exactFuel).performClick()
+        val fuelField = hasText("Capacidad del tanque (L)") and hasSetTextAction()
+        sheetScroll(fuelField)
+        compose.onNode(fuelField).performTextReplacement("9.8")
+        sheetNode("Guardar Mi Moto").performClick()
         assertEquals(mapOf("FUEL" to "9.8"), draft!!.specificationOverrides)
         assertEquals("10", MotorcycleCatalog.find("hero_ignitor_125")!!.specifications["FUEL"])
     }
@@ -139,16 +218,18 @@ class MotorcycleUiTest {
                 }
             ))
         }
-        reveal("Registrar mantenimiento").performClick()
-        reveal("Trabajo realizado (por ejemplo, aceite)").performTextReplacement("Aceite de prueba")
-        reveal("Guardar mantenimiento").performClick()
-        reveal("Aceite de prueba").assertIsDisplayed()
-        reveal("Editar registro").performClick()
-        reveal("Trabajo realizado (por ejemplo, aceite)").performTextReplacement("Aceite y filtro")
-        reveal("Guardar mantenimiento").performClick()
+        revealModule("moto_module_MAINTENANCE").performClick()
+        sheetNode("Registrar mantenimiento").performClick()
+        sheetNode("Trabajo realizado (por ejemplo, aceite)").performTextReplacement("Aceite de prueba")
+        sheetNode("Guardar mantenimiento").performClick()
+        sheetNode("Aceite de prueba").assertIsDisplayed()
+        sheetNode("Editar registro").performClick()
+        sheetNode("Trabajo realizado (por ejemplo, aceite)").performTextReplacement("Aceite y filtro")
+        sheetNode("Guardar mantenimiento").performClick()
         MotorcycleRepository(context).use { assertEquals("Aceite y filtro", it.load().maintenance.single().title) }
-        reveal("Eliminar registro").performClick()
-        compose.onNode(hasText("Eliminar registro") and hasClickAction() and hasAnyAncestor(isDialog())).performClick()
+        sheetNode("Eliminar registro").performClick()
+        val confirmDialog = isDialog() and hasAnyDescendant(hasText("¿Eliminar", substring = true))
+        compose.onNode(hasText("Eliminar registro") and hasClickAction() and hasAnyAncestor(confirmDialog)).performClick()
         MotorcycleRepository(context).use { assertTrue(it.load().maintenance.isEmpty()) }
     }
 
@@ -167,7 +248,9 @@ class MotorcycleUiTest {
         assertEquals(0, starts)
         fun screenshot(suffix: String) {
             compose.runOnIdle {
-                val view = (compose as AndroidComposeTestRule<*, *>).activity.window.decorView
+                val dialog = ShadowDialog.getLatestDialog()
+                val view = if (dialog?.isShowing == true) dialog.window!!.decorView
+                    else (compose as AndroidComposeTestRule<*, *>).activity.window.decorView
                 val image = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
                 view.draw(android.graphics.Canvas(image))
                 val path = File("build/reports/mi-moto/mi-moto-$theme-${if (scale == 2f) "200" else "100"}-$suffix.png")
@@ -177,11 +260,17 @@ class MotorcycleUiTest {
             }
         }
         screenshot("top")
-        reveal("Capacidad del tanque (L)").assertIsNotEnabled()
+        revealModule("moto_module_SPECS").performClick()
+        sheetNode("Capacidad del tanque (L)").assertIsDisplayed()
+        compose.onNode(hasText("Capacidad del tanque (L)") and hasSetTextAction()).assertDoesNotExist()
         screenshot("specs")
-        reveal("Guardar Mi Moto")
+        closeSheet()
+        reveal("Editar Mi Moto").performClick()
+        sheetNode("Guardar Mi Moto")
         screenshot("profile")
-        reveal("Registrar mantenimiento")
+        closeSheet()
+        revealModule("moto_module_MAINTENANCE").performClick()
+        sheetNode("Registrar mantenimiento")
         screenshot("maintenance")
     }
     @Test fun nightNormal() = capture("night", 1f)

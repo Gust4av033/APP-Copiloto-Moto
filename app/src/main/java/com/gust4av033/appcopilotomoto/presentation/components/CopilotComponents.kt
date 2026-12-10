@@ -112,38 +112,59 @@ fun ToggleSettingRow(label: String, checked: Boolean, enabled: Boolean = true,
 @Composable
 fun ActionButton(label: String, enabled: Boolean = true, primary: Boolean = false,
                  destructive: Boolean = false, iconRes: Int? = null,
-                 disabledReason: String? = null, onClick: () -> Unit) {
+                 disabledReason: String? = null, tone: ActionTone? = null,
+                 loading: Boolean = false, modifier: Modifier = Modifier.fillMaxWidth(),
+                 onClick: () -> Unit) {
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
-    val scale by animateFloatAsState(if (pressed && enabled) Glass.pressScale else 1f, label = "button press")
+    val active = enabled && !loading
+    val scale by animateFloatAsState(if (pressed && active) Glass.pressScale else 1f, label = "button press")
     val shape = RoundedCornerShape(Glass.controlRadius)
+    val resolved = tone ?: when {
+        destructive -> ActionTone.DESTRUCTIVE
+        primary -> ActionTone.PRIMARY
+        else -> ActionTone.SECONDARY
+    }
     val tint = when {
-        !enabled -> Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant,
+        !active -> Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant,
             MaterialTheme.colorScheme.surfaceVariant))
-        destructive -> Brush.verticalGradient(listOf(Glass.destructiveTop, Glass.destructiveBottom))
-        primary -> Brush.verticalGradient(listOf(Glass.primaryTop, Glass.primaryBottom))
+        resolved == ActionTone.DESTRUCTIVE -> Brush.verticalGradient(listOf(Glass.destructiveTop, Glass.destructiveBottom))
+        resolved == ActionTone.PRIMARY -> Brush.verticalGradient(listOf(Glass.primaryTop, Glass.primaryBottom))
+        resolved == ActionTone.TERTIARY -> Brush.verticalGradient(listOf(
+            Glass.surface().copy(alpha = Glass.secondaryButtonAlpha), Glass.surface()))
         else -> Brush.verticalGradient(listOf(Glass.surface(), MaterialTheme.colorScheme.secondaryContainer.copy(alpha = Glass.secondaryButtonAlpha)))
     }
     val foreground = when {
-        !enabled -> MaterialTheme.colorScheme.onSurfaceVariant
-        primary || destructive -> Color.White
+        !active -> MaterialTheme.colorScheme.onSurfaceVariant
+        resolved == ActionTone.PRIMARY || resolved == ActionTone.DESTRUCTIVE -> Color.White
         else -> MaterialTheme.colorScheme.onSurface
     }
-    Box(Modifier.fillMaxWidth().heightIn(min = Glass.actionHeight)
+    val loadingLabel = stringResource(R.string.common_loading)
+    Box(modifier.heightIn(min = Glass.actionHeight)
         .graphicsLayer { scaleX = scale; scaleY = scale }
         .clip(shape).background(tint)
         .border(Glass.rimWidth, if (pressed) Brush.linearGradient(listOf(Color.White, Glass.accent())) else Glass.rim(), shape)
-        .clickable(enabled = enabled, role = Role.Button, interactionSource = interaction,
+        .clickable(enabled = active, role = Role.Button, interactionSource = interaction,
             indication = null, onClick = onClick)
-        .then(if (!enabled && disabledReason != null) Modifier.semantics { stateDescription = disabledReason }
-            else Modifier), contentAlignment = Alignment.Center) {
+        .semantics {
+            when {
+                loading -> stateDescription = loadingLabel
+                !enabled && disabledReason != null -> stateDescription = disabledReason
+            }
+        }, contentAlignment = Alignment.Center) {
         Row(Modifier.padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.Center) {
-            if (iconRes != null) {
+            if (loading) {
+                androidx.compose.material3.CircularProgressIndicator(Modifier.size(18.dp),
+                    strokeWidth = 2.dp, color = foreground)
+                Spacer(Modifier.width(8.dp))
+            } else if (iconRes != null) {
                 Icon(painterResource(iconRes), null, Modifier.size(20.dp), tint = foreground)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(label, color = foreground, style = MaterialTheme.typography.labelLarge)
+            Text(label, color = foreground, style = MaterialTheme.typography.labelLarge, maxLines = 2,
+                textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
     }
 }

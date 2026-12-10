@@ -89,6 +89,13 @@ val LocalTripMapNavigator = staticCompositionLocalOf<(() -> Unit)?> { null }
 val LocalTripMapNavigatorLabel = staticCompositionLocalOf { "" }
 val LocalTripMapCameraInsets = staticCompositionLocalOf { androidx.compose.foundation.layout.PaddingValues() }
 val LocalTripMapActive = staticCompositionLocalOf { false }
+val LocalOwnRoadRoute = staticCompositionLocalOf<com.gust4av033.appcopilotomoto.RoadRoutePlan?> { null }
+val LocalTripMapDestination = staticCompositionLocalOf<com.gust4av033.appcopilotomoto.TargetDestination?> { null }
+val LocalTripMapFocusDestination = staticCompositionLocalOf { false }
+/** Vista previa sin controles de cámara ni capas; la atribución sigue visible. */
+val LocalTripMapControls = staticCompositionLocalOf { true }
+val LocalTripMapPendingPoint = staticCompositionLocalOf<com.gust4av033.appcopilotomoto.RoutePoint?> { null }
+val LocalTripMapLongPress = staticCompositionLocalOf<((Double, Double) -> Unit)?> { null }
 val LocalTripMapRenderer = staticCompositionLocalOf<TripMapRenderer> { TripMapRenderer { session, now, online ->
     NativeTripMap(session, now, online)
 } }
@@ -118,9 +125,29 @@ internal class NativeTripMapController(context: Context, first: TripMapSession, 
     private var now = 0L
     private var lastApplied: TripMapSession? = null
     private var lastFresh: Boolean? = null
+    private var ownRoute: com.gust4av033.appcopilotomoto.RoadRoutePlan? = null
+    private var lastOwnRoute: com.gust4av033.appcopilotomoto.RoadRoutePlan? = null
+    private var destination: TargetDestination? = null
+    private var focusedDestination: TargetDestination? = null
+    private var pendingDestinationFocus = false
+    private var pendingPoint: RoutePoint? = null
+    private var pendingRouteFit = false
+    var onLongPress: ((Double, Double) -> Unit)? = null
     private val marker = ImageView(context).apply {
         setImageResource(R.drawable.ic_ignitor_vector)
         id = R.id.trip_map_motorcycle_marker
+        visibility = View.INVISIBLE
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        isClickable = false
+    }
+    private val destinationMarker = ImageView(context).apply {
+        setImageResource(R.drawable.ic_map_pin)
+        visibility = View.INVISIBLE
+        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+        isClickable = false
+    }
+    private val pendingMarker = ImageView(context).apply {
+        setImageResource(R.drawable.ic_map_pin)
         visibility = View.INVISIBLE
         importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
         isClickable = false
@@ -142,6 +169,10 @@ internal class NativeTripMapController(context: Context, first: TripMapSession, 
         view.onCreate(null)
         val markerSize = (Glass.rideMarkerSize.value * context.resources.displayMetrics.density).roundToInt()
         view.addView(marker, FrameLayout.LayoutParams(markerSize, markerSize, Gravity.TOP or Gravity.LEFT))
+        val pinWidth = markerSize
+        val pinHeight = (markerSize * 1.25f).roundToInt()
+        view.addView(destinationMarker, FrameLayout.LayoutParams(pinWidth, pinHeight, Gravity.TOP or Gravity.LEFT))
+        view.addView(pendingMarker, FrameLayout.LayoutParams(pinWidth, pinHeight, Gravity.TOP or Gravity.LEFT))
         view.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> positionMarker() }
         view.setMaximumFps(30)
         view.addOnDidFailLoadingMapListener { if (!destroyed) report(R.string.trip_map_load_error) }
@@ -157,6 +188,18 @@ internal class NativeTripMapController(context: Context, first: TripMapSession, 
             if (destroyed) return@getMapAsync
             map = ready
             ready.setPadding(chromeInsets[0], chromeInsets[1], chromeInsets[2], chromeInsets[3])
+            if (pendingDestinationFocus) destination?.let(::focusCameraOn)
+            ready.addOnMapLongClickListener { point ->
+                val callback = onLongPress
+                callback?.invoke(point.latitude, point.longitude)
+                callback != null
+            }
+            // Tap also selects a point: simpler one-hand action on the bike mount.
+            ready.addOnMapClickListener { point ->
+                val callback = onLongPress
+                callback?.invoke(point.latitude, point.longitude)
+                callback != null
+            }
             vegetation = NativeVegetation(ready, { view.width }, { view.height }, paint.brightness < 1f)
             ready.setPrefetchesTiles(false); ready.setPrefetchZoomDelta(0)
             ready.addOnCameraMoveStartedListener { reason ->
@@ -184,8 +227,10 @@ internal class NativeTripMapController(context: Context, first: TripMapSession, 
         ready.setStyle(Style.Builder().fromJson(TripMapStyle.json(vector, paint, base, version))
             .withImage("app-road-direction", direction)) {
             if (!destroyed) {
-                lastApplied = null; modelKey = null; applyData()
+                lastApplied = null; lastOwnRoute = null; modelKey = null; applyData()
                 ready.moveCamera(CameraUpdateFactory.newCameraPosition(camera))
+                // Un cambio de estilo no debe devolver la vista previa al mapa mundial.
+                focusedDestination?.let(::focusCameraOn)
                 updateModel(); syncVegetation()
                 report(if (vector) R.string.trip_map_loading_tiles else R.string.trip_map_local_only)
             }
@@ -224,10 +269,22 @@ internal class NativeTripMapController(context: Context, first: TripMapSession, 
         map?.setPadding(left, top, right, bottom)
         if (cameraMode != TripMapCameraMode.FREE) followPosition()
     }
-    fun update(session: TripMapSession, elapsedMs: Long) { data = session; now = elapsedMs; applyData() }
+    fun update(session: TripMapSession, elapsedMs: Long, plan: com.gust4av033.appcopilotomoto.RoadRoutePlan? = null) {
+        data = session; now = elapsedMs
+        val nextRoute = plan?.takeIf { !it.isSimulated && it.observation().freshness(elapsedMs) != com.gust4av033.appcopilotomoto.Freshness.EXPIRED }
+        if (nextRoute != null && lastOwnRoute == null) pendingRouteFit = true
+        ownRoute = nextRoute
+        applyData()
+    }
     private fun applyData() {
         val ready = map ?: return
         val style = ready.style?.takeIf { it.isFullyLoaded } ?: return
+        if (lastOwnRoute != ownRoute || lastApplied == null) {
+            style.getSourceAs<GeoJsonSource>(TripMapStyle.OWN_ROUTE)?.setGeoJson(TripMapStyle.ownRoute(ownRoute))
+            lastOwnRoute = ownRoute
+            // La ruta calculada se muestra completa una vez; el seguimiento GPS no la deshace.
+            if (pendingRouteFit) { pendingRouteFit = false; fitOwnRoute() }
+        }
         val fresh = data.currentFix(now) != null
         if (lastApplied != data || lastFresh != fresh) {
             if (ready.maxZoomLevel != maxZoom(data)) ready.setMaxZoomPreference(maxZoom(data))
@@ -244,20 +301,84 @@ internal class NativeTripMapController(context: Context, first: TripMapSession, 
             lastApplied = data; lastFresh = fresh
         }
     }
+    fun setDestination(value: TargetDestination?, focus: Boolean = false) {
+        val changed = destination != value
+        destination = value
+        if (value == null) {
+            focusedDestination = null
+            positionMarker()
+            return
+        }
+        if (focus && (changed || value != focusedDestination)) {
+            focusedDestination = value
+            focusCameraOn(value)
+        }
+        positionMarker()
+    }
+
+    /** Solo la vista previa centra el destino; el mapa del viaje conserva el seguimiento GPS. */
+    private fun focusCameraOn(target: TargetDestination) {
+        val ready = map
+        if (ready == null) {
+            pendingDestinationFocus = true
+            return
+        }
+        pendingDestinationFocus = false
+        setCameraMode(TripMapCameraMode.FREE)
+        ready.moveCamera(CameraUpdateFactory.newCameraPosition(CameraPosition.Builder()
+            .target(LatLng(target.latitude, target.longitude))
+            .zoom(Glass.destinationPreviewZoom.coerceAtMost(maxZoom(data)))
+            .bearing(0.0).tilt(0.0).build()))
+    }
+    fun setPendingPoint(value: RoutePoint?) {
+        if (pendingPoint == value) return
+        pendingPoint = value
+        positionMarker()
+    }
+    fun setPinColors(destinationColor: Int, pendingColor: Int) {
+        destinationMarker.imageTintList = android.content.res.ColorStateList.valueOf(destinationColor)
+        pendingMarker.imageTintList = android.content.res.ColorStateList.valueOf(pendingColor)
+    }
     // Pixel coordinates from MapLibre already include pan, zoom and pitch.
     // Updating a native child avoids a Compose pass for every gesture frame.
     private fun positionMarker() {
         val ready = map ?: return
         val fix = data.lastFix?.value
-        if (destroyed || fix == null || marker.width == 0 || inclined && ready.cameraPosition.zoom >= 14) {
+        if (destroyed) {
             marker.visibility = View.INVISIBLE
+            destinationMarker.visibility = View.INVISIBLE
+            pendingMarker.visibility = View.INVISIBLE
             return
         }
-        val point = ready.projection.toScreenLocation(LatLng(fix.latitude, fix.longitude))
-        marker.translationX = point.x - marker.width / 2f
-        marker.translationY = point.y - marker.height / 2f
-        marker.visibility = if (point.x in 0f..view.width.toFloat() && point.y in 0f..view.height.toFloat())
+        if (fix == null || marker.width == 0 || inclined && ready.cameraPosition.zoom >= 14) {
+            marker.visibility = View.INVISIBLE
+        } else {
+            val point = ready.projection.toScreenLocation(LatLng(fix.latitude, fix.longitude))
+            marker.translationX = point.x - marker.width / 2f
+            marker.translationY = point.y - marker.height / 2f
+            marker.visibility = if (point.x in 0f..view.width.toFloat() && point.y in 0f..view.height.toFloat())
+                View.VISIBLE else View.INVISIBLE
+        }
+        destination?.let { positionPin(destinationMarker, LatLng(it.latitude, it.longitude)) }
+            ?: run { destinationMarker.visibility = View.INVISIBLE }
+        pendingPoint?.let { positionPin(pendingMarker, LatLng(it.latitude, it.longitude)) }
+            ?: run { pendingMarker.visibility = View.INVISIBLE }
+    }
+    private fun positionPin(pin: ImageView, target: LatLng) {
+        val ready = map ?: return
+        if (pin.width == 0) { pin.visibility = View.INVISIBLE; return }
+        val point = ready.projection.toScreenLocation(target)
+        pin.translationX = point.x - pin.width / 2f
+        pin.translationY = point.y - pin.height
+        pin.visibility = if (point.x in 0f..view.width.toFloat() && point.y in 0f..view.height.toFloat())
             View.VISIBLE else View.INVISIBLE
+    }
+    fun fitOwnRoute() {
+        val route = ownRoute ?: return
+        if (destroyed || route.shape.size < 2) return
+        setCameraMode(TripMapCameraMode.FREE)
+        val bounds = LatLngBounds.Builder().includes(route.shape.map { LatLng(it.latitude, it.longitude) }).build()
+        map?.moveCamera(CameraUpdateFactory.newLatLngBounds(bounds, 0.0, pitch(), Glass.mapFitPadding))
     }
 
     private fun maxZoom(session: TripMapSession) = if (!online && session.lastFix == null) 6.0 else 19.0
@@ -371,6 +492,14 @@ private fun NativeTripMap(session: TripMapSession, now: Long, online: Boolean) {
     var attributionOpen by remember { mutableStateOf(false) }
     var inclined by rememberSaveable { mutableStateOf(true) }
     val tripActive = LocalTripMapActive.current
+    val ownRoadRoute = LocalOwnRoadRoute.current
+    val mapDestination = LocalTripMapDestination.current
+    val focusDestination = LocalTripMapFocusDestination.current
+    val mapControls = LocalTripMapControls.current
+    val pendingPoint = LocalTripMapPendingPoint.current
+    val longPress = LocalTripMapLongPress.current
+    val pinColor = colors.primary.toArgb()
+    val pendingColor = colors.tertiary.toArgb()
     val stopped = LocalTripMapStopped.current
     val navigator = LocalTripMapNavigator.current
     val navigatorLabel = LocalTripMapNavigatorLabel.current
@@ -409,25 +538,37 @@ private fun NativeTripMap(session: TripMapSession, now: Long, online: Boolean) {
                             cameraInsets.calculateBottomPadding().roundToPx())
                     }
                     controller.setPerspective(inclined)
-                    controller.update(session, now)
+                    controller.onLongPress = longPress
+                    controller.setDestination(mapDestination, focusDestination)
+                    controller.setPendingPoint(pendingPoint)
+                    controller.setPinColors(pinColor, pendingColor)
+                    controller.update(session, now, ownRoadRoute)
                 }, modifier = Modifier.fillMaxSize().onGloballyPositioned {
                     val bounds = it.boundsInWindow()
                     controller.visible(bounds.width > 0 && bounds.height > 0)
                 })
                 MapEdgeScrims()
-                TripMapCameraControls(
-                    cameraMode = cameraMode, previousFollowMode = previousFollowMode, inclined = inclined,
-                    onPerspectiveChanged = { inclined = it },
-                    onCenter = { controller.setCameraMode(previousFollowMode) },
-                    onOptions = { layersOpen = true }, riding = tripActive && !stopped,
-                    allowLayers = !tripActive, onNavigator = navigator, navigatorLabel = navigatorLabel,
-                    modifier = Modifier.align(Alignment.TopEnd)
+                val cameraControlsModifier = if (bottomInset > 0.dp) {
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(end = Glass.mapScreenInset, bottom = bottomInset + Glass.mapControlGap)
+                } else {
+                    Modifier.align(Alignment.TopEnd)
                         .padding(top = topInset + Glass.mapControlGap, end = Glass.mapScreenInset)
-                )
-                if (layersOpen && !tripActive) MapLayersDialog(online, trees, catalogResult, catalogBusy,
-                    cameraMode, controller::setCameraMode, { trees = it; controller.setVegetationEnabled(it) }, { controller.refreshCatalog(true) },
-                    if (session.segments.any { it.size >= 2 }) ({ controller.fitTrace(); layersOpen = false }) else null,
-                    { layersOpen = false })
+                }
+                if (mapControls) {
+                    TripMapCameraControls(
+                        cameraMode = cameraMode, previousFollowMode = previousFollowMode, inclined = inclined,
+                        onPerspectiveChanged = { inclined = it },
+                        onCenter = { controller.setCameraMode(previousFollowMode) },
+                        onOptions = { layersOpen = true }, riding = tripActive && !stopped,
+                        allowLayers = !tripActive, onNavigator = navigator, navigatorLabel = navigatorLabel,
+                        modifier = cameraControlsModifier
+                    )
+                    if (layersOpen && !tripActive) MapLayersDialog(online, trees, catalogResult, catalogBusy,
+                        cameraMode, controller::setCameraMode, { trees = it; controller.setVegetationEnabled(it) }, { controller.refreshCatalog(true) },
+                        if (session.segments.any { it.size >= 2 }) ({ controller.fitTrace(); layersOpen = false }) else null,
+                        { layersOpen = false })
+                }
                 val link = "https://www.naturalearthdata.com/"
                 MapAttributionButton(
                     online = online,
