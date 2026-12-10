@@ -29,7 +29,8 @@ import java.io.File
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class MapWeatherUiTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val composeHost = RobolectricComposeHostRule()
+    @get:Rule(order = 1) val compose = createComposeRule()
     private val epoch = 1_800_000_000_000L
     private val weather = WeatherUiState(enabled = true, hasTarget = true, refreshAvailable = true,
         destinationLabel = "Destino de prueba", nowElapsedMs = 1000, nowEpochMs = epoch,

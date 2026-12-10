@@ -22,7 +22,8 @@ import org.robolectric.annotation.GraphicsMode
 @Config(sdk=[35], qualifiers="w360dp-h800dp-night")
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class HomeDashboardUiTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val composeHost = RobolectricComposeHostRule()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     private fun app(
         state: CopilotUiState = CopilotUiState(),

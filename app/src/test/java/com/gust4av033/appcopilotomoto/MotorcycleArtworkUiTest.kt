@@ -23,7 +23,8 @@ import org.robolectric.annotation.LooperMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class MotorcycleArtworkUiTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val composeHost = RobolectricComposeHostRule()
+    @get:Rule(order = 1) val compose = createComposeRule()
     private fun show(id: String) {
         val profile = MotorcycleProfile("Prueba", "Moto", null, null, catalogId = id,
             appearance = MotorcycleAppearance(style = MotorcycleStyle.SCOOTER))

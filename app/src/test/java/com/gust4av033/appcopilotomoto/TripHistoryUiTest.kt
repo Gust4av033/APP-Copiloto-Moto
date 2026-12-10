@@ -26,7 +26,8 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35], qualifiers = "w360dp-h800dp-night")
 class TripHistoryUiTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val composeHost = RobolectricComposeHostRule()
+    @get:Rule(order = 1) val compose = createComposeRule()
 
     private val realTrip = TripHistoryItemUi(
         id = "trip_1",

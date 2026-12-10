@@ -26,7 +26,8 @@ import org.robolectric.annotation.LooperMode
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class RoadRoutingUiTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule(order = 0) val composeHost = RobolectricComposeHostRule()
+    @get:Rule(order = 1) val compose = createComposeRule()
     private fun render(state: CopilotUiState, actions: CopilotActions, scale: Float = 1f) {
         compose.setContent {
             CopilotTheme {
