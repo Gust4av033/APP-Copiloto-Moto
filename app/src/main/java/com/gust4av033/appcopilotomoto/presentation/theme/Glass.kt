@@ -161,6 +161,16 @@ object Glass {
     val motorcycleSwatchSize = 32.dp
     val motorcycleSelectionWidth = 2.dp
     val motorcyclePhotoHeight = 224.dp
+    val motorcycleEditorPreviewHeight = 220.dp
+    val motorcycleEditorCompactPreviewHeight = 160.dp
+    val motorcycleEditorLandscapeBreakpoint = 600.dp
+    val motorcyclePickerHeight = 144.dp
+    val motorcycleSelectionOuterWidth = 5.dp
+    val motorcycleSelectionInk = Color(0xFF050C1D)
+    val motorcycleSelectionLight = Color(0xFFF4F7FF)
+    val motorcyclePickerWhite = Color.White
+    val motorcyclePickerBlack = Color.Black
+    val motorcyclePickerHues = listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)
     val heroRadius = 28.dp
     val cardRadius = 20.dp
     val controlRadius = 16.dp

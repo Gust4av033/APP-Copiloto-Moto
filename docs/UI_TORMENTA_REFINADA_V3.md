@@ -147,3 +147,29 @@ Compose diurnas/nocturnas, fuente 100/200 %, orientación vertical/horizontal y
 estados de reposo/sesión. El mapa de esas capturas es un fixture identificado,
 no una prueba de cartografía real; la densidad final de rótulos requiere
 captura nativa con teselas y se mantiene pendiente.
+
+## Apariencia por pieza · 10 de diciembre de 2026
+
+Mi Moto → Editar Mi Moto → Apariencia usa un editor común para Hero Ignitor 125,
+Honda Dio 110 y Yamaha YZF-R3; el resto conserva carrocería/acento. En la R3 se
+pintan por separado carenado frontal, laterales, tanque y cola, sin teñir
+ruedas, motor, cúpula, luces ni escape. Fondo y panel reutilizan
+`CopilotBackdrop`/`GlassPanel`, fuente y controles vigentes; nuevos tokens
+exclusivos en `Glass`, sin cambios de dependencias ni del material de burbuja.
+La moto queda fija, con contorno de doble contraste y etiqueta de pieza; nombres,
+paleta y selector HSV se desplazan debajo. Las áreas táctiles son de al menos
+48 dp, y el selector dispone también de sliders accesibles. No hay animaciones
+continuas, captura de pantalla, desenfoque de controles ni `shadowElevation`.
+
+En fuente grande, Restaurar ocupa el ancho disponible y Deshacer/Guardar se
+ubican juntos para evitar elipsis. En horizontal se usan dos columnas. Cancelar
+no persiste; guardar espera la confirmación del repositorio. UI sin efectos de
+voz, audio, permisos o navegación. Se revisaron capturas reales de Compose, en
+claro/oscuro, 100/200 %, horizontal y selector visual, además del antes/después
+de la R3 con laterales rojo, tanque blanco y cola negra. Full FieldTest compila y
+la suite focalizada pasa, incluido `SettingsContrastTest` (un caso exclusivo de
+Play se omite en Full; 124 de 125 pruebas focalizadas pasan). La prueba física
+en S22+ queda pendiente, incluida la búsqueda «R3», la independencia de sus
+cuatro piezas y la conservación de los colores de Hero al cambiar de modelo.
+Contrato, capturas, ejemplo de próximo modelo y trazabilidad en
+[Mi Moto catálogo](NOTA_FASE_3_MI_MOTO_CATALOGO_2026-12-01.md#editor-de-pintura-por-pieza--10-de-diciembre-de-2026).

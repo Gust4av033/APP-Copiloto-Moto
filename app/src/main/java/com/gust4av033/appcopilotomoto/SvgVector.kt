@@ -95,10 +95,12 @@ internal data class SvgRecolor(
     val body: Long? = null,    // ARGB o null = sin cambio
     val accent: Long? = null,
     val bodyPieces: Set<String> = emptySet(),
-    val accentPieces: Set<String> = emptySet()
+    val accentPieces: Set<String> = emptySet(),
+    val layerColors: Map<String, Long> = emptyMap()
 ) {
     fun fillFor(id: String?, base: Long): Long {
         if (id == null) return base
+        layerColors[id]?.let { return it }
         if (id in bodyPieces && body != null) return body
         if (id in accentPieces && accent != null) return accent
         return base

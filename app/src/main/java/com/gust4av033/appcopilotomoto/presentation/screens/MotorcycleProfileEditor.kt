@@ -94,6 +94,7 @@ internal fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActi
     var details by rememberSaveable { mutableStateOf(false) }
     var customizeSpecs by rememberSaveable { mutableStateOf(saved?.catalogId == null) }
     var pendingRevision by rememberSaveable { mutableStateOf<Int?>(null) }
+    var appearanceOpen by rememberSaveable { mutableStateOf(visualOnly) }
     LaunchedEffect(moto.revision, moto.error) {
         if (moto.error) pendingRevision = null
         else if (pendingRevision?.let { moto.revision > it } == true) onDismiss()
@@ -104,7 +105,7 @@ internal fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActi
         json.keys().asSequence().associateWith { json.getString(it) }
     }
     val entry = MotorcycleCatalog.find(catalogId)
-    val appearance = MotorcycleAppearance(style, body, accent, usePhoto)
+    val appearance = MotorcycleAppearance(style, body, accent, usePhoto, saved?.appearance?.modelPaints.orEmpty())
     val draft = MotorcycleDraft(name, model, km, catalogId, values, year, variant, realColor, plate, appearance, photoUri)
     if (catalogOpen && editable) {
         MotorcycleCatalogSheet(catalogId, onDismiss = { catalogOpen = false }, onManual = {
@@ -128,6 +129,19 @@ internal fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActi
         })
         return
     }
+    if (appearanceOpen) {
+        MotorcyclePaintEditor(appearance, catalogId, editable,
+            canSave = draft.isValid() && (catalogId != null || model.isNotBlank() || saved != null),
+            working = moto.working,
+            error = if (moto.error) stringResource(moto.messageRes ?: R.string.motorcycle_save_error) else null,
+            onRetry = actions.onRefreshMotorcycle,
+            onCancel = { if (visualOnly) onDismiss() else appearanceOpen = false },
+            onSave = { painted ->
+                pendingRevision = moto.revision
+                actions.onSaveMotorcycle(draft.copy(appearance = painted))
+            })
+        return
+    }
     MotoSheet(stringResource(if (visualOnly) R.string.motorcycle_customize_visual else R.string.motorcycle_edit_profile), onDismiss) {
         if (state.busy) SupportingText(stringResource(R.string.motorcycle_locked))
         if (moto.working) SupportingText(stringResource(R.string.motorcycle_loading))
@@ -136,6 +150,8 @@ internal fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActi
             ActionButton(stringResource(R.string.motorcycle_retry), enabled = !moto.working, onClick = actions.onRefreshMotorcycle)
         }
         MotorcycleIllustration(appearance, Modifier.fillMaxWidth(), catalogId)
+        ActionButton(stringResource(R.string.moto_paint_title), enabled = editable,
+            modifier = Modifier.fillMaxWidth().testTag("moto_open_appearance")) { appearanceOpen = true }
         if (!visualOnly) {
             Text(entry?.model ?: model.ifBlank { stringResource(R.string.motorcycle_catalog_unselected) },
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -171,16 +187,6 @@ internal fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActi
                 MotoField(plate, { plate = it }, R.string.motorcycle_plate_optional, editable, max = 20)
             }
         }
-        if (catalogId != null) SupportingText(stringResource(R.string.motorcycle_art_locked))
-        Text(stringResource(R.string.motorcycle_visual_style), style = MaterialTheme.typography.titleMedium)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MotorcycleStyle.entries.forEach { option ->
-                FilterChip(selected = style == option, enabled = editable && catalogId == null, onClick = { style = option; usePhoto = false },
-                    label = { Text(stringResource(option.label())) }, modifier = Modifier.heightIn(min = Glass.iconButtonSize))
-            }
-        }
-        PaintPicker(R.string.motorcycle_body_color, body, editable) { body = it; usePhoto = false }
-        PaintPicker(R.string.motorcycle_accent_color, accent, editable) { accent = it; usePhoto = false }
         if (!visualOnly) {
             Text(stringResource(R.string.motorcycle_photo_alternative), style = MaterialTheme.typography.titleMedium)
             if (moto.photo != null) {

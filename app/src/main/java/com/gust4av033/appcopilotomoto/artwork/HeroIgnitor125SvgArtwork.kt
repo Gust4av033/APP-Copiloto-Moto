@@ -2,6 +2,8 @@ package com.gust4av033.appcopilotomoto.artwork
 
 import com.gust4av033.appcopilotomoto.MotorcycleSvgArtwork
 import com.gust4av033.appcopilotomoto.SvgPoint
+import com.gust4av033.appcopilotomoto.MotorcyclePaintPart
+import com.gust4av033.appcopilotomoto.R
 
 /**
  * SVG entregado por el usuario, generado con Gemini, asignado al ID normalizado `hero_ignitor125`
@@ -29,6 +31,12 @@ internal val HeroIgnitor125SvgArtwork = MotorcycleSvgArtwork(
     ),
     // El SVG aprobado no define pieza de acento; acento guardado del usuario se conserva pero no aplica.
     accentPieces = emptySet(),
+    paintParts = listOf(
+        MotorcyclePaintPart("tank", R.string.moto_part_tank, setOf("body-tank-base")),
+        MotorcyclePaintPart("side_panels", R.string.moto_part_sides, setOf("body-side-base")),
+        MotorcyclePaintPart("front_fender", R.string.moto_part_front_fender, setOf("front-fender-base")),
+        MotorcyclePaintPart("front_cowl", R.string.moto_part_front_cowl, setOf("body-front-base"))
+    ),
     // Anclajes gráficos del viewBox (no medida mecánica; no certifican compatibilidad de piezas reales).
     anchors = mapOf(
         "exhaustPort" to SvgPoint(214f, 109f),   // inicio del colector dibujado

@@ -44,6 +44,12 @@ class MotorcycleArtworkSvgUiTest {
         compose.onAllNodesWithTag("motorcycle_art_fallback").assertCountEquals(0)
     }
 
+    @Test fun r3RendersItsOwnApprovedIllustrationNotFallback() {
+        show("yamaha_yzf_r3")
+        compose.onNodeWithTag("motorcycle_art_yamaha_yzf_r3").assertExists()
+        compose.onNodeWithTag("motorcycle_art_fallback").assertDoesNotExist()
+    }
+
     @Test fun unknownModelStaysGenericFallback() {
         show("future_model")
         compose.onNodeWithTag("motorcycle_art_fallback").assertExists()

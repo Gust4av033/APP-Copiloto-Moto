@@ -1,0 +1,25 @@
+<resources>
+    <string name="moto_paint_title">Apariencia</string>
+    <string name="moto_part_tank">Tanque</string>
+    <string name="moto_part_sides">Laterales</string>
+    <string name="moto_part_front_fender">Guardabarros delantero</string>
+    <string name="moto_part_front_cowl">Carenado frontal</string>
+    <string name="moto_part_tail">Cola</string>
+    <string name="moto_part_front_shield">Escudo frontal</string>
+    <string name="moto_paint_selected">Pieza seleccionada: %1$s</string>
+    <string name="moto_paint_piece">Pieza: %1$s</string>
+    <string name="moto_paint_hint">Tocá una pieza del dibujo o elegí su nombre. La vista previa cambia al instante.</string>
+    <string name="moto_paint_quick">Colores rápidos</string>
+    <string name="moto_paint_custom">Color personalizado</string>
+    <string name="moto_paint_undo">Deshacer</string>
+    <string name="moto_paint_restore">Restaurar este color</string>
+    <string name="moto_paint_restore_all">Restaurar colores</string>
+    <string name="moto_paint_restore_hint">Restaurar recupera el color al abrir este editor. Nada se guarda hasta tocar Guardar cambios.</string>
+    <string name="moto_paint_save">Guardar cambios</string>
+    <string name="moto_paint_cancel">Cancelar cambios de apariencia y volver</string>
+    <string name="moto_paint_legacy">Este dibujo conserva sus controles de carrocería y acento. La pintura por pieza todavía no está adaptada.</string>
+    <string name="moto_paint_value">Color: %1$s</string>
+    <string name="moto_paint_hue">Tono</string>
+    <string name="moto_paint_saturation">Saturación</string>
+    <string name="moto_paint_brightness">Luminosidad</string>
+</resources>

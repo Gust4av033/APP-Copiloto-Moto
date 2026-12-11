@@ -127,7 +127,12 @@ object MotorcycleCatalog {
             specifications = mapOf("DISPLACEMENT" to "149", "FUEL" to "12", "GEARS" to "5")),
         MotorcycleCatalogEntry("yamaha_xtz125", "yamaha", "XTZ125", "124 cc", "Doble propósito",
             specifications = mapOf("DISPLACEMENT" to "124", "FUEL" to "10.6", "GEARS" to "5"),
-            publishedColors = listOf("Azul", "Blanco", "Negro"))
+            publishedColors = listOf("Azul", "Blanco", "Negro")),
+        MotorcycleCatalogEntry("yamaha_yzf_r3", "yamaha", "YZF-R3", "321 cc", "Deportiva carenada",
+            specifications = mapOf("DISPLACEMENT" to "321"),
+            publishedColors = listOf("Azul Racing", "Negro", "Blanco"),
+            sourceUrl = "https://www.yamahamotorsports.com/models/yzf-r3",
+            year = "2027", market = "Estados Unidos (referencia)", sourceYear = "2027")
     )
 
     fun search(query: String, brandId: String? = null): List<MotorcycleCatalogEntry> {

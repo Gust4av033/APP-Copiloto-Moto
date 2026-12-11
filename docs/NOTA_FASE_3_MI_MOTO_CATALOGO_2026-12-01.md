@@ -10,8 +10,10 @@ fases oficiales. Complementa [NOTA_FASE_3_AMPLIADA_MI_MOTO_2026-11-24.md](NOTA_F
   (`90ebe16`), un commit sobre `main`. El tip `f72fa84` de esta entrega vive en
   `codex/mi-moto-cockpit-pro` sobre `feature/fase-3-mapa-principal-copilot`
   (`afb9fb3`); no cambia dependencias, permisos ni manifiestos.
-- Catálogo local de referencia para El Salvador: 11 marcas y 30 modelos, sin
+- Catálogo local de referencia para El Salvador: 11 marcas y 31 modelos, sin
   red. Los valores siguen siendo provisionales y así se declara en pantalla.
+  La Yamaha YZF-R3 se añadió el 2026-12-10 con referencia visual oficial de
+  Estados Unidos 2027; no se afirma disponibilidad local.
 - Búsqueda por marca, modelo, cilindrada comercial y categoría; la Ignitor se
   destaca con un flag `featured`, no con un ID fijo en la UI.
 - Registro manual cuando la moto no aparece: marca y modelo escritos, año,
@@ -93,8 +95,9 @@ esta nota.
   búsqueda dentro de un `AlertDialog`, Compose no alcanzaba reposo en las
   pruebas de UI (`AppNotIdleException`). Si se retoma el diálogo, hay que
   acotar la composición del campo y volver a medir el idling.
-- Los 30 modelos comparten la ilustración de la Ignitor y el avatar 3D del
-  mapa; no hay arte por modelo.
+- En la revisión inicial, los 30 modelos compartían la ilustración de la
+  Ignitor y el avatar 3D del mapa. Los lotes y el editor posteriores añadieron
+  arte por ID; esta deuda se conserva como histórico.
 - No hay filtro por marca ni agrupación visual: la lista se ordena por marca y
   se busca con texto.
 - La cilindrada comercial y la categoría se usan para búsqueda y contexto; no
@@ -513,6 +516,184 @@ punto; `exhaustInlet` no registrado). Proceso repetible empaquetado:
 (llama a `tools/svg_to_kotlin.ps1` + `tools/verify_svg_conversion.ps1`; emite
 registro; imprime línea a registrar; IDs explícitos, modelo inequívoco).
 PNG `Lote*.png`/`Code_Generated_Image.png` solo comparación; no se incorporan.
+
+## Editor de pintura por pieza · 10 de diciembre de 2026
+
+Base comprobada: `gust4av033-geoapify-search-pilot-normal`, `6aa35f0` (HEAD,
+rama local y referencia remota coincidentes). Worktree limpio al comenzar;
+trabajo en `codex/moto-paint-parts`. No se modifica `main`, no hay push ni despliegue.
+
+Mi Moto → Editar Mi Moto → Apariencia abre un único editor. El acceso visual
+existente abre ese mismo editor. La ilustración permanece visible; los controles
+inferiores se desplazan. En horizontal se separan vista previa y controles. Las
+piezas se eligen tocando su silueta o mediante botones con nombre de al menos
+48 dp. La selección combina contorno oscuro/claro, etiqueta y estado semántico.
+Colores rápidos y selector visual HSV comparten el mismo borrador; el selector
+también tiene controles accesibles de tono, saturación y luminosidad. Un gesto
+continuo de color constituye un paso de Deshacer.
+
+| Capacidad | UI y contrato | Prueba |
+| --- | --- | --- |
+| Hero Ignitor 125 | `tank`, `side_panels`, `front_fender`, `front_cowl`; capas base existentes | selección táctil/por nombre, tanque rojo y guardabarros negro independientes |
+| Honda Dio 110 | `side_panels`, `front_shield`; sin tanque visible ni controles inventados | catálogo de piezas propio, pintura independiente y reapertura |
+| Modelos restantes | carrocería/acento existentes; estilo solo para registro manual | Boxer conserva edición anterior y colores por pieza de otros modelos |
+| Borrador | Deshacer; Restaurar este color recupera el valor al entrar, incluido el respaldo legado; Atrás/descartar cancela | cancelación sin escritura, recreación de actividad, restauración y selección |
+| Persistencia | SQLite v5→v6 añade `model_paints`; ARGB opaco por ID canónico de modelo/pieza | migración conserva colores, foto, datos y mantenimiento; cerrar/reabrir; alias legado |
+
+`body_color` y `accent_color` siguen intactos como respaldo para capas sin
+color propio. Los IDs de otros modelos y piezas futuras se conservan al guardar.
+Cambiar de modelo no traslada colores por pieza, aunque ambos dibujos tengan
+una pieza con el mismo nombre. El renderizador de la ficha usa las mismas capas
+y colores que el editor. No se cambia la geometría ni se regeneran SVG: las dos
+ilustraciones ya tenían las capas necesarias separadas; luces, sombras, motor,
+neumáticos, asiento y escape conservan sus recursos. En la Dio se dejan intactos
+la cubierta del manubrio y el guardafango oscuro, fuera del contrato inicial.
+
+El editor emite el evento de guardado existente y espera la revisión confirmada
+antes de cerrar; muestra error y recuperación sin descartar el borrador. Conserva
+el bloqueo durante viaje/trabajo. No añade permisos, voz, micrófono, notificaciones,
+comandos ni cambios de burbuja: la capacidad es exclusivamente visual/local y no
+altera el estado de sesión. Los nuevos tokens de Glass son exclusivos del editor;
+no cambian tokens compartidos con la burbuja LITE. Mantenimiento, kilometraje,
+fotos, navegación y Geoapify no cambian de lógica.
+
+### Yamaha YZF-R3 · dibujo de perfil y pintura por pieza · 10 de diciembre de 2026
+
+Referencia visual elegida: **Yamaha Motor USA, YZF-R3 2027 (mercado de Estados
+Unidos)**, <https://www.yamahamotorsports.com/models/yzf-r3>, consultada el
+2026-12-10. Se usa una sola generación/versión; no se mezclan años. La ficha
+local solo declara **321 cc** verificado en esa página; el resto de
+especificaciones queda vacío. `year` y `sourceYear` son `2027`, `market` es
+«Estados Unidos (referencia)». No se afirma disponibilidad, precio ni ficha
+técnica para El Salvador.
+
+- Entrada de catálogo: `yamaha_yzf_r3`, «Yamaha YZF-R3», categoría «Deportiva
+  carenada», colores publicados «Azul Racing», «Negro» y «Blanco».
+- Fuente editable: `app/src/main/res/raw/yamaha_yzf_r3.svg`, `viewBox="0 0 360
+  210"`, fondo transparente. Es un dibujo original de perfil (no reutiliza la
+  silueta de la Ignitor ni recolorea otro modelo, ni calca la fotografía
+  oficial). Incluye carenado completo, cúpula baja, colín elevado, tanque
+  definido, asiento en dos niveles y escape bajo el motor. Sin texto, imágenes,
+  gradientes, filtros, máscaras, scripts ni recursos externos.
+- Geometría generada de forma reproducible con `tools/svg_to_kotlin.ps1` en
+  `artwork/YamahaYzfR3Svg.kt`; `tools/verify_svg_conversion.ps1` informa
+  `PASS conversion preserves 212 elements; viewBox 0 0 360 210`.
+- Registro en `artwork/YamahaYzfR3SvgArtwork.kt`; la búsqueda «R3» resuelve el
+  ID y la ficha/editor usan el SVG propio, no la ilustración genérica.
+
+| Pieza | ID estable | Capas base que reciben color |
+| --- | --- | --- |
+| Carenado frontal | `front_cowl` | `body-front-base`, `body-front-fender-base` |
+| Laterales | `side_panels` | `body-side-base`, `body-side-lower-base`, `body-side-connector-base`, `body-side-connector2-base` |
+| Tanque | `tank` | `body-tank-base` |
+| Cola | `tail` | `body-tail-base` |
+
+El guardabarros delantero forma parte del carenado frontal, no es una pieza
+independiente. Ruedas, motor, horquilla, escape, parabrisas, luces, asientos y
+cables conservan sus colores fijos. Brillos y sombras se mantienen y solo
+cambian las capas base. Los colores por pieza de la R3 viven bajo
+`yamaha_yzf_r3` y no se comparten con Hero, Dio ni el resto del catálogo aunque
+coincida el nombre de una pieza. El azul Yamaha es el color base del dibujo; la
+pintura guardada del usuario no tiñe las zonas mecánicas.
+
+Verificación local: `assembleFullFieldTest` y la suite focalizada terminan sin
+fallos. Se añadieron pruebas de contrato de las cuatro piezas, independencia
+rojo/blanco/negro, persistencia y separación de Hero, búsqueda «R3» sin fallback
+y render del SVG propio. Capturas de Compose real en tema nocturno:
+
+| Antes (azul de fábrica) | Después (laterales rojo, tanque blanco, cola negra) |
+| --- | --- |
+| [Captura](evidencia/moto-paint/yamaha_yzf_r3-before-blue.png) | [Captura](evidencia/moto-paint/yamaha_yzf_r3-after-red-white-black.png) |
+
+Deuda declarada: la ilustración es una interpretación de perfil, no una
+representación homologada; no se verificaron cotas, variante salvadoreña ni
+acabados de la unidad física. La comprobación en S22+ sigue pendiente y se
+detalla abajo.
+
+### Siguiente modelo: ejemplo mínimo
+
+En sus metadatos `artwork/<Modelo>SvgArtwork.kt`, tras verificar que esas capas
+existen y se pueden pintar separadamente:
+
+```kotlin
+paintParts = listOf(
+    MotorcyclePaintPart("side_panels", R.string.moto_part_sides,
+        layers = setOf("body-side-base"),
+        hitLayers = setOf("body-side-base"))
+)
+```
+
+Los IDs de pieza son persistentes. `layers` determina los rellenos, `hitLayers`
+las siluetas táctiles (por defecto las mismas capas); el editor amplía las piezas
+pequeñas hasta 48 dp y prioriza los aciertos exactos. Mantener `bodyPieces` y
+`accentPieces` para respaldo. Si una capa mezcla piezas, separar solo esa capa
+en el SVG fuente y regenerar con las herramientas existentes. No declarar piezas
+que no aparecen ni inferir un tanque de la categoría. Añadir el modelo a las
+pruebas de contrato y repetir independencia, migración, selección y capturas.
+No hace falta otra pantalla, paleta o manejador de gestos.
+
+### Verificación de esta entrega
+
+`assembleFullFieldTest` y la suite focalizada finalizaron correctamente:
+**125 casos: 124 aprobados, 0 fallos, 0 errores, 1 omitido**. El omitido es
+`playstoreCanReenableWazeNoticesWithoutOpeningTheMicrophone`, condicionado a la
+variante Play; esta ejecución usa Full. Incluyen 13 casos de UI del editor,
+7 de piezas/persistencia, búsqueda y render de la R3, regresión de Mi Moto, SVG,
+repositorio, fotos, `SettingsContrastTest` y navegación de Ajustes. No es la
+suite completa del proyecto. [Resultados por suite](evidencia/moto-paint/results.csv).
+
+```powershell
+./gradlew.bat :app:assembleFullFieldTest :app:testFullDebugUnitTest --tests '*Motorcycle*' --tests '*SettingsContrastTest' --tests '*SettingsNavigationUiTest' --console=plain
+```
+
+APK local: `app/build/outputs/apk/full/fieldTest/app-full-fieldTest.apk`.
+No se modificaron dependencias ni variantes; conserva el identificador Campo.
+`git diff --check` sin errores. Se corrigieron recorte del texto Restaurar al
+200 % y etiqueta parcialmente fuera del panel horizontal, detectados al revisar
+las primeras capturas. La prueba ahora comprueba ausencia de elipsis en las
+acciones y que la etiqueta de selección no salga de la pantalla.
+
+Se inspeccionaron trece capturas de Compose real en Android JVM (fixtures de
+pintura, no fotos del teléfono). La vista previa queda visible al desplazar
+controles/selector, y los botones principales permanecen accesibles. Las capturas
+al 200 % muestran una parte de los controles desplazables, no contenido perdido.
+
+| Modelo | Oscuro 100 % | Claro 100 % | Oscuro 200 % | Claro 200 % |
+| --- | --- | --- | --- | --- |
+| Hero | [Captura](evidencia/moto-paint/hero_ignitor125-night-100.png) | [Captura](evidencia/moto-paint/hero_ignitor125-day-100.png) | [Captura](evidencia/moto-paint/hero_ignitor125-night-200.png) | [Captura](evidencia/moto-paint/hero_ignitor125-day-200.png) |
+| Dio | [Captura](evidencia/moto-paint/honda_dio110-night-100.png) | [Captura](evidencia/moto-paint/honda_dio110-day-100.png) | [Captura](evidencia/moto-paint/honda_dio110-night-200.png) | [Captura](evidencia/moto-paint/honda_dio110-day-200.png) |
+
+También se revisaron [Hero horizontal 200 %](evidencia/moto-paint/hero_ignitor125-night-200-landscape.png),
+[Dio horizontal 200 %](evidencia/moto-paint/honda_dio110-night-200-landscape.png)
+y [selector personalizado](evidencia/moto-paint/custom-picker-night-100.png).
+Deuda fuera de alcance: adaptación por pieza del resto del catálogo y acabado
+de las otras secciones de Mi Moto; no se rediseñan en esta entrega.
+
+### Validación física pendiente · S22+
+
+1. En Hero: tanque rojo, guardabarros negro; comprobar independencia, Deshacer,
+   Guardar, cerrar y reabrir. Después de deshacer el último cambio, queda tanque
+   rojo y guardabarros con el color anterior; al volver a pintar negro y guardar,
+   ambos colores deben quedar. Repetir con laterales/escudo de la Dio.
+2. Cambiar Hero → Dio → Boxer → Hero, guardar y reiniciar la app; comprobar las
+   piezas propias, respaldo carrocería/acento y conservación de registros previos.
+3. Cancelar por flecha, Atrás del sistema y Descartar; no debe persistir pintura.
+   Rotar durante un borrador, volver desde segundo plano y probar recuperación de
+   error de guardado sin perder selección/Deshacer.
+4. Claro/oscuro, fuente 200 %, vertical/horizontal, TalkBack, pulsación de piezas
+   delgadas y controles de 48 dp. Probar fluidez del selector visual y que la moto
+   siga visible al desplazar la paleta, con el teclado cerrado.
+5. Verificar que abrir/pintar/cancelar no inicia audio ni cambia ruta de casco;
+   una sesión activa conserva el bloqueo del editor. No se instaló en el teléfono
+   ni se realizaron pruebas físicas en esta entrega.
+6. R3: buscar «R3», comprobar que aparece «YZF-R3» y que al elegirla la vista
+   previa es el dibujo propio, no el marcador genérico. Pintar laterales rojo,
+   tanque blanco con el selector personalizado y cola negra; confirmar que las
+   tres piezas cambian por separado y que el carenado frontal sigue azul.
+   Guardar, cerrar el editor y reabrir; después cambiar a Hero y comprobar que
+   sus colores siguen intactos y que la R3 conserva los suyos. Revisar contraste
+   de la cola negra en tema nocturno y el contorno de selección en piezas
+   delgadas. Repetir con fuente 200 %, horizontal y TalkBack.
 
 - **Lote1** `hero_ecodeluxe`, `hero_hunk150xtec`, `akt_gt125` + `Lote1.txt`.
 - **Lote2** `bajaj_boxer150`, `bajaj_discover125`, `bajaj_ns200` + `Lote2.txt`.

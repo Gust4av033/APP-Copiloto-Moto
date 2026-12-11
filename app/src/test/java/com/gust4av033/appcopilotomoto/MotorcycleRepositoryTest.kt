@@ -25,12 +25,24 @@ class MotorcycleRepositoryTest {
 
     @Test fun masterCatalogueHasConsistentBrandsAndFeaturedEntry() {
         assertEquals(11, MotorcycleCatalog.brands.size)
-        assertEquals(30, MotorcycleCatalog.entries.size)
-        assertEquals(30, MotorcycleCatalog.entries.map { it.id }.toSet().size)
+        assertEquals(31, MotorcycleCatalog.entries.size)
+        assertEquals(31, MotorcycleCatalog.entries.map { it.id }.toSet().size)
         assertEquals(11, MotorcycleCatalog.entries.map { it.brandId }.toSet().size)
         assertTrue(MotorcycleCatalog.entries.all { MotorcycleCatalog.brandForEntry(it) != null })
         assertEquals(listOf("hero_ignitor125"), MotorcycleCatalog.entries.filter { it.featured }.map { it.id })
         assertEquals("Hero Ignitor 125", MotorcycleCatalog.find("hero_ignitor125")!!.model)
+    }
+
+    @Test fun r3SearchLoadsOfficialReferenceAndLeavesUnverifiedSpecsEmpty() {
+        assertEquals(listOf("yamaha_yzf_r3"), MotorcycleCatalog.search("R3").map { it.id })
+        val r3 = MotorcycleCatalog.find("yamaha_yzf_r3")!!
+        assertEquals("Yamaha", MotorcycleCatalog.brandForEntry(r3)!!.name)
+        assertEquals("Deportiva carenada", r3.category)
+        assertEquals(mapOf("DISPLACEMENT" to "321"), r3.specifications)
+        assertEquals("2027", r3.year); assertEquals("2027", r3.sourceYear)
+        assertEquals("Estados Unidos (referencia)", r3.market)
+        assertEquals("https://www.yamahamotorsports.com/models/yzf-r3", r3.sourceUrl)
+        assertNotNull(MotorcycleSvgArtworks.find("yamaha_yzf_r3"))
     }
 
     @Test fun canonicalIdNormalizesEveryLegacyIdentifier() {

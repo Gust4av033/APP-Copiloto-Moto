@@ -19,7 +19,7 @@ class MotorcycleArtworkTest {
         assertNull(MotorcycleArtworks.find(null))
         assertNull(MotorcycleArtworks.find("future_model"))
         val pending = MotorcycleCatalog.entries.filter { it.id !in MotorcycleArtworks.referenced }
-        assertEquals(22, pending.size)
+        assertEquals(23, pending.size)
         pending.forEach { assertNull(MotorcycleArtworks.find(it.id)) }
     }
     @Test fun distinctMechanicalFeaturesAreNotFlattenedIntoOneCommuter() {

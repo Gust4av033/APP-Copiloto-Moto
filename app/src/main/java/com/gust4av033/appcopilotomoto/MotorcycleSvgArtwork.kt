@@ -10,6 +10,7 @@ import com.gust4av033.appcopilotomoto.artwork.SuzukiGn125fSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.YamahaCruxRevSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.YamahaFzFi20SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.YamahaXtz125SvgArtwork
+import com.gust4av033.appcopilotomoto.artwork.YamahaYzfR3SvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroEcoDeluxeSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.HeroHunk150XtecSvgArtwork
 import com.gust4av033.appcopilotomoto.artwork.FreedomCr5250SvgArtwork
@@ -49,6 +50,8 @@ internal data class MotorcycleSvgArtwork(
     val bodyPieces: Set<String> = emptySet(),
     /** Piezas cuya capa base admite el color de acento; vacío si el SVG no define ninguna. */
     val accentPieces: Set<String> = emptySet(),
+    /** Non-empty only after the drawing's individual paint layers and touch areas are verified. */
+    val paintParts: List<MotorcyclePaintPart> = emptyList(),
     /** Anclajes extensibles por nombre. Claves conocidas: exhaustPort, exhaustMount, rearRack, exhaustInlet. */
     val anchors: Map<String, SvgPoint> = emptyMap(),
     /** Procedencia y límites (año/fidelidad OEM no demostrados, generado con Gemini por el usuario, etc.). */
@@ -71,6 +74,7 @@ internal object MotorcycleSvgArtworks {
         YamahaCruxRevSvgArtwork,
         YamahaFzFi20SvgArtwork,
         YamahaXtz125SvgArtwork,
+        YamahaYzfR3SvgArtwork,
         TvsApache1604vSvgArtwork,
         KatanaSmx150SvgArtwork,
         KatanaSmx200SvgArtwork,

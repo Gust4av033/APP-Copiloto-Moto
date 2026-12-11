@@ -129,6 +129,22 @@ class MotorcycleUiTest {
         sheetNode("Elegir foto").assertIsNotEnabled()
     }
 
+    @Test fun r3SearchInCatalogueSelectsItAndShowsItsOwnIllustration() {
+        var draft: MotorcycleDraft? = null
+        compose.setContent {
+            CopilotApp(CopilotUiState(motorcycle = MotorcycleUiState(loaded = true)), CopilotScreen.MOTORCYCLE, {},
+                CopilotActions(onSaveMotorcycle = { draft = it }))
+        }
+        reveal("Elegir moto del catálogo").performClick()
+        catalogNode("Buscar marca, modelo o cilindrada").performTextReplacement("R3")
+        catalogNode("YZF-R3").performClick()
+        // El borrador enseña el SVG propio; el fondo sin perfil guardado conserva su marcador genérico.
+        compose.onNodeWithTag("motorcycle_art_yamaha_yzf_r3").assertExists()
+        sheetNode("Guardar Mi Moto").performClick()
+        assertEquals("yamaha_yzf_r3", draft?.catalogId)
+        assertEquals("YZF-R3", draft?.model)
+    }
+
     @Test fun catalogueClosesWithItsOwnButtonWithoutChangingTheBike() {
         compose.setContent {
             CopilotApp(CopilotUiState(motorcycle = MotorcycleUiState(loaded = true)), CopilotScreen.MOTORCYCLE, {},
