@@ -179,6 +179,22 @@ class MotorcyclePaintEditorUiTest {
         } finally { context.deleteDatabase("motorcycles.db") }
     }
 
+    @Test fun r3FrontTouchDoesNotPaintSidePanels() {
+        var saved: MotorcycleAppearance? = null
+        compose.setContent { CopilotTheme {
+            MotorcyclePaintEditorContent(MotorcycleAppearance(), "yamaha_yzf_r3", onCancel = {}, onSave = { saved = it })
+        } }
+        compose.onNodeWithTag("motorcycle_art_yamaha_yzf_r3").performTouchInput {
+            val unit = minOf(width / 360f, height / 210f)
+            click(Offset((width - 360f * unit) / 2f + 290f * unit, (height - 210f * unit) / 2f + 86f * unit))
+        }
+        control("moto_part_front_cowl").assertIsSelected()
+        control("moto_paint_RED").performClick()
+        compose.onNodeWithTag("moto_paint_save").performClick()
+        assertEquals(argb(MotorcyclePaint.RED), saved!!.partColor("yamaha_yzf_r3", "front_cowl"))
+        assertNull(saved!!.partColor("yamaha_yzf_r3", "side_panels"))
+    }
+
     @Test fun r3OffersOnlyItsFourOwnPartsAndSavesWithoutTouchingHero() {
         var saved: MotorcycleAppearance? = null
         val heroTank = argb(MotorcyclePaint.CYAN)

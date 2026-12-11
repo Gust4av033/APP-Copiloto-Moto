@@ -517,6 +517,57 @@ punto; `exhaustInlet` no registrado). Proceso repetible empaquetado:
 registro; imprime línea a registrar; IDs explícitos, modelo inequívoco).
 PNG `Lote*.png`/`Code_Generated_Image.png` solo comparación; no se incorporan.
 
+## Corrección de contorno R3 · 11 de diciembre de 2026
+
+Partida: `codex/moto-paint-parts`, `d7434bd`, worktree limpio. Se modifica
+solo la geometría 2D de la R3: SVG fuente y Kotlin regenerado. Catálogo, contratos
+de piezas, editor, persistencia, otras motos, mapa y 3D quedan intactos.
+
+Referencia inspeccionada: [Yamaha Motor USA, YZF-R3 2027](https://www.yamahamotorsports.com/models/yzf-r3),
+con [perfil oficial, cuadro 6 de la serie azul 2027](https://www.yamahamotorsports.com/media/images_products/2027-27-yzf-r3/1200px/11-2027-YZFR3AVL-DPBMC-US-11-YY-6.JPG.webp).
+No se incluye ni calca la fotografía. La nariz pasa a enlazar con la base de la
+cúpula por encima de la rueda, el faro lateral se estrecha y sube, y el lateral
+ocupa el hueco bajo el tanque y continúa hacia la quilla. Las aberturas de
+ventilación se mantienen como áreas oscuras delimitadas; las inferiores se
+dibujan sobre los conectores para que no queden tapadas. Se revisaron rueda,
+tanque y colín contra el perfil: se conservan sus dimensiones en esta
+interpretación simplificada, sin afirmar exactitud OEM. No cambian los colores
+de producción ni el contorno de selección.
+
+Los IDs `front_cowl`, `side_panels`, `tank`, `tail` y todas sus capas base
+permanecen. Como las áreas táctiles y el resaltado derivan de esas rutas, siguen
+la nueva geometría. La prueba de toque usa un punto real de la nariz, comprueba
+selección frontal, guarda rojo y exige que laterales siga sin color propio.
+
+Evidencia de 720 × 420 px, misma cámara, escala y fondo, sin selección:
+
+| Antes | Después, gris plano | Después, tres piezas |
+| --- | --- | --- |
+| ![Antes](evidencia/r3-contour/before.png) | ![Gris](evidencia/r3-contour/after-gray.png) | ![Pintado](evidencia/r3-contour/after-painted.png) |
+
+El gris omite luces, sombras y detalles mecánicos; conserva masas principales,
+ruedas y entradas de aire. El motor, asiento y cúpula son gris oscuro para no
+confundirlos con carrocería. El render pintado separa frente rojo, lateral verde
+y tanque amarillo; colín mantiene azul. Son renders del vector mediante el
+renderizador Compose real, no imágenes generadas ni capturas del S22+.
+`before.svg` y su fixture de prueba `R3BeforeVector.kt` conservan la baseline.
+
+Conversión: `tools/svg_to_kotlin.ps1`, verificada con
+`tools/verify_svg_conversion.ps1`: 212 elementos, viewBox 0 0 360 210.
+Validación: `:app:testFullDebugUnitTest` con filtros `*R3ContourTest`,
+`*MotorcycleArtworkSvg*`, `*MotorcyclePaintEditorUiTest`,
+`*MotorcyclePartPaintTest`, `*SettingsContrastTest`; y
+`:app:assembleFullFieldTest`: **36 pruebas aprobadas, cero fallos y cero
+omitidas; Full FieldTest compilado**. [Resultados](evidencia/r3-contour/results.csv).
+La UI prueba carga en ficha y editor, aislamiento
+de piezas, borrador y guardado. No se altera la lógica de audio ni permisos,
+burbuja, notificación o voz: este cambio solo afecta la ilustración local.
+
+Pendiente S22+: inspeccionar perfil sin selección en Mi Moto y Apariencia,
+claro/oscuro y fuente 200 %; tocar nariz, borde junto a laterales, tanque y colín;
+confirmar resaltado, independencia de colores y persistencia tras reabrir.
+No se instaló en dispositivo, no hay push ni despliegue.
+
 ## Editor de pintura por pieza · 10 de diciembre de 2026
 
 Base comprobada: `gust4av033-geoapify-search-pilot-normal`, `6aa35f0` (HEAD,
@@ -706,3 +757,20 @@ no regresión); conversión verificada por modelo (`PASS preserves N elements;
 viewBox 0 0 360 210`); `git diff --check` limpio; no suite completa; no APK;
 no colección de capturas. **Comparación visual pequeña por lote vs SVG original
 pendiente** en entorno que renderice. Commits por lote en `cockpit-profix`.
+
+### Redibujo con referencias aportadas por el usuario · 11 de diciembre de 2026
+
+Esta revisión sustituye el contorno anterior. Se toma la segunda imagen adjunta
+(perfil azul) como guía visual, sin atribuirle un año no comprobado ni modificar
+la ficha del catálogo. Se rehacen tanque, colín, asientos, frente, cúpula,
+laterales, quilla, horquilla y escape; se reutilizan las ruedas. Se conservan
+los ocho IDs de capas base y las cuatro piezas pintables. Solo cambian el SVG
+de R3 y su vector generado en producción: editor, guardado y otros modelos
+permanecen intactos. El vector ahora tiene 161 elementos.
+
+Vista actual: [azul sin selección](evidencia/r3-contour/after-blue.png).
+Las capturas de gris y pintura de esta carpeta se regeneran con el dibujo actual.
+El render es aproximado, no una certificación de fidelidad OEM.
+Pendiente en S22+: parecido visual a la referencia y precisión táctil en bordes,
+temas claro/oscuro y fuente 200 %. Sin instalación, push ni despliegue.
+Validación del redibujo: conversión verificada (161 elementos), 36 pruebas focalizadas aprobadas y Full FieldTest compilado; render azul inspeccionado. No se cambió la lógica del editor ni la persistencia.
