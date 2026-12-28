@@ -173,3 +173,10 @@ en S22+ queda pendiente, incluida la búsqueda «R3», la independencia de sus
 cuatro piezas y la conservación de los colores de Hero al cambiar de modelo.
 Contrato, capturas, ejemplo de próximo modelo y trazabilidad en
 [Mi Moto catálogo](NOTA_FASE_3_MI_MOTO_CATALOGO_2026-12-01.md#editor-de-pintura-por-pieza--10-de-diciembre-de-2026).
+
+
+## Evolución Midnight Cockpit 2 (rama de diseño, no release)
+
+Ver [MIDNIGHT_COCKPIT_2_OPEN_UI.md](MIDNIGHT_COCKPIT_2_OPEN_UI.md) para la referencia de base,
+patrones seleccionados, cambios de composición y protocolo de capturas antes/después. Los criterios
+de contraste, comportamiento en conducción y compatibilidad de la burbuja se conservan.
