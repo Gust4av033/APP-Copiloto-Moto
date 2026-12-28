@@ -144,7 +144,7 @@ internal fun MapSearchSheet(
     ) {
         GlassPanel(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(Glass.cardRadius), mode = GlassMode.LITE) {
             Column(
-                Modifier.fillMaxWidth().imePadding().verticalScroll(scroll)
+                Modifier.fillMaxWidth().imePadding()
                     .padding(Glass.mapScreenInset).testTag("map_search_sheet"),
                 verticalArrangement = Arrangement.spacedBy(Glass.mapControlGap)
             ) {
@@ -155,6 +155,9 @@ internal fun MapSearchSheet(
                         style = MaterialTheme.typography.titleLarge)
                 }
 
+                HorizontalDivider(color = Glass.outline())
+                Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(scroll),
+                    verticalArrangement = Arrangement.spacedBy(Glass.mapControlGap)) {
                 GlassSearchField(
                     value = query,
                     onValueChange = ::editQuery,
@@ -388,6 +391,7 @@ internal fun MapSearchSheet(
                 }
 
                 SearchCategories(manualAllowed, ::editQuery)
+                }
             }
         }
     }
@@ -454,8 +458,14 @@ private fun SearchOutcome(
                     shape = MaterialTheme.shapes.small) {
                     Column(Modifier.fillMaxWidth().padding(Glass.panelPadding),
                         verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text(result.name, style = MaterialTheme.typography.titleSmall)
-                        SupportingText(result.address)
+                        Row(verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            IconTile(R.drawable.ic_map_pin)
+                            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                Text(result.name, style = MaterialTheme.typography.titleMedium)
+                                SupportingText(result.address)
+                            }
+                        }
                         SupportingText(stringResource(R.string.map_search_source,
                             "${result.providerId} · ${result.attribution}"))
                         if (reference != null) SupportingText(stringResource(R.string.map_search_distance,
