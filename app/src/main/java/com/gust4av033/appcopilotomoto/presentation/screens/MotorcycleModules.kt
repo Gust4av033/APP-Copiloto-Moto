@@ -57,7 +57,7 @@ internal enum class MotoModule(val title: Int, val subtitle: Int) {
 
 @Composable
 internal fun MotorcycleModuleSheet(module: MotoModule, state: CopilotUiState, actions: CopilotActions,
-    editable: Boolean, addMaintenance: Boolean, onEdit: () -> Unit, onDismiss: () -> Unit) {
+    editable: Boolean, addMaintenance: Boolean, onEdit: () -> Unit, onGarage: () -> Unit, onDismiss: () -> Unit) {
     val moto = state.motorcycle
     val profile = moto.data.profile ?: return
     var adding by rememberSaveable(module) { mutableStateOf(addMaintenance) }
@@ -89,7 +89,7 @@ internal fun MotorcycleModuleSheet(module: MotoModule, state: CopilotUiState, ac
                 MotorcycleStatisticsContent(state)
             }
             MotoModule.LOG -> {
-                MotorcycleLogContent(state, actions, editable)
+                MotorcycleLogContent(state, actions, editable, onGarage)
             }
             MotoModule.OBD -> {
                 MotorcycleObdContent(state, actions, editable)

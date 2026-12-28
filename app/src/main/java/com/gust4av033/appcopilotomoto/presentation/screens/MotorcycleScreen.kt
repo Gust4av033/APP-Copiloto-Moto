@@ -157,7 +157,8 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
     destination?.let { module ->
         key(saved?.id, module) {
             MotorcycleModuleSheet(module, state, actions, editable, addMaintenance,
-                onEdit = { destination = null; editor = "profile" }, onDismiss = { destination = null })
+                onEdit = { destination = null; editor = "profile" },
+                onGarage = { destination = null; garageOpen = true }, onDismiss = { destination = null })
         }
     }
 }

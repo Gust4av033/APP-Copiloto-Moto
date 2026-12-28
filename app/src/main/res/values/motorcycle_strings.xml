@@ -300,7 +300,7 @@
         <item quantity="one">%1$d revisión pendiente</item>
         <item quantity="other">%1$d revisiones pendientes</item>
     </plurals>
-    <string name="ledger_intro">Bitácora local por moto: reúne recargas, mantenimientos y anotaciones manuales. Los gastos de combustible y mantenimiento provienen de sus módulos y no se duplican.</string>
+    <string name="ledger_intro">Bitácora local por moto: reúne viajes GPS asociados, recargas, mantenimientos y anotaciones manuales. Los gastos de combustible y mantenimiento provienen de sus módulos y no se duplican.</string>
     <plurals name="ledger_count">
         <item quantity="one">%1$d movimiento registrado</item>
         <item quantity="other">%1$d movimientos registrados</item>
@@ -345,7 +345,7 @@
     <string name="ledger_form_validation">Indicá un título y una fecha válida no futura. Kilometraje y costo son opcionales; si los cargás deben ser válidos.</string>
     <string name="ledger_form_save">Guardar anotación</string>
     <string name="ledger_show_more">Ver más movimientos</string>
-    <string name="stats_intro">Resumen contable calculado solo con registros guardados en este teléfono. Combustible y mantenimiento se toman de sus módulos; no se cargan dos veces.</string>
+    <string name="stats_intro">Actividad y gastos calculados con registros guardados en este teléfono. Combustible y mantenimiento se toman de sus módulos; no se cargan dos veces.</string>
     <string name="stats_totals_title">Gastos registrados</string>
     <string name="stats_all_time">Total histórico registrado</string>
     <string name="stats_this_month">Mes actual</string>
@@ -365,6 +365,28 @@
     <string name="stats_data_kind_manual">Registrado manualmente: importes y kilometrajes de combustible, mantenimiento y bitácora.</string>
     <string name="stats_data_kind_calculated">Calculado: totales, costo por km y gráfico mensual derivados de esos registros.</string>
     <string name="stats_data_kind_unavailable">No disponible: se indica cuando faltan datos; no se estima ni se completa.</string>
+    <string name="ledger_category_repair">Avería o reparación</string>
+    <string name="ledger_category_modification">Modificación</string>
+    <string name="ledger_category_observation">Observación</string>
+    <string name="ledger_source_gps">Viaje GPS</string>
+    <string name="ledger_gps_note">Fuente: historial GPS asociado a esta moto.</string>
+    <string name="ledger_gps_unavailable">No se pudo leer el historial de viajes GPS.</string>
+    <string name="ledger_trip_metrics">%1$s km GPS · %2$d min %3$d s</string>
+    <string name="ledger_bike_scope">Moto: %1$s. Para consultar otra, selecciónala en el Garaje.</string>
+    <string name="ledger_choose_bike">Elegir moto en el Garaje</string>
+    <string name="ledger_date_from">Desde (AAAA-MM-DD)</string>
+    <string name="ledger_date_through">Hasta (AAAA-MM-DD)</string>
+    <string name="ledger_date_invalid">Introduce fechas válidas y comprueba que Desde no sea posterior a Hasta.</string>
+    <string name="stats_riding_title">Viajes y consumo registrados</string>
+    <string name="stats_trip_count">Viajes GPS registrados: %1$d</string>
+    <string name="stats_no_trips">Sin viajes GPS registrados.</string>
+    <string name="stats_metric_unavailable">No disponible</string>
+    <string name="stats_fuel_average">Consumo calculado: %1$s</string>
+    <string name="stats_efficiency">%1$.2f km/L</string>
+    <string name="stats_period_comparison">Comparación de los últimos 6 meses</string>
+    <string name="stats_period_basis">Mes actual en curso. Se agrupan los viajes por fecha de inicio. El consumo mensual usa intervalos completos entre llenados del mismo mes.</string>
+    <string name="stats_period_cost">Gasto registrado: $%1$s</string>
+    <string name="stats_odometer_title">Evolución del odómetro</string>
     <string name="obd_title">Diagnóstico OBD-II</string>
     <string name="obd_hint">Experimental: lectura OBD-II solo en reposo</string>
     <string name="obd_intro">Diagnóstico opcional y experimental para motos compatibles. Solo lectura: nunca borra códigos DTC ni escribe en la ECU. Los datos quedan en este teléfono.</string>

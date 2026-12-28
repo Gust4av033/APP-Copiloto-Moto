@@ -112,10 +112,9 @@ de `SettingsContrastTest`. Pasaron `lintFullDebug` y `lintPlaystoreRelease`.
 Las capturas OBD de Robolectric al 100 y al 200 % son idénticas dentro de cada
 tema: sirven para inspeccionar el panel, pero no acreditan el escalado.
 
-Al retomar el punto 5, integrar los viajes asociados en la cronología, el
-filtro por fecha, las categorías de avería/modificación y las estadísticas de
-duración, distancia, evolución del odómetro, consumo histórico y comparación
-entre períodos. Las estadísticas actuales se centran en gastos.
+La entrega posterior de [Bitácora, gastos y estadísticas](MI_MOTO_BITACORA_GASTOS_ESTADISTICAS.md)
+completó el punto 5 y generó el AAB. La implementación OBD se conserva; su
+validación con hardware sigue pendiente.
 
 ## Pendientes de prueba física
 

@@ -38,20 +38,24 @@ import com.gust4av033.appcopilotomoto.LedgerSource
 import com.gust4av033.appcopilotomoto.LogCategory
 import com.gust4av033.appcopilotomoto.LogEntry
 import com.gust4av033.appcopilotomoto.LogEntryDraft
+import com.gust4av033.appcopilotomoto.MonthExpense
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.buildLedger
+import com.gust4av033.appcopilotomoto.dateOf
 import com.gust4av033.appcopilotomoto.filterLedger
 import com.gust4av033.appcopilotomoto.fuelLiters
 import com.gust4av033.appcopilotomoto.fuelUsd
-import com.gust4av033.appcopilotomoto.isValid
-import com.gust4av033.appcopilotomoto.ledgerMonthlyTotals
 import com.gust4av033.appcopilotomoto.manualKilometers
+import com.gust4av033.appcopilotomoto.OdometerSource
+import com.gust4av033.appcopilotomoto.summarizeFuel
+import com.gust4av033.appcopilotomoto.summarizeLedger
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
 import com.gust4av033.appcopilotomoto.presentation.components.SupportingText
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 import java.time.LocalDate
+import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
@@ -64,6 +68,10 @@ private fun ledgerCategoryLabel(category: LedgerCategory): String = stringResour
     LedgerCategory.DOCUMENTS -> R.string.ledger_category_documents
     LedgerCategory.PARKING_TOLLS -> R.string.ledger_category_parking
     LedgerCategory.OTHER -> R.string.ledger_category_other
+    LedgerCategory.REPAIR -> R.string.ledger_category_repair
+    LedgerCategory.MODIFICATION -> R.string.ledger_category_modification
+    LedgerCategory.OBSERVATION -> R.string.ledger_category_observation
+    LedgerCategory.TRIP -> R.string.ledger_source_gps
 })
 
 @Composable
@@ -73,6 +81,9 @@ private fun logCategoryLabel(category: LogCategory): String = ledgerCategoryLabe
     LogCategory.DOCUMENTS -> LedgerCategory.DOCUMENTS
     LogCategory.PARKING_TOLLS -> LedgerCategory.PARKING_TOLLS
     LogCategory.OTHER -> LedgerCategory.OTHER
+    LogCategory.REPAIR -> LedgerCategory.REPAIR
+    LogCategory.MODIFICATION -> LedgerCategory.MODIFICATION
+    LogCategory.OBSERVATION -> LedgerCategory.OBSERVATION
 })
 
 @Composable
@@ -80,7 +91,14 @@ private fun ledgerSourceLabel(source: LedgerSource): String = stringResource(whe
     LedgerSource.FUEL -> R.string.ledger_source_fuel
     LedgerSource.MAINTENANCE -> R.string.ledger_source_maintenance
     LedgerSource.MANUAL -> R.string.ledger_source_manual
+    LedgerSource.GPS -> R.string.ledger_source_gps
 })
+
+@Composable
+private fun tripMetrics(meters: Double, durationMs: Long): String =
+    stringResource(R.string.ledger_trip_metrics,
+        String.format(Locale.getDefault(), "%.1f", meters / 1000),
+        durationMs / 60_000, durationMs / 1000 % 60)
 
 @Composable
 private fun LedgerItemCard(item: LedgerItem, entry: LogEntry?, state: CopilotUiState, actions: CopilotActions,
@@ -95,7 +113,9 @@ private fun LedgerItemCard(item: LedgerItem, entry: LogEntry?, state: CopilotUiS
             Text(item.date.toString(), style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
-        if (item.source == LedgerSource.MANUAL && item.title.isNotBlank()) {
+        if (item.trip != null) {
+            SupportingText(tripMetrics(item.trip.distanceMeters, item.trip.durationMs))
+        } else if (item.source == LedgerSource.MANUAL && item.title.isNotBlank()) {
             Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         } else if (item.source == LedgerSource.FUEL) {
             Text(stringResource(R.string.ledger_item_fuel_title), style = MaterialTheme.typography.titleMedium,
@@ -106,10 +126,12 @@ private fun LedgerItemCard(item: LedgerItem, entry: LogEntry?, state: CopilotUiS
         } else {
             Text(item.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
         }
-        item.amountCents?.let {
-            Text(stringResource(R.string.ledger_amount, fuelUsd(it)), style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold)
-        } ?: SupportingText(stringResource(R.string.ledger_no_cost))
+        if (item.trip == null) {
+            item.amountCents?.let {
+                Text(stringResource(R.string.ledger_amount, fuelUsd(it)), style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold)
+            } ?: SupportingText(stringResource(R.string.ledger_no_cost))
+        }
         item.odometerMeters?.let {
             SupportingText(stringResource(R.string.ledger_odometer, manualKilometers(it)))
         }
@@ -118,6 +140,7 @@ private fun LedgerItemCard(item: LedgerItem, entry: LogEntry?, state: CopilotUiS
             LedgerSource.FUEL -> R.string.ledger_source_from_fuel
             LedgerSource.MAINTENANCE -> R.string.ledger_source_from_maintenance
             LedgerSource.MANUAL -> R.string.ledger_source_manual_note
+            LedgerSource.GPS -> R.string.ledger_gps_note
         }))
         if (item.source == LedgerSource.MANUAL && entry != null) {
             if (editing) {
@@ -146,17 +169,28 @@ private fun LedgerItemCard(item: LedgerItem, entry: LogEntry?, state: CopilotUiS
 }
 
 @Composable
-internal fun MotorcycleLogContent(state: CopilotUiState, actions: CopilotActions, editable: Boolean) {
+internal fun MotorcycleLogContent(state: CopilotUiState, actions: CopilotActions, editable: Boolean, onGarage: () -> Unit) {
     val moto = state.motorcycle
     val bike = moto.data.profile ?: return
-    val items = remember(moto.data) { buildLedger(moto.data) }
+    val items = remember(moto.data, moto.associatedTrips) { buildLedger(moto.data, moto.associatedTrips) }
     val entriesById = remember(moto.data.logEntries) { moto.data.logEntries.associateBy { it.id } }
     var source by rememberSaveable(bike.id) { mutableStateOf<LedgerSource?>(null) }
     var category by rememberSaveable(bike.id) { mutableStateOf<LedgerCategory?>(null) }
     var adding by rememberSaveable(bike.id) { mutableStateOf(false) }
     var limit by rememberSaveable(bike.id) { mutableStateOf(20) }
+    var from by rememberSaveable(bike.id) { mutableStateOf("") }
+    var through by rememberSaveable(bike.id) { mutableStateOf("") }
+    val firstDay = remember(from) { runCatching { LocalDate.parse(from.trim()) }.getOrNull() }
+    val lastDay = remember(through) { runCatching { LocalDate.parse(through.trim()) }.getOrNull() }
+    val invalidDates = from.isNotBlank() && firstDay == null || through.isNotBlank() && lastDay == null ||
+        firstDay != null && lastDay != null && firstDay > lastDay
 
     SupportingText(stringResource(R.string.ledger_intro))
+    SupportingText(stringResource(R.string.ledger_bike_scope, bike.name))
+    if (moto.data.garage.count { !it.archived } > 1) {
+        ActionButton(stringResource(R.string.ledger_choose_bike), onClick = onGarage)
+    }
+    if (moto.associatedTripsReadFailed) SupportingText(stringResource(R.string.ledger_gps_unavailable))
     MotoPanel {
         Text(pluralStringResource(R.plurals.ledger_count, items.size, items.size),
             style = MaterialTheme.typography.titleMedium)
@@ -164,6 +198,9 @@ internal fun MotorcycleLogContent(state: CopilotUiState, actions: CopilotActions
     }
     if (items.isNotEmpty()) {
         MotoPanel {
+            MotoField(from, { from = it; limit = 20 }, R.string.ledger_date_from, true, max = 10)
+            MotoField(through, { through = it; limit = 20 }, R.string.ledger_date_through, true, max = 10)
+            if (invalidDates) SupportingText(stringResource(R.string.ledger_date_invalid))
             Text(stringResource(R.string.ledger_filter_source), style = MaterialTheme.typography.labelLarge)
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -194,8 +231,10 @@ internal fun MotorcycleLogContent(state: CopilotUiState, actions: CopilotActions
         LogEntryForm(null, state, actions, editable) { adding = false }
     }
 
-    val filtered = filterLedger(items, source, category)
-    if (items.isNotEmpty() && filtered.isEmpty()) SupportingText(stringResource(R.string.ledger_no_results))
+    val filtered = remember(items, source, category, firstDay, lastDay, invalidDates) {
+        if (invalidDates) emptyList() else filterLedger(items, source, category, firstDay, lastDay)
+    }
+    if (!invalidDates && items.isNotEmpty() && filtered.isEmpty()) SupportingText(stringResource(R.string.ledger_no_results))
     filtered.take(limit).forEach { item ->
         key(item.id) {
             LedgerItemCard(item, entriesById[item.id.removePrefix("manual:")], state, actions, editable)
@@ -251,12 +290,7 @@ internal fun MotorcycleStatisticsContent(state: CopilotUiState) {
     val moto = state.motorcycle
     moto.data.profile ?: return
     val today = LocalDate.now()
-    val summary = remember(moto.data, today) {
-        val items = buildLedger(moto.data)
-        com.gust4av033.appcopilotomoto.summarizeLedger(moto.data, today).copy(
-            monthly = ledgerMonthlyTotals(items, today)
-        )
-    }
+    val summary = remember(moto.data, today) { summarizeLedger(moto.data, today) }
     SupportingText(stringResource(R.string.stats_intro))
 
     MotoPanel(strong = true) {
@@ -282,6 +316,8 @@ internal fun MotorcycleStatisticsContent(state: CopilotUiState) {
             SupportingText(stringResource(R.string.stats_missing_costs, summary.missingCostCount))
         }
     }
+
+    RidingStatistics(state, today, summary.monthly)
 
     MotoPanel {
         Text(stringResource(R.string.stats_cost_per_km_title), style = MaterialTheme.typography.titleMedium)
@@ -329,7 +365,9 @@ internal fun MotorcycleStatisticsContent(state: CopilotUiState) {
                     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                         Text(month.month.atDay(1).format(formatter), style = MaterialTheme.typography.labelMedium,
                             modifier = Modifier.weight(1f))
-                        Text("$" + fuelUsd(month.cents), style = MaterialTheme.typography.labelMedium,
+                        Text(if (month.hasRecordedCost) "$" + fuelUsd(month.cents)
+                            else stringResource(R.string.stats_metric_unavailable),
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold, textAlign = TextAlign.End)
                     }
                     if (month.cents > 0L) {
@@ -350,5 +388,73 @@ internal fun MotorcycleStatisticsContent(state: CopilotUiState) {
         SupportingText(stringResource(R.string.stats_data_kind_manual))
         SupportingText(stringResource(R.string.stats_data_kind_calculated))
         SupportingText(stringResource(R.string.stats_data_kind_unavailable))
+    }
+}
+
+@Composable
+private fun RidingStatistics(state: CopilotUiState, today: LocalDate, months: List<MonthExpense>) {
+    val moto = state.motorcycle
+    val data = moto.data
+    val bike = data.profile ?: return
+    val trips = moto.associatedTrips
+    val efficiency = remember(data.fuel) { summarizeFuel(data.fuel, null).kmPerLiter }
+    val fuelByMonth = remember(data.fuel, months) {
+        val recordsByMonth = data.fuel.records.groupBy { YearMonth.from(it.date) }
+        months.associate { row ->
+            row.month to summarizeFuel(data.fuel.copy(records = recordsByMonth[row.month].orEmpty()), null).kmPerLiter
+        }
+    }
+    val tripsByMonth = remember(trips) { trips.groupBy { YearMonth.from(dateOf(it.startedAtEpochMs)) } }
+    val formatter = remember { DateTimeFormatter.ofPattern("MMM yyyy", Locale.getDefault()) }
+    val missing = stringResource(R.string.stats_metric_unavailable)
+    MotoPanel {
+        Text(stringResource(R.string.stats_riding_title), style = MaterialTheme.typography.titleMedium)
+        SupportingText(stringResource(R.string.ledger_bike_scope, bike.name))
+        if (moto.associatedTripsReadFailed) SupportingText(stringResource(R.string.ledger_gps_unavailable))
+        else if (trips.isEmpty()) SupportingText(stringResource(R.string.stats_no_trips))
+        else {
+            Text(stringResource(R.string.stats_trip_count, trips.size))
+            SupportingText(tripMetrics(trips.sumOf { it.distanceMeters }, trips.sumOf { it.durationMs }))
+        }
+        Text(stringResource(R.string.stats_fuel_average, efficiency?.let {
+            stringResource(R.string.stats_efficiency, it)
+        } ?: missing))
+    }
+    MotoPanel {
+        Text(stringResource(R.string.stats_period_comparison), style = MaterialTheme.typography.titleMedium)
+        SupportingText(stringResource(R.string.stats_period_basis))
+        months.asReversed().forEach { row ->
+            val monthTrips = tripsByMonth[row.month].orEmpty()
+            Text(row.month.atDay(1).format(formatter), style = MaterialTheme.typography.labelLarge)
+            if (!moto.associatedTripsReadFailed && monthTrips.isNotEmpty()) {
+                SupportingText(stringResource(R.string.stats_trip_count, monthTrips.size))
+                SupportingText(tripMetrics(monthTrips.sumOf { it.distanceMeters }, monthTrips.sumOf { it.durationMs }))
+            } else if (!moto.associatedTripsReadFailed) SupportingText(stringResource(R.string.stats_no_trips))
+            SupportingText(stringResource(R.string.stats_fuel_average, fuelByMonth[row.month]?.let {
+                stringResource(R.string.stats_efficiency, it)
+            } ?: missing))
+            SupportingText(if (row.hasRecordedCost) stringResource(R.string.stats_period_cost, fuelUsd(row.cents))
+                else stringResource(R.string.stats_no_costs))
+        }
+    }
+    MotoPanel {
+        Text(stringResource(R.string.stats_odometer_title), style = MaterialTheme.typography.titleMedium)
+        val readings = remember(data.odometerReadings) {
+            data.odometerReadings.filter { it.valueMeters != null }.sortedByDescending { it.recordedAtMs }
+        }
+        var limit by rememberSaveable(bike.id) { mutableStateOf(6) }
+        if (readings.isEmpty()) SupportingText(missing)
+        readings.take(limit).forEach { reading ->
+            val date = reading.recordedAtMs?.let { dateOf(it).toString() } ?: missing
+            val source = stringResource(when (reading.source) {
+                OdometerSource.MANUAL -> R.string.mileage_source_manual
+                OdometerSource.GPS_CONFIRMED -> R.string.mileage_source_gps
+                OdometerSource.LEGACY -> R.string.mileage_source_legacy
+            })
+            Text(stringResource(R.string.ledger_odometer, manualKilometers(reading.valueMeters)),
+                style = MaterialTheme.typography.labelLarge)
+            SupportingText("$date · $source")
+        }
+        if (readings.size > limit) ActionButton(stringResource(R.string.ledger_show_more)) { limit += 6 }
     }
 }

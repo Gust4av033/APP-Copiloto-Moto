@@ -159,7 +159,7 @@ class MotorcycleObdRepositoryTest {
         }
         SQLiteDatabase.openDatabase(context.getDatabasePath("motorcycles.db").path, null,
             SQLiteDatabase.OPEN_READWRITE).use { db ->
-            assertEquals(12, db.version)
+            assertEquals(13, db.version)
             db.execSQL("PRAGMA foreign_keys=ON")
             assertEquals(1, count(db, "obd_settings"))
             assertEquals(1, count(db, "obd_sessions"))

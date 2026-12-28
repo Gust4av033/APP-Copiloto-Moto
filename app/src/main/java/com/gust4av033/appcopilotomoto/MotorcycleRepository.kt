@@ -125,7 +125,7 @@ fun MaintenanceDraft.isValid(today: LocalDate): Boolean {
 /** Local SQLite store. UI calls it on a dedicated worker; it has no audio or location side effects. */
 class MotorcycleRepository(context: Context) : AutoCloseable {
     // Preserve the rider's file on corruption so a read failure cannot silently reset the profile.
-    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 12,
+    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 13,
         DatabaseErrorHandler { }) {
         override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
         override fun onCreate(db: SQLiteDatabase) {
@@ -162,6 +162,14 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             if (oldVersion < 10) createMaintenancePlanTables(db, addLegacyColumns = true)
             if (oldVersion < 11) createLogTables(db)
             if (oldVersion < 12) createObdTables(db)
+            if (oldVersion in 11..12) {
+                db.execSQL("ALTER TABLE log_entries RENAME TO log_entries_previous")
+                createLogTables(db)
+                db.execSQL("""INSERT INTO log_entries(rowid,id,motorcycle_id,title,entry_date,odometer_meters,category,cost_cents,notes,created_at_ms)
+                    SELECT rowid,id,motorcycle_id,title,entry_date,odometer_meters,category,cost_cents,notes,created_at_ms FROM log_entries_previous""")
+                db.execSQL("DROP TABLE log_entries_previous")
+                createLogIndex(db)
+            }
         }
     }
 
@@ -391,10 +399,14 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             title TEXT NOT NULL,
             entry_date TEXT NOT NULL,
             odometer_meters INTEGER CHECK(odometer_meters IS NULL OR odometer_meters >= 0),
-            category TEXT NOT NULL CHECK(category IN ('PARTS_ACCESSORIES','INSURANCE','DOCUMENTS','PARKING_TOLLS','OTHER')),
+            category TEXT NOT NULL CHECK(category IN ('PARTS_ACCESSORIES','INSURANCE','DOCUMENTS','PARKING_TOLLS','OTHER','REPAIR','MODIFICATION','OBSERVATION')),
             cost_cents INTEGER CHECK(cost_cents IS NULL OR cost_cents >= 0),
             notes TEXT NOT NULL DEFAULT '',
             created_at_ms INTEGER NOT NULL)""")
+        createLogIndex(db)
+    }
+
+    private fun createLogIndex(db: SQLiteDatabase) {
         db.execSQL("CREATE INDEX IF NOT EXISTS log_entries_by_motorcycle ON log_entries(motorcycle_id, entry_date DESC, created_at_ms DESC)")
     }
 

@@ -5,26 +5,31 @@ Base de UI: vidrio tormenta medianoche (`docs/UI_TORMENTA_REFINADA_V3.md`).
 
 ## Alcance
 
-- Bitácora local por moto que reúne recargas de combustible, trabajos de
-  mantenimiento y anotaciones manuales. Las recargas y los mantenimientos se
-  leen de sus módulos existentes; no se copian ni se cargan dos veces.
+- Bitácora local de la moto seleccionada en Garaje: reúne recargas,
+  mantenimientos, viajes GPS asociados y anotaciones manuales. Lee los
+  registros de sus módulos existentes y no reasigna viajes sin moto.
 - Anotaciones manuales con título, fecha, kilometraje opcional, categoría
   (repuestos y accesorios, seguro, trámites y documentación, estacionamiento
-  y peajes, otros), costo opcional y notas. Se pueden editar y eliminar con
+   y peajes, avería o reparación, modificación, observación y otros), costo
+   opcional y notas. Se pueden editar y eliminar con
   confirmación; las de combustible y mantenimiento se editan en su módulo.
-- Filtros por origen (todos, combustible, mantenimiento, manual) y por
-  categoría. La lista se ordena por fecha descendente y muestra origen, costo
-  registrado o «sin costo registrado», kilometraje y notas.
+- Filtros por origen, categoría y rango de fechas inclusivo. El acceso al
+  Garaje permite cambiar la moto consultada. La cronología muestra origen,
+  importes registrados, kilometraje y notas según corresponda.
 - Estadísticas: total histórico, mes actual y año actual; costo por km;
   gastos por categoría; gráfico de barras Compose nativo de los últimos 6
   meses. Los importes sin costo quedan fuera de los totales y se informa su
-  cantidad.
+  cantidad. También muestra distancia, duración y cantidad de viajes GPS,
+  evolución del odómetro con fuente de cada lectura y consumo medio calculado
+  de lleno a lleno. La comparación de seis meses agrupa viajes por fecha
+  de inicio y usa solo intervalos de combustible completos dentro de cada mes.
 - El costo por km solo se calcula con al menos dos kilometrajes distintos
   registrados (rango mínimo–máximo entre tablero, lecturas, recargas,
   mantenimientos y bitácora) y algún costo registrado. Si faltan datos se
   muestra «No disponible» de forma explícita; no se estima ni se completa.
 - La pantalla distingue datos registrados manualmente, cálculos derivados y
-  datos no disponibles. No consulta ECU, sensores ni red.
+  datos no disponibles. Consulta el historial GPS local existente, sin activar
+  sensores, permisos, voz, burbuja ni notificación.
 - Todo el bloque de edición permanece bloqueado durante viaje/voz y las
   mutaciones se ejecutan en el worker de SQLite existente.
 
@@ -33,7 +38,9 @@ Base de UI: vidrio tormenta medianoche (`docs/UI_TORMENTA_REFINADA_V3.md`).
 SQLite sube de v10 a v11 de forma no destructiva: se agrega la tabla
 `log_entries` con clave foránea a la moto y restricciones de categoría, costo
 y odómetro. Los registros existentes de garaje, combustible, mantenimiento,
-planes y viajes no se modifican. No se usa REPLACE ni se borran filas.
+planes y viajes no se modifican. La actualización a v13 amplía las categorías
+de bitácora: copia todas las filas conservando sus IDs y orden en una
+transacción, recrea el índice y deja intactas las tablas OBD.
 
 ## UI y accesibilidad
 
@@ -54,6 +61,13 @@ Ejecutadas:
 
 Nota: un intento previo falló al extraer librerías nativas de Robolectric por falta de espacio temporal en disco, no por aserciones; se liberó espacio y se repitieron las pruebas.
 
-Pendientes (requieren dispositivo físico):
+Regresión de cierre: pasaron Full Debug (611 aprobadas), Playstore Debug
+(610) y Playstore Release (534), incluidos Compose, contraste y migraciones
+v10/v11/v12. Pasaron lint Full Debug y Playstore Release, los manifiestos
+fusionados de Release y `bundlePlaystoreRelease`. Se revisaron capturas
+Robolectric de bitácora y estadísticas en claro/oscuro a 100/200 % en
+`app/build/reports/mi-moto/`.
+
+Pendiente en dispositivo físico:
 
 - Capturas reales en S22+ en oscuro/claro y fuente al 200 %.

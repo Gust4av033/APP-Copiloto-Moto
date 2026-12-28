@@ -492,13 +492,33 @@ class MotorcycleUiTest {
         sheetNode("Reintentar lectura").assertIsEnabled()
     }
 
+    @Test fun logbookFiltersAssociatedGpsTripsByInclusiveDateAndStatisticsShowGps() {
+        val bike = saved.data.profile!!
+        val trip = StoredTrip("mine", 1_700_000_000_000L, 2400.0, 90_000, 5, false, bike.id)
+        val state = saved.copy(associatedTrips = listOf(trip))
+        compose.setContent { CopilotApp(CopilotUiState(motorcycle = state), CopilotScreen.MOTORCYCLE, {}, CopilotActions()) }
+        revealModule("moto_module_LOG").performClick()
+        sheetNode("Fuente: historial GPS asociado a esta moto.")
+        sheetNode("Desde (AAAA-MM-DD)").performTextReplacement(dateOf(trip.startedAtEpochMs).plusDays(1).toString())
+        compose.onNodeWithText("Fuente: historial GPS asociado a esta moto.").assertDoesNotExist()
+        sheetNode("Desde (AAAA-MM-DD)").performTextReplacement(dateOf(trip.startedAtEpochMs).toString())
+        sheetNode("Fuente: historial GPS asociado a esta moto.")
+        closeSheet()
+        revealModule("moto_module_STATISTICS").performClick()
+        sheetNode("Viajes GPS registrados: 1")
+        sheetNode("Comparación de los últimos 6 meses")
+    }
+
     private fun capture(theme: String, scale: Float) {
         RuntimeEnvironment.setQualifiers("w360dp-h800dp-${if (theme == "night") "night" else "notnight"}")
+        RuntimeEnvironment.setFontScale(scale)
         var starts = 0
         val screen = mutableStateOf(CopilotScreen.MAP)
         val hero = saved.data.profile!!.copy(catalogId = "hero_ignitor_125")
         val r3 = MotorcycleProfile("Mi R3", "YZF-R3", 830_000L, null, catalogId = "yamaha_yzf_r3", id = 2L)
-        val garageState = saved.copy(data = MotorcycleData(hero, garage = listOf(hero, r3)))
+        val trip = StoredTrip("capture-gps", System.currentTimeMillis(), 2400.0, 90_000, 5, false, hero.id)
+        val garageState = saved.copy(data = MotorcycleData(hero, garage = listOf(hero, r3)),
+            associatedTrips = listOf(trip))
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
                 CopilotApp(CopilotUiState(motorcycle = garageState), screen.value, { screen.value = it },
@@ -543,6 +563,14 @@ class MotorcycleUiTest {
         revealModule("moto_module_OBD").performClick()
         sheetNode("Experimental · solo lectura")
         screenshot("obd")
+        closeSheet()
+        revealModule("moto_module_LOG").performClick()
+        sheetNode("Desde (AAAA-MM-DD)")
+        screenshot("log")
+        closeSheet()
+        revealModule("moto_module_STATISTICS").performClick()
+        sheetNode("Viajes y consumo registrados")
+        screenshot("statistics")
     }
     @Test fun nightNormal() = capture("night", 1f)
     @Test fun dayNormal() = capture("day", 1f)

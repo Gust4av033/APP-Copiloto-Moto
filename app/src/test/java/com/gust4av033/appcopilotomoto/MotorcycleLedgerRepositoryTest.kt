@@ -87,6 +87,38 @@ class MotorcycleLedgerRepositoryTest {
         }
     }
 
+    @Test fun v12MigrationKeepsExistingEntriesAndAcceptsNewCategories() {
+        val original = MotorcycleRepository(context).use { repo ->
+            repo.saveProfile(MotorcycleDraft("Moto v12", "", "12500"))
+            repo.saveLogEntry(LogEntryDraft(title = "Seguro", date = "2026-12-01",
+                category = LogCategory.INSURANCE, costUsd = "12.50"), today)
+            repo.load().logEntries.single()
+        }
+        SQLiteDatabase.openDatabase(context.getDatabasePath("motorcycles.db").path, null,
+            SQLiteDatabase.OPEN_READWRITE).use { db ->
+            db.execSQL("ALTER TABLE log_entries RENAME TO ledger_fixture")
+            db.execSQL("""CREATE TABLE log_entries (
+                id TEXT PRIMARY KEY, motorcycle_id INTEGER NOT NULL REFERENCES motorcycles(id) ON DELETE CASCADE,
+                title TEXT NOT NULL, entry_date TEXT NOT NULL, odometer_meters INTEGER CHECK(odometer_meters >= 0),
+                category TEXT NOT NULL CHECK(category IN ('PARTS_ACCESSORIES','INSURANCE','DOCUMENTS','PARKING_TOLLS','OTHER')),
+                cost_cents INTEGER CHECK(cost_cents IS NULL OR cost_cents >= 0), notes TEXT NOT NULL DEFAULT '',
+                created_at_ms INTEGER NOT NULL)""")
+            db.execSQL("INSERT INTO log_entries SELECT * FROM ledger_fixture")
+            db.execSQL("DROP TABLE ledger_fixture")
+            db.execSQL("CREATE INDEX log_entries_by_motorcycle ON log_entries(motorcycle_id, entry_date DESC, created_at_ms DESC)")
+            db.version = 12
+        }
+        MotorcycleRepository(context).use { repo ->
+            assertEquals(original, repo.load().logEntries.single())
+            listOf(LogCategory.REPAIR, LogCategory.MODIFICATION, LogCategory.OBSERVATION).forEach { category ->
+                repo.saveLogEntry(LogEntryDraft(title = category.name, date = "2026-12-28",
+                    category = category), today)
+            }
+            assertEquals(setOf(LogCategory.INSURANCE, LogCategory.REPAIR, LogCategory.MODIFICATION,
+                LogCategory.OBSERVATION), repo.load().logEntries.map { it.category }.toSet())
+        }
+    }
+
     @Test fun v10MigrationCreatesLogTableWithoutLosingFuelMaintenanceOrPlans() {
         val before: MotorcycleData
         MotorcycleRepository(context).use { repo ->

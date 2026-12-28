@@ -2,13 +2,15 @@ package com.gust4av033.appcopilotomoto
 
 import java.time.LocalDate
 import java.time.YearMonth
+import java.time.Instant
+import java.time.ZoneId
 
 /** Anotaciones manuales de bitácora. No repiten las categorías automáticas de combustible y mantenimiento. */
-enum class LogCategory { PARTS_ACCESSORIES, INSURANCE, DOCUMENTS, PARKING_TOLLS, OTHER }
+enum class LogCategory { PARTS_ACCESSORIES, INSURANCE, DOCUMENTS, PARKING_TOLLS, OTHER, REPAIR, MODIFICATION, OBSERVATION }
 
-enum class LedgerCategory { FUEL, MAINTENANCE, PARTS_ACCESSORIES, INSURANCE, DOCUMENTS, PARKING_TOLLS, OTHER }
+enum class LedgerCategory { FUEL, MAINTENANCE, PARTS_ACCESSORIES, INSURANCE, DOCUMENTS, PARKING_TOLLS, OTHER, REPAIR, MODIFICATION, OBSERVATION, TRIP }
 
-enum class LedgerSource { FUEL, MAINTENANCE, MANUAL }
+enum class LedgerSource { FUEL, MAINTENANCE, MANUAL, GPS }
 
 data class LogEntry(
     val id: String,
@@ -56,10 +58,11 @@ data class LedgerItem(
     val odometerMeters: Long?,
     val amountCents: Long?,
     val notes: String,
-    val fuelVolumeMl: Long? = null
+    val fuelVolumeMl: Long? = null,
+    val trip: StoredTrip? = null
 )
 
-data class MonthExpense(val month: YearMonth, val cents: Long)
+data class MonthExpense(val month: YearMonth, val cents: Long, val hasRecordedCost: Boolean)
 
 data class LedgerSummary(
     val totalAllTimeCents: Long,
@@ -73,7 +76,10 @@ data class LedgerSummary(
     val costPerKm: Double?
 )
 
-fun buildLedger(data: MotorcycleData): List<LedgerItem> {
+internal fun dateOf(epochMs: Long): LocalDate =
+    Instant.ofEpochMilli(epochMs).atZone(ZoneId.systemDefault()).toLocalDate()
+
+fun buildLedger(data: MotorcycleData, trips: List<StoredTrip> = emptyList()): List<LedgerItem> {
     val fuel = data.fuel.records.map { record ->
         LedgerItem(
             id = "fuel:${record.id}", source = LedgerSource.FUEL, category = LedgerCategory.FUEL,
@@ -97,17 +103,26 @@ fun buildLedger(data: MotorcycleData): List<LedgerItem> {
                 LogCategory.DOCUMENTS -> LedgerCategory.DOCUMENTS
                 LogCategory.PARKING_TOLLS -> LedgerCategory.PARKING_TOLLS
                 LogCategory.OTHER -> LedgerCategory.OTHER
+                LogCategory.REPAIR -> LedgerCategory.REPAIR
+                LogCategory.MODIFICATION -> LedgerCategory.MODIFICATION
+                LogCategory.OBSERVATION -> LedgerCategory.OBSERVATION
             },
             date = entry.date, title = entry.title, odometerMeters = entry.odometerMeters,
             amountCents = entry.costCents, notes = entry.notes
         )
     }
-    return (fuel + maintenance + manual)
+    val gps = trips.filter { it.motorcycleId != null && it.motorcycleId == data.profile?.id }.map {
+        LedgerItem("trip:${it.id}", LedgerSource.GPS, LedgerCategory.TRIP, dateOf(it.startedAtEpochMs),
+            "", null, null, "", trip = it)
+    }
+    return (fuel + maintenance + manual + gps)
         .sortedWith(compareByDescending<LedgerItem> { it.date }.thenByDescending { it.id })
 }
 
-fun filterLedger(items: List<LedgerItem>, source: LedgerSource?, category: LedgerCategory?): List<LedgerItem> =
-    items.filter { (source == null || it.source == source) && (category == null || it.category == category) }
+fun filterLedger(items: List<LedgerItem>, source: LedgerSource?, category: LedgerCategory?,
+    from: LocalDate? = null, through: LocalDate? = null): List<LedgerItem> =
+    items.filter { (source == null || it.source == source) && (category == null || it.category == category) &&
+        (from == null || it.date >= from) && (through == null || it.date <= through) }
 
 /** Rango entre el menor y el mayor kilometraje registrado para esta moto; no usa posiciones GPS. */
 fun recordedOdometerSpanMeters(data: MotorcycleData): Long? {
@@ -129,8 +144,8 @@ fun ledgerMonthlyTotals(items: List<LedgerItem>, today: LocalDate, months: Int =
     val priced = items.filter { it.amountCents != null }
     return (months - 1 downTo 0).map { offset ->
         val month = current.minusMonths(offset.toLong())
-        val cents = priced.filter { YearMonth.from(it.date) == month }.sumOf { it.amountCents ?: 0L }
-        MonthExpense(month, cents)
+        val entries = priced.filter { YearMonth.from(it.date) == month }
+        MonthExpense(month, entries.sumOf { it.amountCents ?: 0L }, entries.isNotEmpty())
     }
 }
 
