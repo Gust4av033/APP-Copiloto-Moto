@@ -49,10 +49,10 @@ private val AppFont = FontFamily(
 private val CopilotType = Typography(
     displayLarge = TextStyle(fontFamily = AppFont, fontSize = 57.sp),
     displayMedium = TextStyle(fontFamily = AppFont, fontSize = 45.sp),
-    displaySmall = TextStyle(fontFamily = AppFont, fontSize = 36.sp),
+    displaySmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 36.sp, lineHeight = 42.sp, fontFeatureSettings = "tnum"),
     headlineLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = (-0.4).sp),
     headlineMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.Bold, fontSize = 28.sp, lineHeight = 34.sp),
-    headlineSmall = TextStyle(fontFamily = AppFont, fontSize = 24.sp),
+    headlineSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 24.sp, lineHeight = 30.sp, letterSpacing = (-0.3).sp),
     titleLarge = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 23.sp, lineHeight = 29.sp),
     titleMedium = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 17.sp, lineHeight = 24.sp),
     titleSmall = TextStyle(fontFamily = AppFont, fontWeight = FontWeight.SemiBold, fontSize = 15.sp, lineHeight = 21.sp),
@@ -75,4 +75,3 @@ fun CopilotTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composabl
             typography = CopilotType, shapes = CopilotShapes, content = content)
     }
 }
-
