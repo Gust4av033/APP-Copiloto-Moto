@@ -146,10 +146,12 @@ internal fun RideMapScreen(
                     GlassPanel(Modifier.align(Alignment.TopStart).padding(start = Glass.mapScreenInset,
                         top = Glass.iconButtonSize + Glass.mapScreenInset * 2).widthIn(max = statusMaxWidth),
                         mode = GlassMode.LITE) {
-                        Column(Modifier.padding(Glass.mapDetailsGap)) {
-                            Text(stringResource(R.string.road_route_title), style = MaterialTheme.typography.labelMedium)
+                        Column(Modifier.padding(Glass.mapDetailsGap),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            Text(stringResource(R.string.road_route_title), style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(stringResource(R.string.road_route_estimate, plan.distanceMeters / 1000.0,
-                                (plan.durationSeconds + 59) / 60), style = MaterialTheme.typography.bodySmall)
+                                (plan.durationSeconds + 59) / 60), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
                             routing.remainingMs(now)?.let { remaining ->
                                 Text(stringResource(R.string.road_route_ttl_remaining,
                                     remaining / 60_000, (remaining % 60_000) / 1_000),
