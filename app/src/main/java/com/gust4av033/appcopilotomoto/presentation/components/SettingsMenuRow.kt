@@ -1,5 +1,7 @@
 package com.gust4av033.appcopilotomoto.presentation.components
 
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -13,18 +15,17 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.presentation.SettingsSection
-import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 
 @Composable
 fun SettingsMenuRow(section: SettingsSection, value: String?, onClick: () -> Unit) {
-    GlassPanel(onClick = onClick, modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 76.dp)) {
-        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically,
+    Row(Modifier.fillMaxWidth().sizeIn(minHeight = 72.dp)
+        .clickable(role = Role.Button, onClick = onClick).padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(section.iconRes)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -33,9 +34,7 @@ fun SettingsMenuRow(section: SettingsSection, value: String?, onClick: () -> Uni
                 if (value != null) Text(value, style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
-            Icon(painterResource(R.drawable.ic_expand), null, Modifier.size(20.dp).rotate(-90f),
+            Icon(painterResource(R.drawable.ic_arrow_forward), null, Modifier.size(20.dp),
                 tint = MaterialTheme.colorScheme.primary)
-        }
     }
 }
-
