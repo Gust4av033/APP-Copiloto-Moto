@@ -97,6 +97,24 @@ class MotorcycleUiTest {
         assertEquals(0, audio)
     }
 
+    @Test fun fuelRegistrationIsAvailableAtRestAndLockedDuringTravel() {
+        val ui = mutableStateOf(CopilotUiState(motorcycle = saved))
+        var draft: FuelDraft? = null
+        compose.setContent {
+            CopilotApp(ui.value, CopilotScreen.MOTORCYCLE, {}, CopilotActions(onSaveFuel = { draft = it }))
+        }
+        revealModule("moto_module_FUEL").performClick()
+        sheetNode("Registrar recarga").performClick()
+        sheetNode("Cantidad (L)").performTextReplacement("2.5")
+        sheetNode("Total pagado (USD, opcional)").performTextReplacement("4.75")
+        sheetNode("Guardar recarga").performClick()
+        assertEquals("2.5", draft?.volume)
+        assertEquals("4.75", draft?.paidUsd)
+        assertEquals(saved.data.profile!!.id, draft?.motorcycleId)
+        compose.runOnIdle { ui.value = ui.value.copy(tripActive = true) }
+        sheetNode("Guardar recarga").assertIsNotEnabled()
+    }
+
     @Test fun mileageRequiresExplicitConfirmationAndLocksDuringTravel() {
         val reading = OdometerReading(1L, 1000L, null, 12_000_000L, OdometerSource.MANUAL)
         val trip = StoredTrip("trip-a", 2000L, 1234.0, 60_000L, 20, false, saved.data.profile!!.id)

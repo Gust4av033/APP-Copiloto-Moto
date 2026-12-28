@@ -747,6 +747,9 @@ class MainActivity : ComponentActivity() {
                     val trip = checkNotNull(TripRepository(filesDir).history().find { it.id == tripId })
                     repository.applyTripDistance(trip, id, expectedMeters)
                 } },
+                onSaveFuel = { draft -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.saveFuel(draft) } },
+                onDeleteFuel = { id, record -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.deleteFuel(id, record) } },
+                onSaveFuelCapacity = { id, liters -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.saveFuelCapacity(id, liters) } },
                 onSaveMaintenance = { draft -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.saveMaintenance(draft) } },
                 onDeleteMaintenance = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.deleteMaintenance(id) } },
                 onVersionTap = {

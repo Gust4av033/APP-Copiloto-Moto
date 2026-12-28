@@ -7,7 +7,6 @@ data class UpcomingModuleUi(val titleRes: Int, val descriptionRes: Int, val icon
 
 /** Garage destinations without a backing store, explicitly presented as upcoming. */
 val upcomingMotorcycleModules = listOf(
-    UpcomingModuleUi(R.string.motorcycle_fuel, R.string.motorcycle_fuel_hint, R.drawable.ic_motorcycle),
     UpcomingModuleUi(R.string.motorcycle_statistics, R.string.motorcycle_statistics_hint, R.drawable.ic_history),
     UpcomingModuleUi(R.string.motorcycle_log, R.string.motorcycle_log_hint, R.drawable.ic_history)
 )

@@ -70,6 +70,7 @@ internal fun MotorcycleModuleSheet(module: MotoModule, state: CopilotUiState, ac
         }
         when (module) {
             MotoModule.MILEAGE -> MotorcycleMileageContent(state, actions, editable)
+            MotoModule.FUEL -> MotorcycleFuelContent(state, actions, editable)
             MotoModule.SPECS -> {
                 val entry = MotorcycleCatalog.find(profile.catalogId)
                 entry?.let { SupportingText(stringResource(R.string.moto_spec_variant, it.model)) }

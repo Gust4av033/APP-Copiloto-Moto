@@ -75,7 +75,8 @@ data class MotorcycleData(
     val profile: MotorcycleProfile? = null,
     val maintenance: List<MaintenanceRecord> = emptyList(),
     val garage: List<MotorcycleProfile> = listOfNotNull(profile),
-    val odometerReadings: List<OdometerReading> = emptyList()
+    val odometerReadings: List<OdometerReading> = emptyList(),
+    val fuel: MotorcycleFuelData = MotorcycleFuelData()
 )
 
 /** Kilometres entered by the rider. No grouping separators. */
@@ -112,12 +113,13 @@ fun MaintenanceDraft.isValid(today: LocalDate): Boolean {
 /** Local SQLite store. UI calls it on a dedicated worker; it has no audio or location side effects. */
 class MotorcycleRepository(context: Context) : AutoCloseable {
     // Preserve the rider's file on corruption so a read failure cannot silently reset the profile.
-    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 8,
+    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 9,
         DatabaseErrorHandler { }) {
         override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
         override fun onCreate(db: SQLiteDatabase) {
             createGarageTables(db)
             createOdometerTables(db)
+            createFuelTables(db)
         }
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
             if (oldVersion < 6) db.execSQL("ALTER TABLE motorcycles ADD COLUMN model_paints TEXT")
@@ -141,6 +143,7 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
                 // Existing values survive; their observation date is unknown, never invented.
                 db.execSQL("INSERT INTO odometer_readings(motorcycle_id,value_meters,source) SELECT id,odometer_meters,'LEGACY' FROM motorcycles WHERE odometer_meters IS NOT NULL")
             }
+            if (oldVersion < 9) createFuelTables(db)
         }
     }
 
@@ -226,6 +229,82 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             val value = expectedMeters + delta
             setOdometer(db, id, value)
             recordReading(db, id, previous, value, OdometerSource.GPS_CONFIRMED, nowMs, trip.id, delta)
+        }
+    }
+
+    private fun createFuelTables(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE fuel_settings (
+            motorcycle_id INTEGER PRIMARY KEY REFERENCES motorcycles(id) ON DELETE CASCADE,
+            capacity_ml INTEGER NOT NULL CHECK(capacity_ml BETWEEN 1 AND 100000))""")
+        db.execSQL("""CREATE TABLE fuel_records (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            motorcycle_id INTEGER NOT NULL REFERENCES motorcycles(id) ON DELETE CASCADE,
+            refuel_date TEXT NOT NULL, odometer_meters INTEGER NOT NULL CHECK(odometer_meters >= 0),
+            volume_ml INTEGER NOT NULL CHECK(volume_ml BETWEEN 1 AND 100000),
+            paid_cents INTEGER CHECK(paid_cents >= 0),
+            full INTEGER NOT NULL CHECK(full IN (0,1)))""")
+        db.execSQL("CREATE INDEX fuel_by_motorcycle ON fuel_records(motorcycle_id,refuel_date,odometer_meters,id)")
+    }
+
+    private fun loadFuel(db: SQLiteDatabase, id: Long): MotorcycleFuelData {
+        val capacity = db.rawQuery("SELECT capacity_ml FROM fuel_settings WHERE motorcycle_id=?", arrayOf(id.toString())).use {
+            if (it.moveToFirst()) it.getLong(0) else null
+        }
+        val records = db.rawQuery("SELECT id,refuel_date,odometer_meters,volume_ml,paid_cents,full FROM fuel_records WHERE motorcycle_id=? ORDER BY refuel_date DESC,odometer_meters DESC,id DESC",
+            arrayOf(id.toString())).use {
+            buildList {
+                while (it.moveToNext()) add(FuelRecord(it.getLong(0), LocalDate.parse(it.getString(1)),
+                    it.getLong(2), it.getLong(3), if (it.isNull(4)) null else it.getLong(4), it.getInt(5) == 1))
+            }
+        }
+        return MotorcycleFuelData(capacity, records)
+    }
+
+    fun saveFuelCapacity(id: Long, liters: String) {
+        val capacity = if (liters.isBlank()) null else requireNotNull(parseFuelVolume(liters))
+        val db = helper.writableDatabase
+        transaction(db) {
+            require(activeId(db) == id)
+            if (capacity == null) db.delete("fuel_settings", "motorcycle_id=?", arrayOf(id.toString()))
+            else db.insertWithOnConflict("fuel_settings", null, ContentValues().apply {
+                put("motorcycle_id", id); put("capacity_ml", capacity)
+            }, SQLiteDatabase.CONFLICT_REPLACE).also { check(it != -1L) }
+        }
+    }
+
+    fun saveFuel(draft: FuelDraft, today: LocalDate = LocalDate.now(), nowMs: Long = System.currentTimeMillis()) {
+        val record = requireNotNull(draft.toRecord(today))
+        val db = helper.writableDatabase
+        transaction(db) {
+            val id = draft.motorcycleId
+            require(activeId(db) == id)
+            val existing = loadFuel(db, id).records
+            require(draft.id == null || existing.any { it.id == draft.id })
+            val others = existing.filter { it.id != draft.id }
+            require(others.none { it.copy(id = record.id) == record }) // identical receipt, no double entry
+            require(fuelRecordsChronological(others + record))
+            val values = ContentValues().apply {
+                put("motorcycle_id", id); put("refuel_date", record.date.toString())
+                put("odometer_meters", record.odometerMeters); put("volume_ml", record.volumeMl)
+                put("paid_cents", record.paidCents); put("full", if (record.full) 1 else 0)
+            }
+            if (draft.id == null) db.insertOrThrow("fuel_records", null, values)
+            else check(db.update("fuel_records", values, "id=? AND motorcycle_id=?",
+                arrayOf(draft.id.toString(), id.toString())) == 1)
+            if (draft.updateOdometer) {
+                val previous = currentOdometer(db, id)
+                require(previous == null || record.odometerMeters >= previous)
+                setOdometer(db, id, record.odometerMeters)
+                recordReading(db, id, previous, record.odometerMeters, OdometerSource.MANUAL, nowMs)
+            }
+        }
+    }
+
+    fun deleteFuel(id: Long, recordId: Long) {
+        val db = helper.writableDatabase
+        transaction(db) {
+            require(activeId(db) == id)
+            check(db.delete("fuel_records", "id=? AND motorcycle_id=?", arrayOf(recordId.toString(), id.toString())) == 1)
         }
     }
 
@@ -352,7 +431,8 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
                     it.getString(5)?.let(LocalDate::parse), if (it.isNull(6)) null else it.getLong(6)))
             }
         }
-        return MotorcycleData(selected, records, garage, selected?.let { readings(db, it.id) }.orEmpty())
+        return MotorcycleData(selected, records, garage, selected?.let { readings(db, it.id) }.orEmpty(),
+            selected?.let { loadFuel(db, it.id) } ?: MotorcycleFuelData())
     }
 
     private fun decodeSpecifications(json: String?): Map<String, String> {

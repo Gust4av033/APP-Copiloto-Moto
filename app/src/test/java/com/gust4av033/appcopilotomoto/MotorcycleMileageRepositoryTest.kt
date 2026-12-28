@@ -76,6 +76,8 @@ class MotorcycleMileageRepositoryTest {
             it.saveProfile(MotorcycleDraft("Moto anterior", "", "12500"))
         }
         SQLiteDatabase.openDatabase(context.getDatabasePath("motorcycles.db").path, null, SQLiteDatabase.OPEN_READWRITE).use {
+            it.execSQL("DROP TABLE fuel_records")
+            it.execSQL("DROP TABLE fuel_settings")
             it.execSQL("DROP TABLE odometer_readings")
             it.version = 7
         }
