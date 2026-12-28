@@ -104,7 +104,8 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
                     }, Modifier.weight(1f)) { destination = MotoModule.MILEAGE }
                 }
                 Text(stringResource(R.string.motorcycle_hub), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                MotoModule.entries.chunked(2).forEach { modules ->
+                val columns = if (LocalDensity.current.fontScale >= 1.3f) 1 else 2
+                MotoModule.entries.chunked(columns).forEach { modules ->
                     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         modules.forEach { module ->
                             MotoPanel(Modifier.weight(1f).fillMaxHeight()) {
@@ -116,7 +117,7 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
                                     Text(stringResource(module.title), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text(stringResource(module.subtitle), style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        maxLines = if (LocalDensity.current.fontScale > 1.3f) Int.MAX_VALUE else 1,
+                                        maxLines = if (LocalDensity.current.fontScale >= 1.3f) Int.MAX_VALUE else 2,
                                         overflow = TextOverflow.Ellipsis)
                                 }
                                 if (module == MotoModule.MAINTENANCE) TextButton(onClick = {
