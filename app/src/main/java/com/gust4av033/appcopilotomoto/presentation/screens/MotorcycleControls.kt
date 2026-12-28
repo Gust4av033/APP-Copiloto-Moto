@@ -1,4 +1,4 @@
-﻿@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
 
 package com.gust4av033.appcopilotomoto.presentation.screens
 
@@ -56,15 +56,14 @@ internal fun MotoSheet(title: String, onDismiss: () -> Unit, content: @Composabl
     ModalBottomSheet(onDismissRequest = onDismiss, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(Glass.cardRadius),
         dragHandle = null) {
-        GlassPanel(shape = RoundedCornerShape(Glass.cardRadius)) {
-            Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(16.dp)
+        Column(Modifier.fillMaxWidth().imePadding().verticalScroll(rememberScrollState()).padding(Glass.sectionInset)
                 .testTag("moto_sheet_content"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     GlassIconButton(R.drawable.ic_moto_back, stringResource(R.string.motorcycle_close), onClick = onDismiss)
                     Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 }
+                androidx.compose.material3.HorizontalDivider(color = Glass.outline())
                 content()
-            }
         }
     }
 }
