@@ -407,7 +407,9 @@ class TripVoiceService : Service() {
             if (locationReadyForSession) "AVAILABLE" else "UNAVAILABLE" else "OFF"
         lastMovingSampleElapsed = 0L
         if (locationReadyForSession) {
-            tripRepository = TripRepository(filesDir).also { it.start() }
+            tripRepository = TripRepository(filesDir).also {
+                it.start(motorcycleId = MotorcycleRepository.snapshotActiveId(this))
+            }
             movementDetector = MovementStateDetector()
             val source = AndroidLocationSource(this)
             if (source.start { sample ->

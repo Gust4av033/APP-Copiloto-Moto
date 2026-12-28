@@ -69,25 +69,7 @@ internal fun MotorcycleModuleSheet(module: MotoModule, state: CopilotUiState, ac
             ActionButton(stringResource(R.string.motorcycle_retry), enabled = !moto.working, onClick = actions.onRefreshMotorcycle)
         }
         when (module) {
-            MotoModule.MILEAGE -> {
-                Text(stringResource(R.string.motorcycle_odometer_short), style = MaterialTheme.typography.titleMedium)
-                Text(profile.odometerMeters?.let { stringResource(R.string.motorcycle_km_value, manualKilometers(it)) }
-                    ?: stringResource(R.string.motorcycle_not_recorded), style = MaterialTheme.typography.headlineMedium)
-                SupportingText(stringResource(R.string.motorcycle_odometer_hint))
-                ActionButton(stringResource(R.string.motorcycle_update_odometer), enabled = editable, onClick = onEdit)
-                HorizontalDivider()
-                Text(stringResource(R.string.motorcycle_gps_title), style = MaterialTheme.typography.titleMedium)
-                SupportingText(stringResource(R.string.motorcycle_gps_separate))
-                Text(when {
-                    moto.gpsReadFailed -> stringResource(R.string.motorcycle_gps_error)
-                    moto.gpsTripCount == 0 -> stringResource(R.string.motorcycle_gps_empty)
-                    else -> pluralStringResource(R.plurals.motorcycle_gps_value, moto.gpsTripCount,
-                        String.format(Locale.getDefault(), "%.2f", (moto.gpsDistanceMeters ?: 0.0) / 1000), moto.gpsTripCount)
-                })
-                if (state.tripActive) SupportingText(stringResource(R.string.motorcycle_gps_completed_only))
-                if (moto.gpsReadFailed) ActionButton(stringResource(R.string.motorcycle_retry), enabled = !moto.working,
-                    onClick = actions.onRefreshMotorcycle)
-            }
+            MotoModule.MILEAGE -> MotorcycleMileageContent(state, actions, editable)
             MotoModule.SPECS -> {
                 val entry = MotorcycleCatalog.find(profile.catalogId)
                 entry?.let { SupportingText(stringResource(R.string.moto_spec_variant, it.model)) }

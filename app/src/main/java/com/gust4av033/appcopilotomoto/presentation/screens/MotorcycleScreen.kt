@@ -100,9 +100,9 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
                         saved.odometerMeters?.let { stringResource(R.string.motorcycle_km_value, manualKilometers(it)) }
                             ?: stringResource(R.string.motorcycle_not_recorded), Modifier.weight(1f)) { destination = MotoModule.MILEAGE }
                     MotoKpi(stringResource(R.string.motorcycle_gps_short), when {
-                        moto.gpsReadFailed -> stringResource(R.string.motorcycle_gps_error)
-                        moto.gpsTripCount == 0 -> stringResource(R.string.motorcycle_no_sessions)
-                        else -> pluralStringResource(R.plurals.motorcycle_session_count, moto.gpsTripCount, moto.gpsTripCount)
+                        moto.associatedTripsReadFailed -> stringResource(R.string.motorcycle_gps_error)
+                        moto.associatedTrips.isEmpty() -> stringResource(R.string.motorcycle_no_sessions)
+                        else -> pluralStringResource(R.plurals.motorcycle_session_count, moto.associatedTrips.size, moto.associatedTrips.size)
                     }, Modifier.weight(1f)) { destination = MotoModule.MILEAGE }
                 }
                 Text(stringResource(R.string.motorcycle_hub), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)

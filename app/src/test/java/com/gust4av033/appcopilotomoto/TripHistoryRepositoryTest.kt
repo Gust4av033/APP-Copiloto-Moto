@@ -47,6 +47,25 @@ class TripHistoryRepositoryTest {
         assertTrue(history[0].traceAvailable)
         assertFalse(history[1].traceAvailable)
         assertEquals(12_400.0, history[0].distanceMeters, 0.001)
+        assertTrue(history.all { it.motorcycleId == null })
+    }
+
+    @Test fun newTripStoresOnlyTheIdentityCapturedAtStartAndLegacyRemainsUnassigned() {
+        val (repository, directory) = repository()
+        writeIndex(directory, "legacy" to 1_000L)
+        val firstId = repository.start(epochMs = 2_000L, motorcycleId = 42L)
+        // A valid real sample is enough to persist a completed summary, even at rest.
+        repository.append(LocationSample(2_000L, 100L, 13.7, -89.2, null,
+            0f, null, null, null, 5f, "gps", false), MovementState.DETENIDO)
+        assertTrue(repository.finish(3_000L) != null)
+        val nextId = repository.start(epochMs = 4_000L)
+        repository.append(LocationSample(4_000L, 100L, 13.7, -89.2, null,
+            0f, null, null, null, 5f, "gps", false), MovementState.DETENIDO)
+        assertTrue(repository.finish(5_000L) != null)
+        val trips = repository.history().associateBy { it.id }
+        assertEquals(42L, trips.getValue(firstId).motorcycleId)
+        assertNull(trips.getValue(nextId).motorcycleId)
+        assertNull(trips.getValue("legacy").motorcycleId)
     }
 
     @Test fun deletingOneTripKeepsTheRestAndRemovesItsTrace() {

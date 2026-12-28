@@ -40,7 +40,8 @@ data class StoredTrip(
     val distanceMeters: Double,
     val durationMs: Long,
     val samples: Int,
-    val traceAvailable: Boolean
+    val traceAvailable: Boolean,
+    val motorcycleId: Long? = null
 )
 
 /** Local append-only history. No simulated sample is accepted. */
@@ -55,6 +56,7 @@ class TripRepository(private val filesDir: File) {
     private val index = File(directory, "trips_index.json")
     private var id: String? = null
     private var startedAt = 0L
+    private var motorcycleId: Long? = null
     private var lastWriteElapsed = 0L
     private var stoppedSinceElapsed: Long? = null
     private val pending = mutableListOf<String>()
@@ -68,11 +70,12 @@ class TripRepository(private val filesDir: File) {
     val currentEventCount get() = events
     val currentDistanceMeters get() = distance
 
-    fun start(epochMs: Long = System.currentTimeMillis()): String {
+    fun start(epochMs: Long = System.currentTimeMillis(), motorcycleId: Long? = null): String {
         check(id == null)
         directory.mkdirs()
         prune(epochMs)
         val newId = "${epochMs}_${UUID.randomUUID()}"
+        this.motorcycleId = motorcycleId?.takeIf { it > 0 }
         id = newId; startedAt = epochMs; lastWriteElapsed = 0L; stoppedSinceElapsed = null
         pending.clear(); lastSample = null; distance = 0.0; samples = 0; events = 0; stops = 0; slows = 0
         return newId
@@ -122,7 +125,8 @@ class TripRepository(private val filesDir: File) {
                 summaries.put(JSONObject().put("id", currentId).put("startedAtEpochMs", startedAt)
                     .put("endedAtEpochMs", epochMs).put("distanceMeters", distance)
                     .put("durationMs", summary.durationMs).put("stops", stops)
-                    .put("slows", slows).put("samples", samples).put("events", events))
+                    .put("slows", slows).put("samples", samples).put("events", events)
+                    .apply { motorcycleId?.let { put("motorcycleId", it) } })
                 writeIndex(summaries)
             }
         }
@@ -186,7 +190,8 @@ class TripRepository(private val filesDir: File) {
                 distanceMeters = distance,
                 durationMs = item.getLong("durationMs"),
                 samples = samples,
-                traceAvailable = traceFile(id).isFile
+                traceAvailable = traceFile(id).isFile,
+                motorcycleId = if (item.isNull("motorcycleId")) null else item.getLong("motorcycleId").takeIf { it > 0 }
             )
         }
         trips.sortedByDescending { it.startedAtEpochMs }

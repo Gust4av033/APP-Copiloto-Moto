@@ -97,6 +97,26 @@ class MotorcycleUiTest {
         assertEquals(0, audio)
     }
 
+    @Test fun mileageRequiresExplicitConfirmationAndLocksDuringTravel() {
+        val reading = OdometerReading(1L, 1000L, null, 12_000_000L, OdometerSource.MANUAL)
+        val trip = StoredTrip("trip-a", 2000L, 1234.0, 60_000L, 20, false, saved.data.profile!!.id)
+        val ui = mutableStateOf(CopilotUiState(motorcycle = saved.copy(
+            data = saved.data.copy(odometerReadings = listOf(reading)), associatedTrips = listOf(trip))))
+        var confirmed: Triple<Long, String, Long>? = null
+        compose.setContent {
+            CopilotApp(ui.value, CopilotScreen.MOTORCYCLE, {}, CopilotActions(
+                onApplyMotorcycleTrip = { id, tripId, base -> confirmed = Triple(id, tripId, base) }))
+        }
+        revealModule("moto_module_MILEAGE").performClick()
+        sheetNode("Revisar suma al kilometraje").performClick()
+        assertNull(confirmed)
+        compose.onNodeWithText("Confirmar suma").assertIsDisplayed().performClick()
+        assertEquals(Triple(requireNotNull(saved.data.profile).id, "trip-a", 12_000_000L), confirmed)
+        compose.runOnIdle { ui.value = ui.value.copy(tripActive = true) }
+        sheetNode("Revisar suma al kilometraje").assertIsNotEnabled()
+        sheetNode("Actualizar tablero").assertIsNotEnabled()
+    }
+
     @Test fun activeTripLocksEditingButAllowsReadingAndGoingBack() {
         var back: CopilotScreen? = null
         compose.setContent {

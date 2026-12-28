@@ -103,9 +103,14 @@ class MainActivity : ComponentActivity() {
                 val photo = data.profile?.photoName?.let { name -> runCatching { photos.read(name)?.asImageBitmap() }.getOrNull() }
                 val photoMissing = data.profile?.photoName != null && photo == null
                 val gps = runCatching { TripRepository(appContext.filesDir).recordedDistance() }
+                val history = runCatching { TripRepository(appContext.filesDir).history() }
+                val trips = history.getOrNull().orEmpty()
                 MotorcycleUiState(data = data, loaded = true, photo = photo,
                     gpsDistanceMeters = gps.getOrNull()?.first, gpsTripCount = gps.getOrNull()?.second ?: 0,
                     gpsReadFailed = gps.isFailure, revision = before.revision + if (mutation != null) 1 else 0,
+                    associatedTrips = trips.filter { data.profile != null && it.motorcycleId == data.profile.id },
+                    unassignedTripCount = trips.count { it.motorcycleId == null },
+                    associatedTripsReadFailed = history.isFailure,
                     messageRes = if (photoMissing) R.string.motorcycle_photo_missing
                         else if (mutation != null) R.string.motorcycle_saved else null)
             }
@@ -735,6 +740,13 @@ class MainActivity : ComponentActivity() {
                 onActivateMotorcycle = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.activateProfile(id) } },
                 onArchiveMotorcycle = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.archiveProfile(id) } },
                 onRestoreMotorcycle = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.restoreProfile(id) } },
+                onUpdateMotorcycleOdometer = { id, km -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ ->
+                    repository.updateOdometer(id, km)
+                } },
+                onApplyMotorcycleTrip = { id, tripId, expectedMeters -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ ->
+                    val trip = checkNotNull(TripRepository(filesDir).history().find { it.id == tripId })
+                    repository.applyTripDistance(trip, id, expectedMeters)
+                } },
                 onSaveMaintenance = { draft -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.saveMaintenance(draft) } },
                 onDeleteMaintenance = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.deleteMaintenance(id) } },
                 onVersionTap = {
@@ -1020,7 +1032,7 @@ class MainActivity : ComponentActivity() {
                         tripHistoryRead++
                         tripHistory = TripHistoryUi(loaded = true)
                         motorcycleWork()
-                        configurationNotice = "Historial de viajes eliminado del teléfono."
+                        configurationNotice = "Historial de viajes eliminado del teléfono. Las lecturas de kilometraje confirmadas de Mi Moto se conservan sin coordenadas."
                     }
                 },
                 onRefreshTripHistory = { if (!audioBusy()) refreshTripHistory() },

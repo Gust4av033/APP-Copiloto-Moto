@@ -74,10 +74,11 @@ data class MaintenanceDraft(
 data class MotorcycleData(
     val profile: MotorcycleProfile? = null,
     val maintenance: List<MaintenanceRecord> = emptyList(),
-    val garage: List<MotorcycleProfile> = listOfNotNull(profile)
+    val garage: List<MotorcycleProfile> = listOfNotNull(profile),
+    val odometerReadings: List<OdometerReading> = emptyList()
 )
 
-/** Kilometres entered by the rider, never derived from a GPS trip. No grouping separators. */
+/** Kilometres entered by the rider. No grouping separators. */
 fun parseManualKilometers(value: String): Long? {
     val text = value.trim()
     if (!Regex("[0-9]{1,7}([.,][0-9]{1,3})?").matches(text)) return null
@@ -111,10 +112,13 @@ fun MaintenanceDraft.isValid(today: LocalDate): Boolean {
 /** Local SQLite store. UI calls it on a dedicated worker; it has no audio or location side effects. */
 class MotorcycleRepository(context: Context) : AutoCloseable {
     // Preserve the rider's file on corruption so a read failure cannot silently reset the profile.
-    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 7,
+    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 8,
         DatabaseErrorHandler { }) {
         override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
-        override fun onCreate(db: SQLiteDatabase) = createGarageTables(db)
+        override fun onCreate(db: SQLiteDatabase) {
+            createGarageTables(db)
+            createOdometerTables(db)
+        }
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
             if (oldVersion < 6) db.execSQL("ALTER TABLE motorcycles ADD COLUMN model_paints TEXT")
             if (oldVersion < 2) db.execSQL("ALTER TABLE motorcycles ADD COLUMN catalog_id TEXT")
@@ -132,6 +136,96 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
                 db.execSQL("ALTER TABLE motorcycles ADD COLUMN use_photo INTEGER NOT NULL DEFAULT 0")
             }
             if (oldVersion < 7) migrateSingleBike(db)
+            if (oldVersion < 8) {
+                createOdometerTables(db)
+                // Existing values survive; their observation date is unknown, never invented.
+                db.execSQL("INSERT INTO odometer_readings(motorcycle_id,value_meters,source) SELECT id,odometer_meters,'LEGACY' FROM motorcycles WHERE odometer_meters IS NOT NULL")
+            }
+        }
+    }
+
+    companion object {
+        /** Read-only snapshot of the committed active identity at GPS session start.
+         * No database creation or migration from the voice service. Failure leaves the trip unassigned. */
+        fun snapshotActiveId(context: Context): Long? = runCatching {
+            val file = context.getDatabasePath("motorcycles.db")
+            if (!file.isFile) return@runCatching null
+            SQLiteDatabase.openDatabase(file.path, null,
+                SQLiteDatabase.OPEN_READONLY or SQLiteDatabase.NO_LOCALIZED_COLLATORS,
+                DatabaseErrorHandler { }).use { db ->
+                if (db.version < 7) null else db.rawQuery(
+                    "SELECT id FROM motorcycles WHERE active=1 AND archived=0", null
+                ).use { if (it.moveToFirst()) it.getLong(0) else null }
+            }
+        }.getOrNull()
+    }
+
+    private fun createOdometerTables(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE odometer_readings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            motorcycle_id INTEGER NOT NULL REFERENCES motorcycles(id) ON DELETE CASCADE,
+            recorded_at_ms INTEGER, previous_meters INTEGER, value_meters INTEGER,
+            source TEXT NOT NULL CHECK(source IN ('MANUAL','LEGACY','GPS_CONFIRMED')),
+            trip_id TEXT UNIQUE, delta_meters INTEGER)""")
+        db.execSQL("CREATE INDEX odometer_by_motorcycle ON odometer_readings(motorcycle_id,id)")
+    }
+
+    private fun readings(db: SQLiteDatabase, id: Long): List<OdometerReading> =
+        db.rawQuery("SELECT id,recorded_at_ms,previous_meters,value_meters,source,trip_id,delta_meters FROM odometer_readings WHERE motorcycle_id=? ORDER BY id DESC",
+            arrayOf(id.toString())).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    fun number(column: Int): Long? = if (cursor.isNull(column)) null else cursor.getLong(column)
+                    add(OdometerReading(cursor.getLong(0), number(1), number(2), number(3),
+                        OdometerSource.valueOf(cursor.getString(4)), cursor.getString(5), number(6)))
+                }
+            }
+        }
+
+    private fun currentOdometer(db: SQLiteDatabase, id: Long): Long? =
+        db.rawQuery("SELECT odometer_meters FROM motorcycles WHERE id=?", arrayOf(id.toString())).use {
+            check(it.moveToFirst())
+            if (it.isNull(0)) null else it.getLong(0)
+        }
+
+    private fun recordReading(db: SQLiteDatabase, id: Long, previous: Long?, value: Long?,
+        source: OdometerSource, nowMs: Long, tripId: String? = null, delta: Long? = null) {
+        db.insertOrThrow("odometer_readings", null, ContentValues().apply {
+            put("motorcycle_id", id); put("recorded_at_ms", nowMs); put("previous_meters", previous)
+            put("value_meters", value); put("source", source.name); put("trip_id", tripId); put("delta_meters", delta)
+        })
+    }
+
+    private fun setOdometer(db: SQLiteDatabase, id: Long, value: Long?) {
+        check(db.update("motorcycles", ContentValues().apply { put("odometer_meters", value) },
+            "id=? AND active=1 AND archived=0", arrayOf(id.toString())) == 1)
+    }
+
+    /** Explicit new observation, even if the displayed value is unchanged. */
+    fun updateOdometer(id: Long, km: String, nowMs: Long = System.currentTimeMillis()) {
+        val value = parseManualKilometers(km) ?: throw IllegalArgumentException("Invalid odometer")
+        val db = helper.writableDatabase
+        transaction(db) {
+            require(activeId(db) == id)
+            val previous = currentOdometer(db, id)
+            setOdometer(db, id, value)
+            recordReading(db, id, previous, value, OdometerSource.MANUAL, nowMs)
+        }
+    }
+
+    /** Revalidate identity, baseline, expected reading and duplicate trip inside one transaction. */
+    fun applyTripDistance(trip: StoredTrip, id: Long, expectedMeters: Long,
+        nowMs: Long = System.currentTimeMillis()) {
+        val db = helper.writableDatabase
+        transaction(db) {
+            require(activeId(db) == id)
+            val previous = currentOdometer(db, id)
+            require(previous == expectedMeters)
+            val delta = eligibleTripMeters(trip, id, previous, readings(db, id))
+                ?: throw IllegalArgumentException("Trip is not eligible")
+            val value = expectedMeters + delta
+            setOdometer(db, id, value)
+            recordReading(db, id, previous, value, OdometerSource.GPS_CONFIRMED, nowMs, trip.id, delta)
         }
     }
 
@@ -258,7 +352,7 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
                     it.getString(5)?.let(LocalDate::parse), if (it.isNull(6)) null else it.getLong(6)))
             }
         }
-        return MotorcycleData(selected, records, garage)
+        return MotorcycleData(selected, records, garage, selected?.let { readings(db, it.id) }.orEmpty())
     }
 
     private fun decodeSpecifications(json: String?): Map<String, String> {
@@ -268,7 +362,7 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             .also { check(validMotorcycleOverrides(it)) }
     }
 
-    fun saveProfile(draft: MotorcycleDraft, importedPhotoName: String? = null): Long {
+    fun saveProfile(draft: MotorcycleDraft, importedPhotoName: String? = null, nowMs: Long = System.currentTimeMillis()): Long {
         require(draft.isValid())
         require(importedPhotoName == null || Regex("moto_[a-f0-9-]+\\.jpg").matches(importedPhotoName))
         val db = helper.writableDatabase
@@ -290,14 +384,19 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
         }
         return transaction(db) {
             val selected = activeId(db)
+            val newReading = draft.odometerKm.takeIf(String::isNotBlank)?.let(::parseManualKilometers)
             require(draft.targetId == null || draft.targetId == selected)
             if (draft.createNew || selected == null) {
                 db.execSQL("UPDATE motorcycles SET active=0 WHERE active=1")
                 values.put("user_id", "local")
                 values.put("active", 1)
-                db.insertOrThrow("motorcycles", null, values)
+                val newId = db.insertOrThrow("motorcycles", null, values)
+                if (newReading != null) recordReading(db, newId, null, newReading, OdometerSource.MANUAL, nowMs)
+                newId
             } else {
+                val previous = currentOdometer(db, selected)
                 check(db.update("motorcycles", values, "id=? AND archived=0", arrayOf(selected.toString())) == 1)
+                if (previous != newReading) recordReading(db, selected, previous, newReading, OdometerSource.MANUAL, nowMs)
                 selected
             }
         }

@@ -259,6 +259,8 @@ data class CopilotActions(
     val onActivateMotorcycle: (Long) -> Unit = {},
     val onArchiveMotorcycle: (Long) -> Unit = {},
     val onRestoreMotorcycle: (Long) -> Unit = {},
+    val onUpdateMotorcycleOdometer: (Long, String) -> Unit = { _, _ -> },
+    val onApplyMotorcycleTrip: (Long, String, Long) -> Unit = { _, _, _ -> },
     val onSaveMaintenance: (com.gust4av033.appcopilotomoto.MaintenanceDraft) -> Unit = {},
     val onDeleteMaintenance: (String) -> Unit = {},
     val onVersionTap: () -> Unit = {},
