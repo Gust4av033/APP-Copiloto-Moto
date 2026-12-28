@@ -234,8 +234,12 @@ fun CopilotApp(
                                         style = MaterialTheme.typography.headlineLarge,
                                         modifier = Modifier.semantics { heading() })
                                 }
-                                Image(painterResource(if (visibleScreen == CopilotScreen.HOME)
-                                    R.drawable.ic_ignitor_vector else visibleScreen.iconRes), null, Modifier.size(32.dp))
+                                if (visibleScreen == CopilotScreen.HOME) {
+                                    Image(painterResource(R.drawable.ic_ignitor_vector), null, Modifier.size(32.dp))
+                                } else {
+                                    Icon(painterResource(visibleScreen.iconRes), contentDescription = null,
+                                        modifier = Modifier.size(32.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
                             }
                             Text(stringResource(if (settingsDetail) settingsSection.hintRes else when (visibleScreen) {
                                 CopilotScreen.MAP -> R.string.nav_map
