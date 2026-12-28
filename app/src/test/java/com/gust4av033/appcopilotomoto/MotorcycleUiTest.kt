@@ -115,6 +115,39 @@ class MotorcycleUiTest {
         sheetNode("Guardar recarga").assertIsNotEnabled()
     }
 
+    @Test fun logbookAddsManualEntryAndStatisticsCombineSourcesWithoutDoubleCounting() {
+        val data = saved.data.copy(
+            fuel = MotorcycleFuelData(records = listOf(FuelRecord(1L, java.time.LocalDate.of(2026, 12, 10),
+                12_000_000L, 2500L, 500L, true))),
+            maintenance = listOf(MaintenanceRecord("m1", "Aceite", java.time.LocalDate.of(2026, 12, 5),
+                12_000_000L, "", null, null, partsCents = 1000L))
+        )
+        val ui = mutableStateOf(CopilotUiState(motorcycle = saved.copy(loaded = true, data = data)))
+        var draft: LogEntryDraft? = null
+        compose.setContent {
+            CopilotApp(ui.value, CopilotScreen.MOTORCYCLE, {}, CopilotActions(onSaveLogEntry = { draft = it }))
+        }
+        revealModule("moto_module_LOG").performClick()
+        sheetNode("Agregar anotación manual").performClick()
+        sheetNode("Título (por ejemplo, seguro anual)").performTextReplacement("Seguro")
+        sheetNode("Costo (USD, opcional)").performTextReplacement("30")
+        sheetNode("Guardar anotación").performClick()
+        assertEquals("Seguro", draft?.title)
+        assertEquals(LogCategory.OTHER, draft?.category)
+        assertEquals(saved.data.profile!!.id, draft?.motorcycleId)
+        compose.runOnIdle { ui.value = ui.value.copy(tripActive = true) }
+        sheetNode("Guardar anotación").assertIsNotEnabled()
+        compose.runOnIdle { ui.value = ui.value.copy(tripActive = false) }
+        closeSheet()
+        revealModule("moto_module_STATISTICS").performClick()
+        sheetNode("Gastos registrados")
+        sheetNode("Total histórico registrado")
+        compose.onAllNodesWithText("\$15.00").onFirst().assertIsDisplayed()
+        sheetNode("Gastos por categoría")
+        sheetNode("\$5.00")
+        sheetNode("\$10.00")
+    }
+
     @Test fun mileageRequiresExplicitConfirmationAndLocksDuringTravel() {
         val reading = OdometerReading(1L, 1000L, null, 12_000_000L, OdometerSource.MANUAL)
         val trip = StoredTrip("trip-a", 2000L, 1234.0, 60_000L, 20, false, saved.data.profile!!.id)

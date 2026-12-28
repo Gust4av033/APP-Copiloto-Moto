@@ -755,6 +755,8 @@ class MainActivity : ComponentActivity() {
                 onSaveMaintenancePlan = { draft -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.saveMaintenancePlan(draft) } },
                 onCompleteMaintenancePlan = { draft -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.completeMaintenancePlan(draft) } },
                 onCancelMaintenancePlan = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.cancelMaintenancePlan(id) } },
+                onSaveLogEntry = { draft -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.saveLogEntry(draft) } },
+                onDeleteLogEntry = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.deleteLogEntry(id) } },
                 onVersionTap = {
                     if (!audioBusy() && developerChallenge.tap(SystemClock.elapsedRealtime())) {
                         if (developerEnabled) {

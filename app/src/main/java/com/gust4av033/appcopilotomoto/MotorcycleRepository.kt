@@ -82,7 +82,8 @@ data class MotorcycleData(
     val garage: List<MotorcycleProfile> = listOfNotNull(profile),
     val odometerReadings: List<OdometerReading> = emptyList(),
     val fuel: MotorcycleFuelData = MotorcycleFuelData(),
-    val maintenancePlans: List<MaintenancePlan> = emptyList()
+    val maintenancePlans: List<MaintenancePlan> = emptyList(),
+    val logEntries: List<LogEntry> = emptyList()
 )
 
 /** Kilometres entered by the rider. No grouping separators. */
@@ -121,7 +122,7 @@ fun MaintenanceDraft.isValid(today: LocalDate): Boolean {
 /** Local SQLite store. UI calls it on a dedicated worker; it has no audio or location side effects. */
 class MotorcycleRepository(context: Context) : AutoCloseable {
     // Preserve the rider's file on corruption so a read failure cannot silently reset the profile.
-    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 10,
+    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 11,
         DatabaseErrorHandler { }) {
         override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
         override fun onCreate(db: SQLiteDatabase) {
@@ -129,6 +130,7 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             createOdometerTables(db)
             createFuelTables(db)
             createMaintenancePlanTables(db, addLegacyColumns = true)
+            createLogTables(db)
         }
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
             if (oldVersion < 6) db.execSQL("ALTER TABLE motorcycles ADD COLUMN model_paints TEXT")
@@ -154,6 +156,7 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             }
             if (oldVersion < 9) createFuelTables(db)
             if (oldVersion < 10) createMaintenancePlanTables(db, addLegacyColumns = true)
+            if (oldVersion < 11) createLogTables(db)
         }
     }
 
@@ -359,6 +362,37 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
         db.execSQL("CREATE INDEX maintenance_plans_by_motorcycle ON maintenance_plans(motorcycle_id, cancelled, created_at_ms)")
     }
 
+    /** v11: bitácora manual y gastos adicionales por moto; no duplica combustible ni mantenimiento. */
+    private fun createLogTables(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE log_entries (
+            id TEXT PRIMARY KEY,
+            motorcycle_id INTEGER NOT NULL REFERENCES motorcycles(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            entry_date TEXT NOT NULL,
+            odometer_meters INTEGER CHECK(odometer_meters IS NULL OR odometer_meters >= 0),
+            category TEXT NOT NULL CHECK(category IN ('PARTS_ACCESSORIES','INSURANCE','DOCUMENTS','PARKING_TOLLS','OTHER')),
+            cost_cents INTEGER CHECK(cost_cents IS NULL OR cost_cents >= 0),
+            notes TEXT NOT NULL DEFAULT '',
+            created_at_ms INTEGER NOT NULL)""")
+        db.execSQL("CREATE INDEX log_entries_by_motorcycle ON log_entries(motorcycle_id, entry_date DESC, created_at_ms DESC)")
+    }
+
+    private fun loadLogEntries(db: SQLiteDatabase, motorcycleId: Long): List<LogEntry> =
+        db.rawQuery("SELECT id,title,entry_date,odometer_meters,category,cost_cents,notes,created_at_ms " +
+            "FROM log_entries WHERE motorcycle_id=? ORDER BY entry_date DESC, created_at_ms DESC, rowid DESC",
+            arrayOf(motorcycleId.toString())).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) add(LogEntry(
+                    id = cursor.getString(0), title = cursor.getString(1),
+                    date = LocalDate.parse(cursor.getString(2)),
+                    odometerMeters = if (cursor.isNull(3)) null else cursor.getLong(3),
+                    category = LogCategory.valueOf(cursor.getString(4)),
+                    costCents = if (cursor.isNull(5)) null else cursor.getLong(5),
+                    notes = cursor.getString(6), createdAtMs = cursor.getLong(7)
+                ))
+            }
+        }
+
     private fun loadPlans(db: SQLiteDatabase, motorcycleId: Long): List<MaintenancePlan> =
         db.rawQuery("SELECT id,motorcycle_id,title,notes,interval_km_meters,interval_months,last_service_date," +
             "last_service_odometer_meters,cancelled,created_at_ms FROM maintenance_plans WHERE motorcycle_id=? " +
@@ -490,7 +524,8 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
         }
         return MotorcycleData(selected, records, garage, selected?.let { readings(db, it.id) }.orEmpty(),
             selected?.let { loadFuel(db, it.id) } ?: MotorcycleFuelData(),
-            selected?.let { loadPlans(db, it.id) }.orEmpty())
+            selected?.let { loadPlans(db, it.id) }.orEmpty(),
+            selected?.let { loadLogEntries(db, it.id) }.orEmpty())
     }
 
     private fun decodeSpecifications(json: String?): Map<String, String> {
@@ -656,6 +691,36 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             check(db.update("maintenance_plans", ContentValues().apply {
                 put("last_service_date", day.toString()); put("last_service_odometer_meters", odometer)
             }, "id=? AND motorcycle_id=? AND cancelled=0", arrayOf(plan.id, selected.toString())) == 1)
+        }
+    }
+
+    fun saveLogEntry(draft: LogEntryDraft, today: LocalDate = LocalDate.now(),
+        nowMs: Long = System.currentTimeMillis()) {
+        require(draft.isValid(today))
+        val db = helper.writableDatabase
+        transaction(db) {
+            val selected = checkNotNull(activeId(db))
+            require(draft.motorcycleId == null || draft.motorcycleId == selected)
+            val values = ContentValues().apply {
+                put("motorcycle_id", selected); put("title", draft.title.trim())
+                put("entry_date", draft.date.trim()); put("odometer_meters", draft.odometerMeters())
+                put("category", draft.category.name); put("cost_cents", draft.costCents())
+                put("notes", draft.notes.trim())
+            }
+            if (draft.id == null) {
+                values.put("id", UUID.randomUUID().toString()); values.put("created_at_ms", nowMs)
+                db.insertOrThrow("log_entries", null, values)
+            } else check(db.update("log_entries", values, "id=? AND motorcycle_id=?",
+                arrayOf(draft.id, selected.toString())) == 1)
+        }
+    }
+
+    fun deleteLogEntry(id: String) {
+        val db = helper.writableDatabase
+        transaction(db) {
+            val selected = checkNotNull(activeId(db))
+            check(db.delete("log_entries", "id=? AND motorcycle_id=?",
+                arrayOf(id, selected.toString())) == 1)
         }
     }
 

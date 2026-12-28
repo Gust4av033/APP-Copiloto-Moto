@@ -269,6 +269,8 @@ data class CopilotActions(
     val onSaveMaintenancePlan: (com.gust4av033.appcopilotomoto.MaintenancePlanDraft) -> Unit = {},
     val onCompleteMaintenancePlan: (com.gust4av033.appcopilotomoto.MaintenanceCompletionDraft) -> Unit = {},
     val onCancelMaintenancePlan: (String) -> Unit = {},
+    val onSaveLogEntry: (com.gust4av033.appcopilotomoto.LogEntryDraft) -> Unit = {},
+    val onDeleteLogEntry: (String) -> Unit = {},
     val onVersionTap: () -> Unit = {},
     val onFinishFirstRunGuide: () -> Unit = {},
     val onConfirmDeveloper: () -> Unit = {},

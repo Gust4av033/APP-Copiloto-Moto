@@ -40,7 +40,6 @@ import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
 import com.gust4av033.appcopilotomoto.presentation.components.SupportingText
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
-import com.gust4av033.appcopilotomoto.presentation.upcomingMotorcycleModules
 import java.util.Locale
 
 /** Módulos y ficha técnica de Mi Moto. */
@@ -85,12 +84,11 @@ internal fun MotorcycleModuleSheet(module: MotoModule, state: CopilotUiState, ac
             MotoModule.CONDITION -> {
                 MotorcycleConditionContent(state)
             }
-            else -> {
-                val upcoming = upcomingMotorcycleModules.first { it.titleRes == module.title }
-                MotoModuleIcon(module)
-                Text(stringResource(R.string.motorcycle_upcoming), style = MaterialTheme.typography.titleLarge)
-                SupportingText(stringResource(upcoming.descriptionRes))
-                SupportingText(stringResource(R.string.motorcycle_upcoming_hint))
+            MotoModule.STATISTICS -> {
+                MotorcycleStatisticsContent(state)
+            }
+            MotoModule.LOG -> {
+                MotorcycleLogContent(state, actions, editable)
             }
         }
     }
