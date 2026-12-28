@@ -56,21 +56,28 @@ garaje se mantiene disponible para consulta aunque la edición esté bloqueada.
    visibles, ficha técnica ampliada, y mejora del catálogo/editor.
 5. Integración de datos útiles a preparación del viaje y al copiloto después
    de estabilizar los datos locales.
+6. Diagnóstico OBD-II opcional: implementado como lectura experimental en
+   reposo; ver [`MI_MOTO_OBD_II.md`](MI_MOTO_OBD_II.md) y sus pendientes
+   físicos.
 
-### Diagnóstico OBD-II / ECU (investigación separada)
+### Diagnóstico OBD-II / ECU (punto 6 implementado como lectura experimental)
 
-Solicitado por el propietario como expansión futura para motos compatibles.
-La compatibilidad se validará por marca, modelo, año, mercado, conector,
-protocolo, adaptador y PIDs realmente anunciados; la presencia de un conector
-no garantiza OBD-II genérico. No definir un adaptador universal ni prometer
-parámetros sin hardware. La primera prueba será lectura exclusiva, emparejada
-manualmente con la moto estacionada, sin escritura ECU, borrado de DTC, test de
-actuadores ni acceso a bus ajeno. Separar el transporte SPP/BLE según el
-adaptador, limitar frecuencia, gestionar desconexiones y caducidad, mostrar
-fuente/unidad/dato ausente y medir coexistencia con Y12 Pro, música y ruta de
-audio antes de habilitarlo en viaje. Mantener datos locales, explícito opt-in
-y desconexión. No se añade ahora código, permisos Bluetooth, dependencia
-ni controles ficticios de OBD; no altera STT/TTS ni la sesión de viaje.
+Solicitado por el propietario como expansión para motos compatibles. La
+compatibilidad no se deduce por marca, modelo, año o presencia de conector: el
+propietario declara conector OBD-II de 16 pines y compatibilidad, y la ECU debe
+anunciar protocolo OBD-II genérico y PIDs realmente soportados. La entrega del
+punto 6 implementa lectura exclusiva en reposo, emparejada manualmente con la
+moto estacionada, sin escritura ECU, borrado de DTC, test de actuadores ni
+acceso a bus ajeno. El transporte inicial es Bluetooth Classic/SPP con ELM327
+emparejado; no hay escaneo ni BLE. Cada lectura es una sesión única que cierra
+el enlace, con caducidad de referencia, fuente/unidad/dato ausente visibles,
+historial y configuración locales por moto, opt-in explícito y bloqueo durante
+viaje/voz. No altera STT/TTS, palabra de activación, intercomunicador, GPS,
+mapas, ciclo de audio, burbuja ni notificación. La validación automática usa
+un ELM327 simulado; la compatibilidad física con adaptadores, motos reales y
+la coexistencia con Y12 Pro, música y ruta de audio siguen pendientes de prueba
+física. Detalle, contrato de seguridad, trazabilidad y pruebas en
+[`MI_MOTO_OBD_II.md`](MI_MOTO_OBD_II.md).
 
 ## Pruebas
 

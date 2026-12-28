@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.activity.result.PickVisualMediaRequest
 import com.gust4av033.appcopilotomoto.presentation.MotorcycleUiState
+import com.gust4av033.appcopilotomoto.presentation.ObdRuntimeUiState
 import kotlinx.coroutines.delay
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
 import com.gust4av033.appcopilotomoto.presentation.AudioDeviceUi
@@ -68,6 +69,9 @@ class MainActivity : ComponentActivity() {
     companion object {
         // Process-owned serial worker keeps photo/DB changes ordered across Activity recreation.
         private val motorcycleWorker = Executors.newSingleThreadExecutor()
+        // Lecturas OBD aisladas del worker de SQLite: pueden bloquear varios segundos en Bluetooth.
+        private val obdExecutor = Executors.newSingleThreadExecutor()
+        const val OBD_READ_OVERALL_TIMEOUT_MS = 30_000L
         const val ACTION_OPEN_PENDING_APP = "com.gust4av033.appcopilotomoto.OPEN_PENDING_APP"
         const val ACTION_OPEN_ASSISTANT = "com.gust4av033.appcopilotomoto.OPEN_ASSISTANT"
     }
@@ -85,6 +89,109 @@ class MainActivity : ComponentActivity() {
     private var mapOnlineEnabled by mutableStateOf(false)
     private var firstRunGuideVisible by mutableStateOf(false)
     private var motorcycleState by mutableStateOf(MotorcycleUiState())
+    private var obdRuntime by mutableStateOf(ObdRuntimeUiState())
+    private var obdReadGeneration = 0
+    private var obdReadBikeId: Long? = null
+    @Volatile private var obdReadLink: ObdLink? = null
+    @Volatile private var obdReadAbortFailure: ObdFailure? = null
+    private var obdPermissionPendingAction: (() -> Unit)? = null
+    private var obdPermissionPendingFailure: ((ObdFailure) -> Unit)? = null
+    private val obdTimeoutTask = Runnable {
+        if (obdRuntime.reading) abortObdRead(ObdFailure.READ_TIMEOUT)
+    }
+    private fun ensureObdBtPermission(action: () -> Unit, onFailure: (ObdFailure) -> Unit) {
+        if (isDestroyed || audioBusy()) {
+            onFailure(ObdFailure.NOT_AT_REST)
+            return
+        }
+        if (ObdBluetooth.hasPermission(this)) action()
+        else {
+            obdPermissionPendingAction = action
+            obdPermissionPendingFailure = onFailure
+            obdBluetoothPermission.launch(ObdBluetooth.permissionName())
+        }
+    }
+    private fun listObdAdapters() {
+        if (isDestroyed || obdRuntime.listingAdapters) return
+        obdRuntime = obdRuntime.copy(listingAdapters = true, adapterError = null)
+        val appContext = applicationContext
+        obdExecutor.execute {
+            val outcome = runCatching { ObdBluetooth.bondedAdapters(appContext) }
+            mainHandler.post {
+                if (isDestroyed) return@post
+                outcome.fold(
+                    onSuccess = { adapters -> obdRuntime = obdRuntime.copy(adapters = adapters,
+                        adaptersLoaded = true, listingAdapters = false, adapterError = null) },
+                    onFailure = { error ->
+                        val failure = (error as? ObdException)?.failure ?: ObdFailure.BLUETOOTH_ERROR
+                        obdRuntime = obdRuntime.copy(listingAdapters = false, adapterError = failure)
+                    }
+                )
+            }
+        }
+    }
+    private fun startObdRead() {
+        if (isDestroyed || audioBusy()) {
+            obdRuntime = obdRuntime.copy(error = ObdFailure.NOT_AT_REST)
+            return
+        }
+        if (obdRuntime.reading) return
+        val bike = motorcycleState.data.profile ?: return
+        val settings = motorcycleState.data.obdSettings
+        if (settings == null || !settings.canRead()) {
+            obdRuntime = obdRuntime.copy(error = ObdFailure.NOT_CONFIGURED)
+            return
+        }
+        val generation = ++obdReadGeneration
+        obdReadAbortFailure = null
+        obdReadBikeId = bike.id
+        val link = BluetoothSppObdLink(applicationContext)
+        obdReadLink = link
+        obdRuntime = obdRuntime.copy(reading = true, error = null, listingAdapters = false)
+        mainHandler.removeCallbacks(obdTimeoutTask)
+        mainHandler.postDelayed(obdTimeoutTask, OBD_READ_OVERALL_TIMEOUT_MS)
+        val appContext = applicationContext
+        val bikeId = bike.id
+        obdExecutor.execute {
+            val captured = runCatching {
+                ObdSessionReader.capture(link, settings, bikeId, System.currentTimeMillis(),
+                    SystemClock.elapsedRealtime())
+            }
+            runCatching { link.close() }
+            val abortedBeforeSave = obdReadAbortFailure
+            val stored = if (abortedBeforeSave != null) {
+                Result.failure(ObdException(abortedBeforeSave))
+            } else captured.mapCatching { snapshot ->
+                val abortedNow = obdReadAbortFailure
+                if (abortedNow != null) throw ObdException(abortedNow)
+                MotorcycleRepository(appContext).use { repository ->
+                    repository.saveObdSnapshot(snapshot, bikeId)
+                }
+            }
+            mainHandler.post {
+                if (generation != obdReadGeneration || isDestroyed) return@post
+                mainHandler.removeCallbacks(obdTimeoutTask)
+                if (obdReadLink === link) obdReadLink = null
+                obdReadBikeId = null
+                val aborted = obdReadAbortFailure
+                obdReadAbortFailure = null
+                val failure = aborted ?: stored.exceptionOrNull()?.let {
+                    (it as? ObdException)?.failure ?: ObdFailure.READ_ERROR
+                }
+                if (failure != null) {
+                    obdRuntime = obdRuntime.copy(reading = false, error = failure)
+                } else {
+                    obdRuntime = obdRuntime.copy(reading = false, error = null)
+                    motorcycleWork()
+                }
+            }
+        }
+    }
+    private fun abortObdRead(failure: ObdFailure) {
+        if (!obdRuntime.reading) return
+        if (obdReadAbortFailure == null) obdReadAbortFailure = failure
+        runCatching { obdReadLink?.close() }
+    }
     private fun motorcycleWork(failureRes: Int = R.string.motorcycle_load_error,
         allowUnloaded: Boolean = false,
         mutation: ((MotorcycleRepository, MotorcyclePhotoStore) -> Unit)? = null) {
@@ -372,6 +479,21 @@ class MainActivity : ComponentActivity() {
             else "Contexto GPS no disponible: permiso denegado."
     }
 
+    private val obdBluetoothPermission = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        val action = obdPermissionPendingAction
+        val onFailure = obdPermissionPendingFailure
+        obdPermissionPendingAction = null
+        obdPermissionPendingFailure = null
+        if (granted) {
+            if (audioBusy()) onFailure?.invoke(ObdFailure.NOT_AT_REST)
+            else action?.invoke()
+        } else {
+            onFailure?.invoke(ObdFailure.PERMISSION_DENIED)
+        }
+    }
+
     private val assistantRoleRequest = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) {
@@ -543,6 +665,7 @@ class MainActivity : ComponentActivity() {
         }
         val state = CopilotUiState(
             motorcycle = motorcycleState,
+            obd = obdRuntime,
             developerAccess = DeveloperAccess(developerEnabled, BuildConfig.DEBUG),
             developerDiagnosticsUnlocked = developerDiagnosticsUnlocked,
             accessibilityWazeAvailable = BuildConfig.ALLOW_ACCESSIBILITY_WAZE,
@@ -671,6 +794,16 @@ class MainActivity : ComponentActivity() {
             if (!state.switchingMode) syncTripPresentation()
             if (!state.tripActive && selectedScreen == CopilotScreen.MOTORCYCLE) motorcycleWork()
         }
+        // Iniciar viaje, voz o recuperación de audio cancela y cierra cualquier lectura OBD en curso.
+        LaunchedEffect(state.busy) {
+            if (state.busy) abortObdRead(ObdFailure.CANCELLED)
+        }
+        val activeBikeId = state.motorcycle.data.profile?.id
+        LaunchedEffect(activeBikeId) {
+            if (obdRuntime.reading && obdReadBikeId != null && activeBikeId != obdReadBikeId) {
+                abortObdRead(ObdFailure.CANCELLED)
+            }
+        }
         DisposableEffect(state.tripActive, state.keepScreenOnDuringTrip, state.overlayEnabled,
             state.overlayPermissionGranted, state.overlayHidden) {
             val bubbleActive = state.overlayEnabled && state.overlayPermissionGranted && !state.overlayHidden
@@ -757,6 +890,29 @@ class MainActivity : ComponentActivity() {
                 onCancelMaintenancePlan = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.cancelMaintenancePlan(id) } },
                 onSaveLogEntry = { draft -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.saveLogEntry(draft) } },
                 onDeleteLogEntry = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.deleteLogEntry(id) } },
+                onSaveObdSettings = { draft ->
+                    if (draft.isValid() && !obdRuntime.reading && !audioBusy()) {
+                        obdRuntime = obdRuntime.copy(error = null)
+                        motorcycleWork(R.string.motorcycle_save_error) { repository, _ ->
+                            repository.saveObdSettings(draft)
+                        }
+                    }
+                },
+                onListObdAdapters = {
+                    if (!audioBusy() && !obdRuntime.reading) ensureObdBtPermission(
+                        action = { listObdAdapters() },
+                        onFailure = { failure ->
+                            obdRuntime = obdRuntime.copy(adapterError = failure, listingAdapters = false)
+                        }
+                    )
+                },
+                onRunObdRead = {
+                    if (!obdRuntime.reading) ensureObdBtPermission(
+                        action = { startObdRead() },
+                        onFailure = { failure -> obdRuntime = obdRuntime.copy(error = failure) }
+                    )
+                },
+                onCancelObdRead = { abortObdRead(ObdFailure.CANCELLED) },
                 onVersionTap = {
                     if (!audioBusy() && developerChallenge.tap(SystemClock.elapsedRealtime())) {
                         if (developerEnabled) {
@@ -1944,6 +2100,15 @@ class MainActivity : ComponentActivity() {
     override fun onDestroy() {
         weatherController.destroy()
         if (testReadyCueLazy.isInitialized()) testReadyCue.cancel()
+        mainHandler.removeCallbacks(obdTimeoutTask)
+        obdPermissionPendingAction = null
+        obdPermissionPendingFailure = null
+        if (obdRuntime.reading) {
+            obdReadGeneration++
+            obdReadAbortFailure = ObdFailure.CANCELLED
+            runCatching { obdReadLink?.close() }
+            obdReadLink = null
+        }
         presentationGeneration++
         presentationWorker.shutdown()
         if (buttonProbeActive) buttonProbe.stop()

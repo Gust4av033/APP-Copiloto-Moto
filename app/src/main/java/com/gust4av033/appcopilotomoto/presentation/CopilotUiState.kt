@@ -100,6 +100,7 @@ data class ProbeUi(
 @Immutable
 data class CopilotUiState(
     val motorcycle: MotorcycleUiState = MotorcycleUiState(),
+    val obd: ObdRuntimeUiState = ObdRuntimeUiState(),
     val developerAccess: com.gust4av033.appcopilotomoto.DeveloperAccess = com.gust4av033.appcopilotomoto.DeveloperAccess(),
     val developerConfirmationRequested: Boolean = false,
     val developerDiagnosticsUnlocked: Boolean = com.gust4av033.appcopilotomoto.BuildConfig.SHOW_DIAGNOSTICS_BY_DEFAULT,
@@ -271,6 +272,10 @@ data class CopilotActions(
     val onCancelMaintenancePlan: (String) -> Unit = {},
     val onSaveLogEntry: (com.gust4av033.appcopilotomoto.LogEntryDraft) -> Unit = {},
     val onDeleteLogEntry: (String) -> Unit = {},
+    val onSaveObdSettings: (com.gust4av033.appcopilotomoto.ObdSettingsDraft) -> Unit = {},
+    val onListObdAdapters: () -> Unit = {},
+    val onRunObdRead: () -> Unit = {},
+    val onCancelObdRead: () -> Unit = {},
     val onVersionTap: () -> Unit = {},
     val onFinishFirstRunGuide: () -> Unit = {},
     val onConfirmDeveloper: () -> Unit = {},

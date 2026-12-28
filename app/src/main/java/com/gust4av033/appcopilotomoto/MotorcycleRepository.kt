@@ -8,6 +8,7 @@ import android.database.sqlite.SQLiteOpenHelper
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
+import org.json.JSONArray
 import org.json.JSONObject
 
 enum class MotorcycleStyle { COMMUTER, SPORT, NAKED, SCOOTER, DUAL_SPORT }
@@ -83,7 +84,9 @@ data class MotorcycleData(
     val odometerReadings: List<OdometerReading> = emptyList(),
     val fuel: MotorcycleFuelData = MotorcycleFuelData(),
     val maintenancePlans: List<MaintenancePlan> = emptyList(),
-    val logEntries: List<LogEntry> = emptyList()
+    val logEntries: List<LogEntry> = emptyList(),
+    val obdSettings: ObdSettings? = null,
+    val obdSessions: List<ObdSnapshot> = emptyList()
 )
 
 /** Kilometres entered by the rider. No grouping separators. */
@@ -122,7 +125,7 @@ fun MaintenanceDraft.isValid(today: LocalDate): Boolean {
 /** Local SQLite store. UI calls it on a dedicated worker; it has no audio or location side effects. */
 class MotorcycleRepository(context: Context) : AutoCloseable {
     // Preserve the rider's file on corruption so a read failure cannot silently reset the profile.
-    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 11,
+    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 12,
         DatabaseErrorHandler { }) {
         override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
         override fun onCreate(db: SQLiteDatabase) {
@@ -131,6 +134,7 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             createFuelTables(db)
             createMaintenancePlanTables(db, addLegacyColumns = true)
             createLogTables(db)
+            createObdTables(db)
         }
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
             if (oldVersion < 6) db.execSQL("ALTER TABLE motorcycles ADD COLUMN model_paints TEXT")
@@ -157,6 +161,7 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             if (oldVersion < 9) createFuelTables(db)
             if (oldVersion < 10) createMaintenancePlanTables(db, addLegacyColumns = true)
             if (oldVersion < 11) createLogTables(db)
+            if (oldVersion < 12) createObdTables(db)
         }
     }
 
@@ -340,14 +345,30 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
         db.execSQL("CREATE INDEX maintenance_by_motorcycle ON maintenance(motorcycle_id)")
     }
 
+    private fun addColumnIfMissing(db: SQLiteDatabase, table: String, column: String, definition: String) {
+        val exists = db.rawQuery("PRAGMA table_info($table)", null).use { cursor ->
+            var found = false
+            while (cursor.moveToNext()) {
+                if (cursor.getString(1) == column) {
+                    found = true
+                    break
+                }
+            }
+            found
+        }
+        if (!exists) db.execSQL("ALTER TABLE $table ADD COLUMN $column $definition")
+    }
+
     /** v10: columnas aditivas de costos en el historial y planes preventivos por moto. */
     private fun createMaintenancePlanTables(db: SQLiteDatabase, addLegacyColumns: Boolean) {
         if (addLegacyColumns) {
-            db.execSQL("ALTER TABLE maintenance ADD COLUMN parts_cents INTEGER CHECK(parts_cents IS NULL OR parts_cents >= 0)")
-            db.execSQL("ALTER TABLE maintenance ADD COLUMN labor_cents INTEGER CHECK(labor_cents IS NULL OR labor_cents >= 0)")
-            db.execSQL("ALTER TABLE maintenance ADD COLUMN plan_id TEXT")
+            addColumnIfMissing(db, "maintenance", "parts_cents",
+                "INTEGER CHECK(parts_cents IS NULL OR parts_cents >= 0)")
+            addColumnIfMissing(db, "maintenance", "labor_cents",
+                "INTEGER CHECK(labor_cents IS NULL OR labor_cents >= 0)")
+            addColumnIfMissing(db, "maintenance", "plan_id", "TEXT")
         }
-        db.execSQL("""CREATE TABLE maintenance_plans (
+        db.execSQL("""CREATE TABLE IF NOT EXISTS maintenance_plans (
             id TEXT PRIMARY KEY,
             motorcycle_id INTEGER NOT NULL REFERENCES motorcycles(id) ON DELETE CASCADE,
             title TEXT NOT NULL,
@@ -359,12 +380,12 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             cancelled INTEGER NOT NULL DEFAULT 0 CHECK(cancelled IN (0,1)),
             created_at_ms INTEGER NOT NULL,
             CHECK(interval_km_meters IS NOT NULL OR interval_months IS NOT NULL))""")
-        db.execSQL("CREATE INDEX maintenance_plans_by_motorcycle ON maintenance_plans(motorcycle_id, cancelled, created_at_ms)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS maintenance_plans_by_motorcycle ON maintenance_plans(motorcycle_id, cancelled, created_at_ms)")
     }
 
     /** v11: bitácora manual y gastos adicionales por moto; no duplica combustible ni mantenimiento. */
     private fun createLogTables(db: SQLiteDatabase) {
-        db.execSQL("""CREATE TABLE log_entries (
+        db.execSQL("""CREATE TABLE IF NOT EXISTS log_entries (
             id TEXT PRIMARY KEY,
             motorcycle_id INTEGER NOT NULL REFERENCES motorcycles(id) ON DELETE CASCADE,
             title TEXT NOT NULL,
@@ -374,8 +395,120 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             cost_cents INTEGER CHECK(cost_cents IS NULL OR cost_cents >= 0),
             notes TEXT NOT NULL DEFAULT '',
             created_at_ms INTEGER NOT NULL)""")
-        db.execSQL("CREATE INDEX log_entries_by_motorcycle ON log_entries(motorcycle_id, entry_date DESC, created_at_ms DESC)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS log_entries_by_motorcycle ON log_entries(motorcycle_id, entry_date DESC, created_at_ms DESC)")
     }
+
+    /** v12: configuración OBD-II opcional e historial local de lecturas por moto. */
+    private fun createObdTables(db: SQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS obd_settings (
+            motorcycle_id INTEGER PRIMARY KEY REFERENCES motorcycles(id) ON DELETE CASCADE,
+            enabled INTEGER NOT NULL DEFAULT 0 CHECK(enabled IN (0,1)),
+            adapter_address TEXT,
+            adapter_name TEXT,
+            connector TEXT NOT NULL DEFAULT 'OBD2_16_PIN' CHECK(connector IN ('OBD2_16_PIN','OTHER')),
+            compatibility_declared INTEGER NOT NULL DEFAULT 0 CHECK(compatibility_declared IN (0,1)),
+            updated_at_ms INTEGER NOT NULL)""")
+        db.execSQL("""CREATE TABLE IF NOT EXISTS obd_sessions (
+            id TEXT PRIMARY KEY,
+            motorcycle_id INTEGER NOT NULL REFERENCES motorcycles(id) ON DELETE CASCADE,
+            captured_at_ms INTEGER NOT NULL,
+            captured_at_elapsed_ms INTEGER NOT NULL,
+            source TEXT NOT NULL CHECK(source IN ('BLUETOOTH_CLASSIC_SPP','SIMULATOR')),
+            adapter_name TEXT NOT NULL,
+            adapter_address TEXT NOT NULL,
+            protocol_code TEXT,
+            supported_pids TEXT NOT NULL,
+            readings_json TEXT NOT NULL,
+            adapter_voltage REAL,
+            stored_dtcs TEXT NOT NULL,
+            pending_dtcs TEXT NOT NULL,
+            permanent_dtcs TEXT NOT NULL,
+            ttl_ms INTEGER NOT NULL)""")
+        db.execSQL("CREATE INDEX IF NOT EXISTS obd_sessions_by_motorcycle ON obd_sessions(motorcycle_id, captured_at_ms DESC)")
+    }
+
+    private fun loadObdSettings(db: SQLiteDatabase, motorcycleId: Long): ObdSettings? =
+        db.rawQuery("SELECT enabled, adapter_address, adapter_name, connector, compatibility_declared, " +
+            "updated_at_ms FROM obd_settings WHERE motorcycle_id=?", arrayOf(motorcycleId.toString())).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            ObdSettings(
+                motorcycleId = motorcycleId,
+                enabled = cursor.getInt(0) != 0,
+                adapterAddress = cursor.getString(1),
+                adapterName = cursor.getString(2),
+                connector = runCatching { ObdConnector.valueOf(cursor.getString(3)) }.getOrDefault(ObdConnector.OTHER),
+                compatibilityDeclared = cursor.getInt(4) != 0,
+                updatedAtMs = cursor.getLong(5)
+            )
+        }
+
+    private fun encodeReadings(readings: List<ObdPidReading>): String {
+        val array = JSONArray()
+        for (reading in readings) {
+            array.put(JSONObject().apply {
+                put("pid", reading.pid)
+                put("value", reading.value)
+                put("raw", reading.rawHex)
+            })
+        }
+        return array.toString()
+    }
+
+    private fun decodeReadings(json: String): List<ObdPidReading> {
+        val array = JSONArray(json)
+        return buildList {
+            for (index in 0 until array.length()) {
+                val item = array.getJSONObject(index)
+                add(ObdPidReading(item.getInt("pid"), item.getDouble("value"), item.optString("raw")))
+            }
+        }
+    }
+
+    private fun encodeDtc(report: ObdDtcReport): String = JSONObject().apply {
+        put("available", report.available)
+        put("codes", JSONArray(report.codes))
+    }.toString()
+
+    private fun decodeDtc(json: String): ObdDtcReport {
+        val item = JSONObject(json)
+        val array = item.optJSONArray("codes") ?: JSONArray()
+        val codes = buildList {
+            for (index in 0 until array.length()) add(array.getString(index))
+        }
+        return ObdDtcReport(item.optBoolean("available", false), codes)
+    }
+
+    private fun loadObdSnapshots(db: SQLiteDatabase, motorcycleId: Long): List<ObdSnapshot> =
+        db.rawQuery("SELECT id, captured_at_ms, captured_at_elapsed_ms, source, adapter_name, adapter_address, " +
+            "protocol_code, supported_pids, readings_json, adapter_voltage, stored_dtcs, pending_dtcs, " +
+            "permanent_dtcs, ttl_ms FROM obd_sessions WHERE motorcycle_id=? " +
+            "ORDER BY captured_at_ms DESC, rowid DESC", arrayOf(motorcycleId.toString())).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    val pidsJson = JSONArray(cursor.getString(7))
+                    val pids = buildList {
+                        for (index in 0 until pidsJson.length()) add(pidsJson.getInt(index))
+                    }
+                    add(ObdSnapshot(
+                        id = cursor.getString(0),
+                        motorcycleId = motorcycleId,
+                        capturedAtMs = cursor.getLong(1),
+                        capturedAtElapsedMs = cursor.getLong(2),
+                        source = ObdSnapshotSource.fromCode(cursor.getString(3)),
+                        adapterName = cursor.getString(4),
+                        adapterAddress = cursor.getString(5),
+                        protocolCode = if (cursor.isNull(6)) null else cursor.getString(6),
+                        supportedPids = pids,
+                        readings = decodeReadings(cursor.getString(8)),
+                        adapterVoltage = if (cursor.isNull(9)) null else cursor.getDouble(9),
+                        storedDtcs = decodeDtc(cursor.getString(10)),
+                        pendingDtcs = decodeDtc(cursor.getString(11)),
+                        permanentDtcs = decodeDtc(cursor.getString(12)),
+                        ttlMs = cursor.getLong(13)
+                    ))
+                }
+            }
+        }
 
     private fun loadLogEntries(db: SQLiteDatabase, motorcycleId: Long): List<LogEntry> =
         db.rawQuery("SELECT id,title,entry_date,odometer_meters,category,cost_cents,notes,created_at_ms " +
@@ -525,7 +658,9 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
         return MotorcycleData(selected, records, garage, selected?.let { readings(db, it.id) }.orEmpty(),
             selected?.let { loadFuel(db, it.id) } ?: MotorcycleFuelData(),
             selected?.let { loadPlans(db, it.id) }.orEmpty(),
-            selected?.let { loadLogEntries(db, it.id) }.orEmpty())
+            selected?.let { loadLogEntries(db, it.id) }.orEmpty(),
+            selected?.let { loadObdSettings(db, it.id) },
+            selected?.let { loadObdSnapshots(db, it.id) }.orEmpty())
     }
 
     private fun decodeSpecifications(json: String?): Map<String, String> {
@@ -721,6 +856,56 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
             val selected = checkNotNull(activeId(db))
             check(db.delete("log_entries", "id=? AND motorcycle_id=?",
                 arrayOf(id, selected.toString())) == 1)
+        }
+    }
+
+    fun saveObdSettings(draft: ObdSettingsDraft, nowMs: Long = System.currentTimeMillis()) {
+        require(draft.isValid())
+        val db = helper.writableDatabase
+        transaction(db) {
+            val selected = checkNotNull(activeId(db))
+            require(draft.motorcycleId == null || draft.motorcycleId == selected)
+            val values = ContentValues().apply {
+                put("enabled", if (draft.enabled) 1 else 0)
+                put("adapter_address", draft.normalizedAddress())
+                put("adapter_name", draft.normalizedName())
+                put("connector", draft.connector.name)
+                put("compatibility_declared", if (draft.compatibilityDeclared) 1 else 0)
+                put("updated_at_ms", nowMs)
+            }
+            val updated = db.update("obd_settings", values, "motorcycle_id=?", arrayOf(selected.toString()))
+            if (updated == 0) {
+                values.put("motorcycle_id", selected)
+                db.insertOrThrow("obd_settings", null, values)
+            } else check(updated == 1)
+        }
+    }
+
+    /** Guarda una instantánea ya capturada para la moto activa; rechaza sesiones de otra moto o arquitectura obsoleta. */
+    fun saveObdSnapshot(snapshot: ObdSnapshot, expectedMotorcycleId: Long) {
+        require(snapshot.motorcycleId == expectedMotorcycleId)
+        val db = helper.writableDatabase
+        transaction(db) {
+            require(activeId(db) == expectedMotorcycleId)
+            val supported = JSONArray().apply { snapshot.supportedPids.forEach(::put) }
+            val values = ContentValues().apply {
+                put("id", snapshot.id)
+                put("motorcycle_id", snapshot.motorcycleId)
+                put("captured_at_ms", snapshot.capturedAtMs)
+                put("captured_at_elapsed_ms", snapshot.capturedAtElapsedMs)
+                put("source", snapshot.source.code)
+                put("adapter_name", snapshot.adapterName)
+                put("adapter_address", snapshot.adapterAddress)
+                put("protocol_code", snapshot.protocolCode)
+                put("supported_pids", supported.toString())
+                put("readings_json", encodeReadings(snapshot.readings))
+                put("adapter_voltage", snapshot.adapterVoltage)
+                put("stored_dtcs", encodeDtc(snapshot.storedDtcs))
+                put("pending_dtcs", encodeDtc(snapshot.pendingDtcs))
+                put("permanent_dtcs", encodeDtc(snapshot.permanentDtcs))
+                put("ttl_ms", snapshot.ttlMs)
+            }
+            db.insertOrThrow("obd_sessions", null, values)
         }
     }
 

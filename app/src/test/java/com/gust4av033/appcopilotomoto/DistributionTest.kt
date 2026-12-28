@@ -17,6 +17,7 @@ class DistributionTest {
         val info = context.packageManager.getPackageInfo(context.packageName,
             PackageManager.GET_PERMISSIONS or PackageManager.GET_SERVICES)
         assertEquals(BuildConfig.MIN_SUPPORTED_SDK, info.applicationInfo!!.minSdkVersion)
+        // BLUETOOTH clásico solo aplica hasta API 30; en API 35 la matriz instalada muestra BLUETOOTH_CONNECT.
         val common = setOf("INTERNET", "ACCESS_NETWORK_STATE", "SYSTEM_ALERT_WINDOW", "RECORD_AUDIO", "BLUETOOTH_CONNECT",
             "FOREGROUND_SERVICE", "FOREGROUND_SERVICE_MICROPHONE",
             "FOREGROUND_SERVICE_LOCATION",
@@ -31,6 +32,9 @@ class DistributionTest {
             if (BuildConfig.IS_PLAYSTORE_BUILD) emptySet() else setOf("WazeScreenService"), services)
         assertEquals(BuildConfig.IS_PLAYSTORE_BUILD, !BuildConfig.ALLOW_ACCESSIBILITY_WAZE)
         assertEquals(BuildConfig.IS_PLAYSTORE_BUILD, !BuildConfig.ALLOW_DIRECT_CALL)
+        val manifest = java.io.File("src/main/AndroidManifest.xml").readText()
+        assertTrue(manifest.contains("android:name=\"android.permission.BLUETOOTH\" android:maxSdkVersion=\"30\""))
+        assertTrue(manifest.contains("android:name=\"android.hardware.bluetooth\" android:required=\"false\""))
     }
     @Test fun dialFallbackUsesTelAndNewTask() {
         val intent = CallDispatch.intent("+15551234567", direct = false)

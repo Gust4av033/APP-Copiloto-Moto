@@ -51,7 +51,8 @@ internal enum class MotoModule(val title: Int, val subtitle: Int) {
     SPECS(R.string.motorcycle_specs, R.string.motorcycle_specs_hint),
     STATISTICS(R.string.motorcycle_statistics, R.string.motorcycle_statistics_hint),
     LOG(R.string.motorcycle_log, R.string.motorcycle_log_hint),
-    CONDITION(R.string.motorcycle_condition, R.string.motorcycle_condition_hint)
+    CONDITION(R.string.motorcycle_condition, R.string.motorcycle_condition_hint),
+    OBD(R.string.obd_title, R.string.obd_hint)
 }
 
 @Composable
@@ -89,6 +90,9 @@ internal fun MotorcycleModuleSheet(module: MotoModule, state: CopilotUiState, ac
             }
             MotoModule.LOG -> {
                 MotorcycleLogContent(state, actions, editable)
+            }
+            MotoModule.OBD -> {
+                MotorcycleObdContent(state, actions, editable)
             }
         }
     }
@@ -132,6 +136,8 @@ internal fun MotoModuleIcon(module: MotoModule) {
                             lineTo(22f,20f); quadraticTo(17f,18f,12f,21f); quadraticTo(8f,18f,3f,20f); close() }
                         MotoModule.CONDITION -> { moveTo(12f,2f); lineTo(21f,6f); lineTo(20f,15f)
                             quadraticTo(18f,20f,12f,23f); quadraticTo(6f,20f,4f,15f); lineTo(3f,6f); close() }
+                        MotoModule.OBD -> { moveTo(3f,7f); lineTo(21f,7f); lineTo(21f,13f); lineTo(17f,13f)
+                            lineTo(17f,17f); lineTo(7f,17f); lineTo(7f,13f); lineTo(3f,13f); close() }
                     }
                 }
                 drawPath(path, ink, style = Stroke(1.6f))
@@ -141,6 +147,8 @@ internal fun MotoModuleIcon(module: MotoModule) {
                     MotoModule.SPECS -> { line(8f,10f,16f,10f); line(8f,14f,16f,14f); line(8f,18f,14f,18f) }
                     MotoModule.LOG -> line(12f,5f,12f,21f)
                     MotoModule.CONDITION -> { line(7f,12f,11f,16f); line(11f,16f,17f,9f) }
+                    MotoModule.OBD -> { line(8f,10f,8f,12f); line(12f,10f,12f,12f); line(16f,10f,16f,12f)
+                        line(10f,17f,12f,21f); line(14f,17f,12f,21f) }
                     else -> Unit
                 }
             }

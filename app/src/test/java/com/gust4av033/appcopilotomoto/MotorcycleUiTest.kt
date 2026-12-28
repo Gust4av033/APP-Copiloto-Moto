@@ -379,6 +379,119 @@ class MotorcycleUiTest {
         assertEquals("", newDraft?.odometerKm)
     }
 
+    @Test fun obdConfigurationRequiresOptInDeclarationAndBondedAdapterWithoutTouchingAudio() {
+        val ui = mutableStateOf(CopilotUiState(motorcycle = saved))
+        val bikeId = saved.data.profile!!.id
+        var settingsDraft: ObdSettingsDraft? = null
+        var listCalls = 0
+        var audio = 0
+        compose.setContent {
+            CopilotApp(ui.value, CopilotScreen.MOTORCYCLE, {}, CopilotActions(
+                onSaveObdSettings = { settingsDraft = it },
+                onListObdAdapters = {
+                    listCalls++
+                    ui.value = ui.value.copy(obd = ui.value.obd.copy(adapters = listOf(
+                        ObdAdapterOption("ELM327", "00:11:22:33:44:55"))))
+                },
+                onToggleTrip = { audio++ }, onToggleListening = { audio++ }, onManualTripCommand = { audio++ }
+            ))
+        }
+        revealModule("moto_module_OBD").performClick()
+        sheetNode("Experimental · solo lectura")
+        sheetNode("Validado con simulador de ELM327 en pruebas automáticas; la compatibilidad con adaptadores y motos reales está pendiente de prueba física.")
+        // Con OBD desactivado se puede guardar la configuración vacía; activarlo exige declaración y adaptador.
+        sheetNode("Guardar configuración OBD").assertIsEnabled()
+        sheetNode("Desactivado").performClick()
+        // Activado pero sin compatibilidad declarada ni adaptador: sigue sin poder guardarse.
+        sheetNode("Guardar configuración OBD").assertIsNotEnabled()
+        sheetNode("Declaro compatibilidad OBD-II").performClick()
+        sheetNode("Guardar configuración OBD").assertIsNotEnabled()
+        sheetNode("Ver adaptadores emparejados").performClick()
+        assertEquals(1, listCalls)
+        sheetNode("ELM327 (00:11:22:33:44:55)").performClick()
+        sheetNode("Seleccionado: ELM327 (00:11:22:33:44:55)")
+        sheetNode("Guardar configuración OBD").assertIsEnabled().performClick()
+        assertEquals(ObdSettingsDraft(enabled = true, adapterAddress = "00:11:22:33:44:55",
+            adapterName = "ELM327", connector = ObdConnector.OBD2_16_PIN, compatibilityDeclared = true,
+            motorcycleId = bikeId), settingsDraft)
+        sheetNode("Otro conector o propietario").performClick()
+        sheetNode("Solo se intenta lectura con conector OBD-II estándar de 16 pines. Con otro conector APP no se conecta ni asume compatibilidad.")
+        sheetNode("Conector seleccionado: Otro conector o propietario")
+        sheetNode("Guardar configuración OBD").assertIsNotEnabled()
+        compose.runOnIdle { ui.value = ui.value.copy(obd = ObdRuntimeUiState(adapterError = ObdFailure.PERMISSION_DENIED)) }
+        sheetNode("Sin permiso de Bluetooth no se pueden listar ni conectar adaptadores.")
+        assertEquals(0, audio)
+    }
+
+    @Test fun obdReadingLocksDuringTravelAndShowsSimulatedSnapshotHistoryAndErrors() {
+        val bikeId = saved.data.profile!!.id
+        val configured = ObdSettings(motorcycleId = bikeId, enabled = true,
+            adapterAddress = "00:11:22:33:44:55", adapterName = "ELM327 v1.5",
+            connector = ObdConnector.OBD2_16_PIN, compatibilityDeclared = true, updatedAtMs = 1L)
+        val latest = ObdSnapshot(
+            id = "sim-1", motorcycleId = bikeId, capturedAtMs = 1_700_000_000_000L,
+            capturedAtElapsedMs = 5_000L, source = ObdSnapshotSource.SIMULATOR,
+            adapterName = "Simulador", adapterAddress = "SIM", protocolCode = "6",
+            supportedPids = listOf(0x04, 0x05, 0x0C),
+            readings = listOf(ObdPidReading(0x05, 83.0, "7B"), ObdPidReading(0x0C, 1726.0, "1A F8")),
+            adapterVoltage = 12.6,
+            storedDtcs = ObdDtcReport(true, listOf("P0420")),
+            pendingDtcs = ObdDtcReport(true, emptyList()),
+            permanentDtcs = ObdDtcReport(false, emptyList())
+        )
+        val older = ObdSnapshot(
+            id = "real-1", motorcycleId = bikeId, capturedAtMs = 1_600_000_000_000L,
+            capturedAtElapsedMs = 1_000L, source = ObdSnapshotSource.BLUETOOTH_CLASSIC_SPP,
+            adapterName = "ELM327 anterior", adapterAddress = "00:11:22:33:44:55", protocolCode = "3",
+            supportedPids = listOf(0x0D), readings = listOf(ObdPidReading(0x0D, 50.0, "32")),
+            adapterVoltage = 12.4, storedDtcs = ObdDtcReport(true, listOf("P0300")),
+            pendingDtcs = ObdDtcReport(true, emptyList()),
+            permanentDtcs = ObdDtcReport(true, emptyList())
+        )
+        val data = saved.data.copy(obdSettings = configured, obdSessions = listOf(latest, older))
+        val ui = mutableStateOf(CopilotUiState(motorcycle = saved.copy(data = data), tripActive = true))
+        var reads = 0
+        var cancels = 0
+        compose.setContent {
+            CopilotApp(ui.value, CopilotScreen.MOTORCYCLE, {}, CopilotActions(
+                onRunObdRead = { reads++ },
+                onCancelObdRead = { cancels++ }
+            ))
+        }
+        revealModule("moto_module_OBD").performClick()
+        sheetNode("Diagnóstico pausado durante el viaje")
+        sheetNode("No se conecta ni consulta la ECU mientras conduces ni durante una sesión de voz. Al terminar el viaje puedes volver a leer en reposo.")
+        sheetNode("Conectar y leer").assertIsNotEnabled()
+        sheetNode("Guardar configuración OBD").assertIsNotEnabled()
+        // La instantánea de prueba se marca explícitamente como simulador y muestra fuente/unidades.
+        sheetNode("Sesión de simulador (solo prueba; no corresponde a hardware real).")
+        sheetNode("1726 rpm")
+        sheetNode("Códigos DTC guardados (modo 03)")
+        sheetNode("P0420")
+        sheetNode("No disponible: la ECU no respondió a esta consulta.")
+        sheetNode("PIDs anunciados sin dato en esta lectura")
+        sheetNode("Carga del motor calculada (0x04)")
+
+        compose.runOnIdle { ui.value = ui.value.copy(tripActive = false) }
+        sheetNode("Conectar y leer").assertIsEnabled().performClick()
+        assertEquals(1, reads)
+        sheetNode("Historial local de lecturas")
+        sheetNode("Ver detalle").performClick()
+        sheetNode("Velocidad del vehículo")
+        sheetNode("50 km/h")
+
+        compose.runOnIdle { ui.value = ui.value.copy(obd = ObdRuntimeUiState(reading = true)) }
+        sheetNode("Conectando y leyendo la ECU…")
+        sheetNode("Conectar y leer").assertIsNotEnabled()
+        sheetNode("Cancelar lectura").assertIsEnabled().performClick()
+        assertEquals(1, cancels)
+
+        compose.runOnIdle { ui.value = ui.value.copy(obd = ObdRuntimeUiState(error = ObdFailure.NO_OBD_RESPONSE)) }
+        sheetNode("No se completó la lectura")
+        sheetNode("La moto no respondió a OBD-II genérico. No se asume compatibilidad.")
+        sheetNode("Reintentar lectura").assertIsEnabled()
+    }
+
     private fun capture(theme: String, scale: Float) {
         RuntimeEnvironment.setQualifiers("w360dp-h800dp-${if (theme == "night") "night" else "notnight"}")
         var starts = 0
@@ -426,6 +539,10 @@ class MotorcycleUiTest {
         revealModule("moto_module_MAINTENANCE").performClick()
         sheetNode("Registrar mantenimiento")
         screenshot("maintenance")
+        closeSheet()
+        revealModule("moto_module_OBD").performClick()
+        sheetNode("Experimental · solo lectura")
+        screenshot("obd")
     }
     @Test fun nightNormal() = capture("night", 1f)
     @Test fun dayNormal() = capture("day", 1f)

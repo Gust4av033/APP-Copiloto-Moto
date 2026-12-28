@@ -256,9 +256,9 @@
             <td>Solo dibuja la interfaz propia de control de viaje; no captura ni registra el contenido visual de la pantalla.</td>
           </tr>
           <tr>
-            <td><strong>Conectividad Bluetooth y Control Multimedia</strong><br /><code>BLUETOOTH_CONNECT</code></td>
-            <td>Conectar el canal de audio con el intercomunicador o auricular Bluetooth de tu casco y recibir la pulsación del botón físico para activar la escucha.</td>
-            <td>Se limita a gestionar el enrutamiento de audio y eventos de botón durante la sesión activa.</td>
+            <td><strong>Conectividad Bluetooth y Control Multimedia</strong><br /><code>BLUETOOTH_CONNECT</code> (Android 12+; <code>BLUETOOTH</code> en Android 11 o anterior)</td>
+            <td>Conectar el canal de audio con el intercomunicador o auricular Bluetooth de tu casco y recibir la pulsación del botón físico para activar la escucha. De forma opcional, si activas Diagnóstico OBD-II en Mi Moto, permite listar y conectar únicamente adaptadores ELM327 Bluetooth Classic ya emparejados para una lectura en reposo.</td>
+            <td>El audio se limita al enrutamiento y botón durante la sesión activa. OBD-II no escanea ni empareja dispositivos, no se conecta en viaje y no envía datos fuera del teléfono.</td>
           </tr>
         </tbody>
       </table>
@@ -277,7 +277,7 @@
     <section>
       <h2>4. Control del Usuario, Revocación y Eliminación de Datos</h2>
       <ul>
-        <li><strong>Mi Moto:</strong> Las motocicletas registradas y archivadas, sus fotos, personalización, detalles, kilometraje, recargas de combustible, gastos registrados y mantenimientos se conservan localmente en el dispositivo, sin cuenta ni transferencia a un servidor. Archivar es reversible y no elimina esos datos. Los viajes GPS anteriores no se asignan automáticamente a una motocicleta.</li>
+        <li><strong>Mi Moto:</strong> Las motocicletas registradas y archivadas, sus fotos, personalización, detalles, kilometraje, recargas de combustible, gastos registrados y mantenimientos se conservan localmente en el dispositivo, sin cuenta ni transferencia a un servidor. Si activas el diagnóstico OBD-II experimental, su configuración y el historial local de lecturas (adaptador emparejado, protocolo, PIDs, lecturas, tensión y códigos DTC) también permanecen solo en este teléfono. Archivar es reversible y no elimina esos datos. Los viajes GPS anteriores no se asignan automáticamente a una motocicleta.</li>
         <li><strong>Revocación de permisos:</strong> Puedes retirar Micrófono, Contactos, Ubicación y otros permisos desde <em>Ajustes de Android → Aplicaciones → APP Copiloto Moto → Permisos</em>. Los accesos a notificaciones, superposición y Accesibilidad tienen controles propios en Ajustes de Android. También puedes apagar la observación y el GPS opcional dentro de APP.</li>
         <li><strong>Eliminación del historial:</strong> En las versiones de prueba de Fase 2 puedes usar «Olvidar historial de viajes». Las lecturas de kilometraje que hayas confirmado en Mi Moto se conservan aunque elimines el historial GPS; contienen fecha de registro, distancia e identificador local del viaje, no coordenadas ni trazas. Para borrar todos los ajustes y datos de la instalación, selecciona <em>Borrar almacenamiento / Borrar datos</em> en Ajustes de Android o desinstala la aplicación.</li>
       </ul>
@@ -293,6 +293,7 @@
         <li><strong>Notification Listener (<code>BIND_NOTIFICATION_LISTENER_SERVICE</code>):</strong> Android grants access to device notifications. APP uses media state for headset controls; phase 2 test builds can observe Waze or Google Maps navigation notifications during an active trip when enabled. A notification alone does not prove an active route.</li>
         <li><strong>Location and Accessibility:</strong> Optional phase 2 GPS is used only during an active trip with the setting and Android permission enabled. The <code>full</code> test build can read visible navigation text with a separately enabled Accessibility service. Trip history stays on the device and can be deleted in the app.</li>
         <li><strong>Contacts (<code>READ_CONTACTS</code>):</strong> Matched locally in memory for a voice-requested call. The Play build opens the system dialer; the <code>full</code> build can call directly after the required permission and confirmation. Contact data is not uploaded by APP.</li>
+        <li><strong>Optional OBD-II diagnostics:</strong> Off by default. Only after explicit opt-in, OBD2 16-pin connector and compatibility declaration, and a user-initiated rest-only read, APP lists already bonded Bluetooth Classic ELM327 adapters using <code>BLUETOOTH_CONNECT</code> (legacy <code>BLUETOOTH</code> on Android 11 or earlier) and opens a single read-only session. It never clears DTCs, writes to the ECU, scans for devices or reads while riding. Adapter settings and snapshots (adapter name/address, protocol, PIDs, readings, voltage and DTCs) stay in private local storage and are not uploaded.</li>
       </ul>
     </section>
 
