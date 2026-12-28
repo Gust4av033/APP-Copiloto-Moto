@@ -176,7 +176,8 @@ private fun FuelForm(record: FuelRecord?, state: CopilotUiState, actions: Copilo
     val others = moto.data.fuel.records.filter { it.id != record?.id }
     val valid = parsed != null && fuelRecordsChronological(others + parsed) &&
         others.none { it.copy(id = parsed.id) == parsed } &&
-        (!update || bike.odometerMeters?.let { parsed.odometerMeters >= it } != false)
+        (!update || (bike.odometerMeters?.let { parsed.odometerMeters >= it } != false &&
+            others.all { parsed.odometerMeters >= it.odometerMeters }))
     Text(stringResource(if (record == null) R.string.fuel_add else R.string.fuel_edit), style = MaterialTheme.typography.titleMedium)
     MotoField(date, { date = it; if (it != today.toString()) update = false }, R.string.fuel_date, editable, max = 10)
     MotoField(km, { km = it }, R.string.fuel_odometer, editable, max = 11, decimal = true)

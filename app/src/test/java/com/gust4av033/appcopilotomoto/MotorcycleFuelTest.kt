@@ -48,6 +48,33 @@ class MotorcycleFuelTest {
         assertNull(summarizeFuel(data, 1_301_000).rangeKm)
     }
 
+    @Test fun weightedIntervalsAndCostCompletenessAcrossSeveralTanks() {
+        val complete = MotorcycleFuelData(12_000, listOf(
+            record(1, 1000, 8, true, 800),
+            record(2, 1100, 3, false, 300),
+            record(3, 1300, 7, true, 700),
+            record(4, 1500, 4, false, 450),
+            record(5, 1600, 6, true, 650)))
+        val summary = summarizeFuel(complete, 1_660_000)
+        // Two intervals: 300 km / 10 L and 300 km / 10 L.
+        assertEquals(2, summary.intervalCount)
+        assertEquals(30.0, summary.kmPerLiter!!, .001)
+        assertEquals(2900L, summary.totalPaidCents)
+        assertEquals(21.0 / 600.0, summary.costPerKm!!, .0001)
+        // After the full at 1600 km: 12 L - 60 km / 30 km/L = 10 L.
+        assertEquals(10.0, summary.remainingLiters!!, .001)
+        assertEquals(300.0, summary.rangeKm!!, .001)
+        assertNull(summarizeFuel(complete, 1_560_000).remainingLiters)
+
+        val missingPartialPrice = complete.copy(records = complete.records.map {
+            if (it.id == 4L) it.copy(paidCents = null) else it
+        })
+        val missing = summarizeFuel(missingPartialPrice, 1_660_000)
+        assertEquals(30.0, missing.kmPerLiter!!, .001)
+        assertNull(missing.costPerKm)
+        assertEquals(1, missing.missingCostCount)
+    }
+
     @Test fun unitConversionAndInvalidInput() {
         assertEquals(3785L, parseFuelVolume("1", FuelUnit.US_GALLONS))
         assertEquals(1250L, parseFuelVolume("1,25"))

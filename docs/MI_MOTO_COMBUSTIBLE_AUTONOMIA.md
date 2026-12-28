@@ -38,5 +38,15 @@ manual confirmada en litros, no se utiliza automáticamente la ficha provisional
 6. Abrir Combustible durante viaje: no se pueden registrar, borrar o cambiar
    capacidades. No se producen acciones de audio o GPS.
 
-Validación: pruebas de dominio, repositorio/migración y Compose añadidas.
-Compilación Android, capturas y prueba física pendientes en este entorno sin SDK.
+## Validación del punto 3
+
+- Revisados dominio, repositorio, migración 8→9 y UI. Se corrigió una
+  incoherencia al marcar una recarga de hoy como lectura actual del tablero:
+  ahora se rechaza atómicamente si queda por debajo de otra recarga ya
+  registrada (incluida la misma fecha). La UI refleja la misma regla.
+- Pruebas ejecutadas en este entorno con SDK Android:
+  `MotorcycleFuelTest`, `MotorcycleFuelRepositoryTest` y
+  `MotorcycleMileageRepositoryTest` en `testFullDebugUnitTest`: aprobadas.
+  El build genera además tareas de recursos y Kotlin sin errores.
+- Prueba física en S22+ pendiente: actualizar sobre base v9 y repetir los seis
+  pasos de la sección anterior. No se modifican permisos, GPS, audio ni voz.

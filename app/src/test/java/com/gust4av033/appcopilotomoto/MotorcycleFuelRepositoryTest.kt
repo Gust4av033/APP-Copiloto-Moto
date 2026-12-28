@@ -49,6 +49,25 @@ class MotorcycleFuelRepositoryTest {
         }
     }
 
+    @Test fun optionalDashboardReadingCannotTrailAnotherSameDayReceipt() {
+        MotorcycleRepository(context).use { repo ->
+            val bike = repo.saveProfile(MotorcycleDraft("Uno", "", "1000"))
+            // A same-day receipt with higher odometer is stored first (without updating dashboard).
+            repo.saveFuel(draft(bike).copy(odometerKm = "1010", updateOdometer = false), today)
+            val before = repo.load()
+            // Attempting to confirm a lower "current" dashboard reading must fail atomically.
+            assertTrue(runCatching {
+                repo.saveFuel(draft(bike).copy(odometerKm = "1005", updateOdometer = true), today)
+            }.isFailure)
+            assertEquals(before, repo.load())
+            // Confirming the highest reading is accepted and records a manual baseline.
+            repo.saveFuel(draft(bike).copy(odometerKm = "1010", volume = "3", updateOdometer = true), today)
+            assertEquals(1_010_000L, repo.load().profile!!.odometerMeters)
+            assertEquals(OdometerSource.MANUAL, repo.load().odometerReadings.first().source)
+            assertEquals(2, repo.load().fuel.records.size)
+        }
+    }
+
     @Test fun v8MigrationKeepsGarageAndMileageWithoutInventedFuel() {
         val before = MotorcycleRepository(context).use {
             it.saveProfile(MotorcycleDraft("Anterior", "", "1000"))

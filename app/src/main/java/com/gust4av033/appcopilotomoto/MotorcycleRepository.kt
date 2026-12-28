@@ -293,7 +293,9 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
                 arrayOf(draft.id.toString(), id.toString())) == 1)
             if (draft.updateOdometer) {
                 val previous = currentOdometer(db, id)
+                // The dashboard reading is "today": it cannot trail an already logged receipt.
                 require(previous == null || record.odometerMeters >= previous)
+                require(others.all { record.odometerMeters >= it.odometerMeters })
                 setOdometer(db, id, record.odometerMeters)
                 recordReading(db, id, previous, record.odometerMeters, OdometerSource.MANUAL, nowMs)
             }
