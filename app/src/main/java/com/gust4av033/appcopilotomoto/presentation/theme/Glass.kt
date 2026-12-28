@@ -60,6 +60,8 @@ internal object StormGlass {
 }
 
 internal val LocalGlassDark = staticCompositionLocalOf { false }
+/** Presentation only: never starts or stops a session. */
+internal val LocalCockpitTravel = staticCompositionLocalOf { false }
 
 /** Shared surface, button and geometry tokens. */
 object Glass {
@@ -171,6 +173,13 @@ object Glass {
     val motorcyclePickerWhite = Color.White
     val motorcyclePickerBlack = Color.Black
     val motorcyclePickerHues = listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red)
+    val signalSize = 60.dp
+    val signalCoreSize = 24.dp
+    val signalStroke = 2.dp
+    const val signalTrackAlpha = .22f
+    const val signalFillAlpha = .12f
+    val sectionInset = 16.dp
+    val sectionGap = 8.dp
     val heroRadius = 28.dp
     val cardRadius = 20.dp
     val controlRadius = 16.dp
@@ -240,17 +249,18 @@ internal val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { nul
 @Composable
 fun CopilotBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
     val dark = LocalGlassDark.current
+    val travel = LocalCockpitTravel.current
     var sceneSize by remember { mutableStateOf(IntSize.Zero) }
     var sceneOrigin by remember { mutableStateOf(Offset.Zero) }
-    val sharp = remember(sceneSize, dark) {
-        if (sceneSize.width == 0 || sceneSize.height == 0) null else {
+    val sharp = remember(sceneSize, dark, travel) {
+        if (travel || sceneSize.width == 0 || sceneSize.height == 0) null else {
             val bitmap = Bitmap.createBitmap(sceneSize.width, sceneSize.height, Bitmap.Config.ARGB_8888)
             paintScene(AndroidCanvas(bitmap), bitmap.width.toFloat(), bitmap.height.toFloat(), dark)
             bitmap.asImageBitmap()
         }
     }
-    val small = remember(sceneSize, dark) {
-        if (sceneSize.width == 0 || sceneSize.height == 0) null else {
+    val small = remember(sceneSize, dark, travel) {
+        if (travel || sceneSize.width == 0 || sceneSize.height == 0) null else {
             val bitmap = Bitmap.createBitmap((sceneSize.width / 8).coerceAtLeast(1),
                 (sceneSize.height / 8).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
             paintScene(AndroidCanvas(bitmap), bitmap.width.toFloat(), bitmap.height.toFloat(), dark)
@@ -260,7 +270,8 @@ fun CopilotBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Un
     Box(modifier.fillMaxSize().onSizeChanged { sceneSize = it }
         .onGloballyPositioned { sceneOrigin = it.positionInWindow() }) {
         Canvas(Modifier.fillMaxSize()) {
-            sharp?.let { drawImage(it) }
+            if (sharp != null) drawImage(sharp)
+            else drawRect(if (dark) StormGlass.NightBackdrop else StormGlass.DayBackdrop)
         }
         CompositionLocalProvider(LocalGlassBackdrop provides small?.let { GlassBackdrop(it, sceneSize, sceneOrigin) }) {
             content()
@@ -298,20 +309,15 @@ fun GlassPanel(modifier: Modifier = Modifier, strong: Boolean = false,
     shape: Shape = MaterialTheme.shapes.medium, onClick: (() -> Unit)? = null,
     mode: GlassMode = GlassMode.FULL, content: @Composable () -> Unit) {
     val dark = LocalGlassDark.current
+    val travel = LocalCockpitTravel.current
     val backdrop = LocalGlassBackdrop.current
     val rim = Glass.rim()
     var panelPosition by remember { mutableStateOf(Offset.Zero) }
     val decorated = modifier
-        .then(if (strong) Modifier.drawWithContent {
-            val center = Offset(size.width * .5f, size.height * .5f)
-            drawCircle(Brush.radialGradient(listOf(Color(CopilotPalette.Electric).copy(alpha = Glass.heroGlowAlpha), Color.Transparent),
-                center = center, radius = size.width * .8f), size.width * .8f, center)
-            drawContent()
-        } else Modifier)
         .onGloballyPositioned { panelPosition = it.positionInWindow() }
         .clip(shape)
         .drawWithContent {
-            if (mode == GlassMode.FULL && backdrop != null && backdrop.size.width > 0 && backdrop.size.height > 0) {
+            if (!travel && mode == GlassMode.FULL && backdrop != null && backdrop.size.width > 0 && backdrop.size.height > 0) {
                 val relative = panelPosition - backdrop.origin
                 val sourceX = (relative.x / backdrop.size.width * backdrop.bitmap.width).roundToInt().coerceIn(0, backdrop.bitmap.width - 1)
                 val sourceY = (relative.y / backdrop.size.height * backdrop.bitmap.height).roundToInt().coerceIn(0, backdrop.bitmap.height - 1)
@@ -323,6 +329,12 @@ fun GlassPanel(modifier: Modifier = Modifier, strong: Boolean = false,
             drawRect(if (dark) StormGlass.NightTint.copy(alpha = if (strong)
                 StormGlass.NightStrongAlpha else StormGlass.NightAlpha) else StormGlass.DayTint.copy(alpha = if (strong)
                 StormGlass.DayStrongAlpha else StormGlass.DayAlpha))
+            if (strong && !travel) {
+                val anchor = Offset(size.width * .84f, size.height * .12f)
+                drawRect(Brush.radialGradient(
+                    listOf(Color(CopilotPalette.Electric).copy(alpha = Glass.heroGlowAlpha), Color.Transparent),
+                    center = anchor, radius = size.width.coerceAtLeast(1f)))
+            }
             // Edge light, rather than a white oval reflected across the labels.
             drawRect(Brush.verticalGradient(
                 0f to Color.White.copy(alpha = if (dark) Glass.nightReflectionAlpha else Glass.dayReflectionAlpha),
