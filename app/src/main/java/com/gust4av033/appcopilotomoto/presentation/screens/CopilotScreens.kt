@@ -3,6 +3,8 @@ package com.gust4av033.appcopilotomoto.presentation.screens
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -153,8 +155,17 @@ private fun LastTripSummary(session: TripMapSession, now: Long, tripActive: Bool
                 val distance = session.distanceMeters?.takeIf { it.isFinite() && it >= 0.0 }?.let {
                     stringResource(R.string.trip_map_km, String.format(Locale.getDefault(), "%.2f", it / 1000))
                 } ?: stringResource(R.string.trip_map_no_value)
-                TripMapMetric(stringResource(R.string.trip_map_duration), duration)
-                TripMapMetric(stringResource(R.string.trip_map_distance), distance)
+                BoxWithConstraints(Modifier.fillMaxWidth()) {
+                    if (maxWidth >= 280.dp && LocalDensity.current.fontScale <= 1.2f) {
+                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            TripMapMetric(stringResource(R.string.trip_map_duration), duration, Modifier.weight(1f))
+                            TripMapMetric(stringResource(R.string.trip_map_distance), distance, Modifier.weight(1f))
+                        }
+                    } else Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        TripMapMetric(stringResource(R.string.trip_map_duration), duration)
+                        TripMapMetric(stringResource(R.string.trip_map_distance), distance)
+                    }
+                }
                 SupportingText(stringResource(R.string.trip_map_summary_memory))
             }
             tripActive -> SupportingText(stringResource(R.string.trip_last_trip_active))
@@ -276,10 +287,10 @@ private fun TripHistoryRow(
 }
 
 @Composable
-private fun TripMapMetric(label: String, value: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+private fun TripMapMetric(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(label, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(value, style = MaterialTheme.typography.headlineSmall)
+        Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"))
     }
 }
 
@@ -458,7 +469,3 @@ private fun AudioComparison(state: CopilotUiState) {
     SupportingText(stringResource(R.string.audio_during, state.audioDuring))
     SupportingText(stringResource(R.string.audio_after, state.audioAfter))
 }
-
-
-
-
