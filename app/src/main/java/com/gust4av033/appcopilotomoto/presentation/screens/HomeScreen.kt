@@ -40,6 +40,8 @@ import com.gust4av033.appcopilotomoto.presentation.CopilotActions
 import com.gust4av033.appcopilotomoto.presentation.CopilotScreen
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.TripHistoryItemUi
+import com.gust4av033.appcopilotomoto.presentation.components.CockpitSignal
+import com.gust4av033.appcopilotomoto.presentation.components.sessionProgress
 import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
 import com.gust4av033.appcopilotomoto.presentation.components.ActionTone
 import com.gust4av033.appcopilotomoto.presentation.components.CockpitListRow
@@ -85,12 +87,7 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
         liveFix != null -> R.string.home_map_chip_gps_live
         else -> R.string.home_map_chip_gps_last
     }
-    val audioLabel = when {
-        !state.tripActive -> stringResource(R.string.trip_stopped)
-        state.listening -> stringResource(R.string.settings_voice_listening)
-        state.interactionPhase.name == "SPEAKING" -> stringResource(R.string.settings_voice_speaking)
-        else -> stringResource(R.string.settings_voice_ready)
-    }
+    val audioLabel = stringResource(if (state.tripActive) sessionProgress(state) else R.string.trip_stopped)
     val manualAllowed = com.gust4av033.appcopilotomoto.roadRouteManualAllowed(
         state.tripActive, state.observedRoute, state.observedRouteAtElapsedMs)
     LaunchedEffect(manualAllowed) {
@@ -98,13 +95,19 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
     }
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Glass.dashboardGap)) {
-        GlassPanel(modifier = Modifier.fillMaxWidth(), strong = true) {
-            Column(Modifier.padding(Glass.panelPadding), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        GlassPanel(modifier = Modifier.fillMaxWidth(), strong = true,
+            shape = MaterialTheme.shapes.large) {
+            Column(Modifier.fillMaxWidth().padding(Glass.sectionInset),
+                verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                HomeSession(state, gpsChip, audioLabel,
+                    onStatus = { sheetOpen = true }, onToggleTrip = actions.onToggleTrip,
+                    onOpenTrip = { onNavigate(CopilotScreen.TRIP) })
+                androidx.compose.material3.HorizontalDivider(color = Glass.outline())
                 Text(stringResource(R.string.home_dashboard_search_title),
-                    style = MaterialTheme.typography.headlineSmall, modifier = Modifier.semantics { heading() })
+                    style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 ActionButton(stringResource(R.string.home_dashboard_search_action),
-                    tone = ActionTone.PRIMARY, iconRes = R.drawable.ic_search,
-                    enabled = manualAllowed,
+                    tone = if (state.tripActive) ActionTone.SECONDARY else ActionTone.PRIMARY,
+                    iconRes = R.drawable.ic_search, enabled = manualAllowed,
                     disabledReason = stringResource(R.string.map_search_moving),
                     modifier = Modifier.fillMaxWidth().testTag("home_search"),
                     onClick = { searchOpen = true })
@@ -119,14 +122,6 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
                 onOpenMap = { onNavigate(CopilotScreen.MAP) })
         }
 
-        HomeSession(
-            state = state,
-            gpsChip = gpsChip,
-            audioLabel = audioLabel,
-            onStatus = { sheetOpen = true },
-            onToggleTrip = actions.onToggleTrip,
-            onOpenTrip = { onNavigate(CopilotScreen.TRIP) }
-        )
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
             GlassChip(
@@ -221,13 +216,14 @@ private fun HomeSession(
     onToggleTrip: () -> Unit,
     onOpenTrip: () -> Unit
 ) {
-    GlassPanel(modifier = Modifier.fillMaxWidth().testTag("home_map_status")) {
-        Column(Modifier.padding(Glass.panelPadding), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(Modifier.fillMaxWidth().testTag("home_map_status"),
+        verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                CockpitSignal(state)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(if (state.tripActive) R.string.home_map_chip_session_active
-                        else R.string.home_map_chip_session_stopped), style = MaterialTheme.typography.titleMedium)
+                        else R.string.home_map_chip_session_stopped), style = MaterialTheme.typography.titleLarge)
                     SupportingText(if (state.tripActive) stringResource(R.string.home_map_chip_audio, audioLabel)
                         else stringResource(gpsChip))
                 }
@@ -245,7 +241,6 @@ private fun HomeSession(
                     disabledReason = stringResource(R.string.devices_selection_lost),
                     modifier = Modifier.fillMaxWidth(), onClick = onToggleTrip)
             }
-        }
     }
 }
 
