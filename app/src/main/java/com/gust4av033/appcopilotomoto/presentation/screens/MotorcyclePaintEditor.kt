@@ -85,8 +85,9 @@ internal fun MotorcyclePaintEditorContent(
                     Text(stringResource(R.string.moto_paint_title), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                 }
                 val preview: @Composable () -> Unit = {
-                    GlassPanel(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(8.dp)) {
+                    GlassPanel(Modifier.fillMaxWidth(), strong = true,
+                        shape = MaterialTheme.shapes.large) {
+                        Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             if (svg != null && selected != null) SvgMotorcycleIllustration(
                                 draft.appearance, svg, MotorcycleCatalog.find(catalogId)?.model.orEmpty(),
                                 Modifier.height(if (landscape || largeText) Glass.motorcycleEditorCompactPreviewHeight
