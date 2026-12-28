@@ -1,5 +1,10 @@
 package com.gust4av033.appcopilotomoto.presentation.components
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -60,6 +65,7 @@ import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 import com.gust4av033.appcopilotomoto.presentation.theme.StormGlass
 import com.gust4av033.appcopilotomoto.presentation.theme.LocalGlassDark
+import com.gust4av033.appcopilotomoto.presentation.theme.LocalCockpitTravel
 
 @Composable
 fun SessionStatus(active: Boolean, restoring: Boolean = false, callPhase: TripCallPhase = TripCallPhase.NONE) {
@@ -83,10 +89,12 @@ fun SessionStatus(active: Boolean, restoring: Boolean = false, callPhase: TripCa
 
 @Composable
 fun SectionCard(title: String, content: @Composable ColumnScope.() -> Unit) {
-    GlassPanel(modifier = Modifier.fillMaxWidth()) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
-            content()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Glass.sectionGap)) {
+        Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier
+            .padding(horizontal = 4.dp).semantics { heading() })
+        GlassPanel(modifier = Modifier.fillMaxWidth()) {
+            Column(Modifier.fillMaxWidth().padding(Glass.sectionInset),
+                verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
         }
     }
 }
@@ -118,7 +126,8 @@ fun ActionButton(label: String, enabled: Boolean = true, primary: Boolean = fals
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val active = enabled && !loading
-    val scale by animateFloatAsState(if (pressed && active) Glass.pressScale else 1f, label = "button press")
+    val travel = LocalCockpitTravel.current
+    val scale by animateFloatAsState(if (pressed && active && !travel) Glass.pressScale else 1f, label = "button press")
     val shape = RoundedCornerShape(Glass.controlRadius)
     val resolved = tone ?: when {
         destructive -> ActionTone.DESTRUCTIVE
@@ -143,7 +152,9 @@ fun ActionButton(label: String, enabled: Boolean = true, primary: Boolean = fals
     Box(modifier.heightIn(min = Glass.actionHeight)
         .graphicsLayer { scaleX = scale; scaleY = scale }
         .clip(shape).background(tint)
-        .border(Glass.rimWidth, if (pressed) Brush.linearGradient(listOf(Color.White, Glass.accent())) else Glass.rim(), shape)
+        .border(Glass.rimWidth, if (pressed) Brush.linearGradient(listOf(Color.White, Glass.accent()))
+            else if (resolved == ActionTone.PRIMARY && active) Glass.rim()
+            else Brush.linearGradient(listOf(Glass.outline(), Glass.outline())), shape)
         .clickable(enabled = active, role = Role.Button, interactionSource = interaction,
             indication = null, onClick = onClick)
         .semantics {
@@ -162,7 +173,7 @@ fun ActionButton(label: String, enabled: Boolean = true, primary: Boolean = fals
                 Icon(painterResource(iconRes), null, Modifier.size(20.dp), tint = foreground)
                 Spacer(Modifier.width(8.dp))
             }
-            Text(label, color = foreground, style = MaterialTheme.typography.labelLarge, maxLines = 2,
+            Text(label, color = foreground, style = MaterialTheme.typography.labelLarge, maxLines = if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.3f) Int.MAX_VALUE else 2,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
@@ -219,9 +230,16 @@ fun ExpandableSectionCard(title: String, initiallyExpanded: Boolean = false, con
                     Modifier.rotate(if (expanded) 180f else 0f), tint = MaterialTheme.colorScheme.primary)
             }
         }
-        if (expanded) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        val travel = LocalCockpitTravel.current
+        if (travel) {
+            if (expanded) Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        } else AnimatedVisibility(visible = expanded,
+            enter = expandVertically(animationSpec = tween(180)) + fadeIn(animationSpec = tween(160)),
+            exit = ExitTransition.None) {
+            Column(Modifier.padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp), content = content)
+        }
         }
     }
 }
-
