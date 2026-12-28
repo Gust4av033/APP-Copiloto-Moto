@@ -39,6 +39,18 @@ class HomeDashboardUiTest {
         }
     }
 
+    @Test fun activeHomeKeepsStopAndDisablesManualSearchWithUnknownMotion() {
+        var stops = 0
+        var searches = 0
+        app(state = CopilotUiState(tripActive = true),
+            actions = CopilotActions(onToggleTrip = { stops++ }, onPlaceSearch = { searches++ }))
+        compose.onNodeWithTag("home_map_status").assertExists()
+        compose.onNodeWithTag("home_search").assertIsNotEnabled()
+        compose.onNodeWithTag("ride_stop_hold").assertExists()
+        compose.onNodeWithTag("ride_stop_hold").performTouchInput { click() }
+        compose.runOnIdle { org.junit.Assert.assertEquals(0, stops); org.junit.Assert.assertEquals(0, searches) }
+    }
+
     @Test fun gpsOffShowsHonestEmptyStateAndNoRuntimeCallbacks() {
         var callbacks = 0
         app(actions = CopilotActions(
