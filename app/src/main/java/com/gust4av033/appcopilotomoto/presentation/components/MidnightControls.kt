@@ -202,9 +202,11 @@ fun CockpitListRow(
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    GlassPanel(modifier = modifier.fillMaxWidth(),
-        onClick = if (enabled) onClick else null, shape = MaterialTheme.shapes.small) {
-        Row(Modifier.fillMaxWidth().heightIn(min = Glass.listRowMinHeight).padding(12.dp),
+    Row(modifier.fillMaxWidth().heightIn(min = Glass.listRowMinHeight)
+        .clip(MaterialTheme.shapes.small)
+        .background(MaterialTheme.colorScheme.surface.copy(alpha = Glass.chipUnselectedAlpha))
+        .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
+        .padding(12.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             IconTile(iconRes)
@@ -227,7 +229,6 @@ fun CockpitListRow(
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
             Icon(painterResource(R.drawable.ic_arrow_forward), null, Modifier.size(18.dp),
                 tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant)
-        }
     }
 }
 
@@ -289,12 +290,12 @@ fun InlineNotice(
 @Composable
 fun MetricTile(label: String, value: String, detail: String? = null, modifier: Modifier = Modifier) {
     GlassPanel(modifier = modifier.heightIn(min = Glass.metricTileHeight), shape = MaterialTheme.shapes.small) {
-        Column(Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 10.dp),
+        Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.Center) {
             Text(label, style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
-            Text(value, style = MaterialTheme.typography.titleLarge,
+            Text(value, style = MaterialTheme.typography.titleLarge.copy(fontFeatureSettings = "tnum"),
                 color = MaterialTheme.colorScheme.onSurface, maxLines = 1,
                 overflow = TextOverflow.Ellipsis)
             detail?.takeIf { it.isNotBlank() }?.let {
