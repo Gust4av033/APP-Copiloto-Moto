@@ -60,23 +60,29 @@ data class MotorcycleDraft(
 )
 data class MaintenanceRecord(
     val id: String, val title: String, val date: LocalDate, val odometerMeters: Long?,
-    val notes: String, val nextDate: LocalDate?, val nextOdometerMeters: Long?
+    val notes: String, val nextDate: LocalDate?, val nextOdometerMeters: Long?,
+    val partsCents: Long? = null, val laborCents: Long? = null, val planId: String? = null
 ) {
     fun isDue(today: LocalDate, manualOdometerMeters: Long?): Boolean =
         nextDate?.let { !today.isBefore(it) } == true ||
             (nextOdometerMeters != null && manualOdometerMeters != null && manualOdometerMeters >= nextOdometerMeters)
+
+    val totalCostCents: Long?
+        get() = if (partsCents == null && laborCents == null) null else (partsCents ?: 0L) + (laborCents ?: 0L)
 }
 data class MaintenanceDraft(
     val id: String? = null, val title: String, val date: String, val odometerKm: String,
     val notes: String, val nextDate: String, val nextOdometerKm: String,
-    val motorcycleId: Long? = null
+    val motorcycleId: Long? = null,
+    val partsUsd: String = "", val laborUsd: String = "", val planId: String? = null
 )
 data class MotorcycleData(
     val profile: MotorcycleProfile? = null,
     val maintenance: List<MaintenanceRecord> = emptyList(),
     val garage: List<MotorcycleProfile> = listOfNotNull(profile),
     val odometerReadings: List<OdometerReading> = emptyList(),
-    val fuel: MotorcycleFuelData = MotorcycleFuelData()
+    val fuel: MotorcycleFuelData = MotorcycleFuelData(),
+    val maintenancePlans: List<MaintenancePlan> = emptyList()
 )
 
 /** Kilometres entered by the rider. No grouping separators. */
@@ -105,6 +111,8 @@ fun MaintenanceDraft.isValid(today: LocalDate): Boolean {
     val next = if (nextDate.isBlank()) null else runCatching { LocalDate.parse(nextDate.trim()) }.getOrNull() ?: return false
     val km = if (odometerKm.isBlank()) null else parseManualKilometers(odometerKm) ?: return false
     val dueKm = if (nextOdometerKm.isBlank()) null else parseManualKilometers(nextOdometerKm) ?: return false
+    if (partsUsd.isNotBlank() && parseOptionalUsdCents(partsUsd) == null) return false
+    if (laborUsd.isNotBlank() && parseOptionalUsdCents(laborUsd) == null) return false
     return title.trim().isNotEmpty() && title.trim().length <= 80 && notes.trim().length <= 600 &&
         !performed.isAfter(today) && (next == null || !next.isBefore(performed)) &&
         (km == null || dueKm == null || dueKm > km)
@@ -113,13 +121,14 @@ fun MaintenanceDraft.isValid(today: LocalDate): Boolean {
 /** Local SQLite store. UI calls it on a dedicated worker; it has no audio or location side effects. */
 class MotorcycleRepository(context: Context) : AutoCloseable {
     // Preserve the rider's file on corruption so a read failure cannot silently reset the profile.
-    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 9,
+    private val helper = object : SQLiteOpenHelper(context.applicationContext, "motorcycles.db", null, 10,
         DatabaseErrorHandler { }) {
         override fun onConfigure(db: SQLiteDatabase) { db.setForeignKeyConstraintsEnabled(true) }
         override fun onCreate(db: SQLiteDatabase) {
             createGarageTables(db)
             createOdometerTables(db)
             createFuelTables(db)
+            createMaintenancePlanTables(db, addLegacyColumns = true)
         }
         override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
             if (oldVersion < 6) db.execSQL("ALTER TABLE motorcycles ADD COLUMN model_paints TEXT")
@@ -144,6 +153,7 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
                 db.execSQL("INSERT INTO odometer_readings(motorcycle_id,value_meters,source) SELECT id,odometer_meters,'LEGACY' FROM motorcycles WHERE odometer_meters IS NOT NULL")
             }
             if (oldVersion < 9) createFuelTables(db)
+            if (oldVersion < 10) createMaintenancePlanTables(db, addLegacyColumns = true)
         }
     }
 
@@ -327,6 +337,47 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
         db.execSQL("CREATE INDEX maintenance_by_motorcycle ON maintenance(motorcycle_id)")
     }
 
+    /** v10: columnas aditivas de costos en el historial y planes preventivos por moto. */
+    private fun createMaintenancePlanTables(db: SQLiteDatabase, addLegacyColumns: Boolean) {
+        if (addLegacyColumns) {
+            db.execSQL("ALTER TABLE maintenance ADD COLUMN parts_cents INTEGER CHECK(parts_cents IS NULL OR parts_cents >= 0)")
+            db.execSQL("ALTER TABLE maintenance ADD COLUMN labor_cents INTEGER CHECK(labor_cents IS NULL OR labor_cents >= 0)")
+            db.execSQL("ALTER TABLE maintenance ADD COLUMN plan_id TEXT")
+        }
+        db.execSQL("""CREATE TABLE maintenance_plans (
+            id TEXT PRIMARY KEY,
+            motorcycle_id INTEGER NOT NULL REFERENCES motorcycles(id) ON DELETE CASCADE,
+            title TEXT NOT NULL,
+            notes TEXT NOT NULL DEFAULT '',
+            interval_km_meters INTEGER CHECK(interval_km_meters IS NULL OR interval_km_meters > 0),
+            interval_months INTEGER CHECK(interval_months IS NULL OR interval_months BETWEEN 1 AND 120),
+            last_service_date TEXT,
+            last_service_odometer_meters INTEGER CHECK(last_service_odometer_meters IS NULL OR last_service_odometer_meters >= 0),
+            cancelled INTEGER NOT NULL DEFAULT 0 CHECK(cancelled IN (0,1)),
+            created_at_ms INTEGER NOT NULL,
+            CHECK(interval_km_meters IS NOT NULL OR interval_months IS NOT NULL))""")
+        db.execSQL("CREATE INDEX maintenance_plans_by_motorcycle ON maintenance_plans(motorcycle_id, cancelled, created_at_ms)")
+    }
+
+    private fun loadPlans(db: SQLiteDatabase, motorcycleId: Long): List<MaintenancePlan> =
+        db.rawQuery("SELECT id,motorcycle_id,title,notes,interval_km_meters,interval_months,last_service_date," +
+            "last_service_odometer_meters,cancelled,created_at_ms FROM maintenance_plans WHERE motorcycle_id=? " +
+            "ORDER BY cancelled, created_at_ms, id", arrayOf(motorcycleId.toString())).use { cursor ->
+            buildList {
+                while (cursor.moveToNext()) {
+                    fun number(column: Int): Long? = if (cursor.isNull(column)) null else cursor.getLong(column)
+                    add(MaintenancePlan(
+                        id = cursor.getString(0), motorcycleId = cursor.getLong(1),
+                        title = cursor.getString(2), notes = cursor.getString(3),
+                        intervalKmMeters = number(4), intervalMonths = number(5)?.toInt(),
+                        lastServiceDate = cursor.getString(6)?.let(LocalDate::parse),
+                        lastServiceOdometerMeters = number(7), cancelled = cursor.getInt(8) != 0,
+                        createdAtMs = cursor.getLong(9)
+                    ))
+                }
+            }
+        }
+
     /** SQLiteOpenHelper invokes onUpgrade inside a transaction. Copy every existing row and
      * preserve the previous IDs, photo filenames and paint data; never attribute old GPS history. */
     private fun migrateSingleBike(db: SQLiteDatabase) {
@@ -425,16 +476,21 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
         check(active != null || garage.all { it.archived })
         val selected = active
         val records = if (selected == null) emptyList() else db.rawQuery(
-            "SELECT id, title, performed_date, odometer_meters, notes, next_date, next_odometer_meters FROM maintenance WHERE motorcycle_id=? ORDER BY performed_date DESC, rowid DESC",
+            "SELECT id, title, performed_date, odometer_meters, notes, next_date, next_odometer_meters, " +
+                "parts_cents, labor_cents, plan_id FROM maintenance WHERE motorcycle_id=? " +
+                "ORDER BY performed_date DESC, rowid DESC",
             arrayOf(selected.id.toString())).use {
             buildList {
                 while (it.moveToNext()) add(MaintenanceRecord(it.getString(0), it.getString(1), LocalDate.parse(it.getString(2)),
                     if (it.isNull(3)) null else it.getLong(3), it.getString(4),
-                    it.getString(5)?.let(LocalDate::parse), if (it.isNull(6)) null else it.getLong(6)))
+                    it.getString(5)?.let(LocalDate::parse), if (it.isNull(6)) null else it.getLong(6),
+                    if (it.isNull(7)) null else it.getLong(7), if (it.isNull(8)) null else it.getLong(8),
+                    it.getString(9)))
             }
         }
         return MotorcycleData(selected, records, garage, selected?.let { readings(db, it.id) }.orEmpty(),
-            selected?.let { loadFuel(db, it.id) } ?: MotorcycleFuelData())
+            selected?.let { loadFuel(db, it.id) } ?: MotorcycleFuelData(),
+            selected?.let { loadPlans(db, it.id) }.orEmpty())
     }
 
     private fun decodeSpecifications(json: String?): Map<String, String> {
@@ -500,11 +556,20 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
         transaction(db) {
             val selected = checkNotNull(activeId(db))
             require(draft.motorcycleId == null || draft.motorcycleId == selected)
+            val existingPlanId = if (draft.id != null) db.rawQuery(
+                "SELECT plan_id FROM maintenance WHERE id=? AND motorcycle_id=?",
+                arrayOf(draft.id, selected.toString())).use { if (it.moveToFirst() && !it.isNull(0)) it.getString(0) else null }
+            else null
+            val planId = draft.planId ?: existingPlanId
+            if (planId != null) require(loadPlan(db, selected, planId) != null)
             val values = ContentValues().apply {
                 put("motorcycle_id", selected); put("title", draft.title.trim()); put("performed_date", draft.date.trim())
                 put("odometer_meters", draft.odometerKm.takeIf(String::isNotBlank)?.let(::parseManualKilometers))
                 put("notes", draft.notes.trim()); put("next_date", draft.nextDate.trim().takeIf(String::isNotEmpty))
                 put("next_odometer_meters", draft.nextOdometerKm.takeIf(String::isNotBlank)?.let(::parseManualKilometers))
+                put("parts_cents", parseOptionalUsdCents(draft.partsUsd))
+                put("labor_cents", parseOptionalUsdCents(draft.laborUsd))
+                put("plan_id", planId)
             }
             if (draft.id == null) {
                 values.put("id", UUID.randomUUID().toString())
@@ -518,6 +583,79 @@ class MotorcycleRepository(context: Context) : AutoCloseable {
         transaction(db) {
             val selected = checkNotNull(activeId(db))
             check(db.delete("maintenance", "id=? AND motorcycle_id=?", arrayOf(id, selected.toString())) == 1)
+        }
+    }
+
+    private fun loadPlan(db: SQLiteDatabase, motorcycleId: Long, planId: String): MaintenancePlan? =
+        db.rawQuery("SELECT id,motorcycle_id,title,notes,interval_km_meters,interval_months,last_service_date," +
+            "last_service_odometer_meters,cancelled,created_at_ms FROM maintenance_plans WHERE id=? AND motorcycle_id=?",
+            arrayOf(planId, motorcycleId.toString())).use { cursor ->
+            if (!cursor.moveToFirst()) return null
+            fun number(column: Int): Long? = if (cursor.isNull(column)) null else cursor.getLong(column)
+            MaintenancePlan(cursor.getString(0), cursor.getLong(1), cursor.getString(2), cursor.getString(3),
+                number(4), number(5)?.toInt(), cursor.getString(6)?.let(LocalDate::parse),
+                number(7), cursor.getInt(8) != 0, cursor.getLong(9))
+        }
+
+    fun saveMaintenancePlan(draft: MaintenancePlanDraft, today: LocalDate = LocalDate.now(),
+        nowMs: Long = System.currentTimeMillis()) {
+        require(draft.isValid(today))
+        val intervalKm = draft.intervalKm.takeIf(String::isNotBlank)?.let(::parseManualKilometers)
+        val intervalMonths = draft.intervalMonths.takeIf(String::isNotBlank)?.let(::parseMaintenanceMonths)
+        val baselineDate = draft.lastServiceDate.trim().takeIf(String::isNotEmpty)
+        val baselineOdo = draft.lastServiceOdometerKm.takeIf(String::isNotBlank)?.let(::parseManualKilometers)
+        val db = helper.writableDatabase
+        transaction(db) {
+            val selected = checkNotNull(activeId(db))
+            require(draft.motorcycleId == null || draft.motorcycleId == selected)
+            val values = ContentValues().apply {
+                put("motorcycle_id", selected); put("title", draft.title.trim()); put("notes", draft.notes.trim())
+                put("interval_km_meters", intervalKm); put("interval_months", intervalMonths)
+                put("last_service_date", baselineDate); put("last_service_odometer_meters", baselineOdo)
+            }
+            if (draft.id == null) {
+                values.put("id", UUID.randomUUID().toString()); values.put("cancelled", 0)
+                values.put("created_at_ms", nowMs)
+                db.insertOrThrow("maintenance_plans", null, values)
+            } else check(db.update("maintenance_plans", values,
+                "id=? AND motorcycle_id=? AND cancelled=0", arrayOf(draft.id, selected.toString())) == 1)
+        }
+    }
+
+    fun cancelMaintenancePlan(id: String) {
+        val db = helper.writableDatabase
+        transaction(db) {
+            val selected = checkNotNull(activeId(db))
+            check(db.update("maintenance_plans", ContentValues().apply { put("cancelled", 1) },
+                "id=? AND motorcycle_id=? AND cancelled=0", arrayOf(id, selected.toString())) == 1)
+        }
+    }
+
+    /** Un solo ciclo guarda el trabajo realizado y adelanta la base del plan recurrente. */
+    fun completeMaintenancePlan(draft: MaintenanceCompletionDraft, today: LocalDate = LocalDate.now(),
+        nowMs: Long = System.currentTimeMillis()) {
+        val db = helper.writableDatabase
+        transaction(db) {
+            val selected = checkNotNull(activeId(db))
+            require(draft.motorcycleId == null || draft.motorcycleId == selected)
+            val plan = requireNotNull(loadPlan(db, selected, draft.planId))
+            require(draft.isValid(plan.copy(motorcycleId = selected), today))
+            val day = requireNotNull(draft.performedDate())
+            val odometer = draft.odometerMeters()
+            val updated = plan.afterService(day, odometer)
+            val nextDate = updated.nextDueDate()
+            val nextOdometer = updated.nextDueOdometerMeters()
+            db.insertOrThrow("maintenance", null, ContentValues().apply {
+                put("id", UUID.randomUUID().toString()); put("motorcycle_id", selected)
+                put("title", plan.title); put("performed_date", day.toString())
+                put("odometer_meters", odometer); put("notes", draft.notes.trim())
+                put("next_date", nextDate?.toString()); put("next_odometer_meters", nextOdometer)
+                put("parts_cents", draft.partsCents()); put("labor_cents", draft.laborCents())
+                put("plan_id", plan.id)
+            })
+            check(db.update("maintenance_plans", ContentValues().apply {
+                put("last_service_date", day.toString()); put("last_service_odometer_meters", odometer)
+            }, "id=? AND motorcycle_id=? AND cancelled=0", arrayOf(plan.id, selected.toString())) == 1)
         }
     }
 

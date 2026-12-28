@@ -79,13 +79,11 @@ internal fun MotorcycleModuleSheet(module: MotoModule, state: CopilotUiState, ac
                 entry?.sourceUrl?.let { SourceLink(it) }
                 ActionButton(stringResource(R.string.motorcycle_personalize_data), enabled = editable, onClick = onEdit)
             }
-            MotoModule.MAINTENANCE, MotoModule.CONDITION -> {
-                SupportingText(stringResource(R.string.motorcycle_maintenance_hint))
-                if (moto.data.maintenance.isEmpty()) SupportingText(stringResource(R.string.motorcycle_maintenance_empty))
-                if (module == MotoModule.MAINTENANCE && !adding) ActionButton(stringResource(R.string.motorcycle_add_maintenance),
-                    enabled = editable, primary = true) { adding = true }
-                if (adding) MotoPanel { MaintenanceForm(null, state, actions, editable) { adding = false } }
-                moto.data.maintenance.forEach { record -> key(record.id) { MaintenanceCard(record, state, actions, editable) } }
+            MotoModule.MAINTENANCE -> {
+                MotorcycleMaintenanceContent(state, actions, editable, adding) { adding = it }
+            }
+            MotoModule.CONDITION -> {
+                MotorcycleConditionContent(state)
             }
             else -> {
                 val upcoming = upcomingMotorcycleModules.first { it.titleRes == module.title }

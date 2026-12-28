@@ -39,6 +39,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.MotorcycleAppearance
 import com.gust4av033.appcopilotomoto.R
+import com.gust4av033.appcopilotomoto.dueMaintenancePlans
+import java.time.LocalDate
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
@@ -94,6 +96,7 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
                 SupportingText(stringResource(R.string.motorcycle_catalog_hint))
                 ActionButton(stringResource(R.string.motorcycle_catalog_choose), primary = true, enabled = editable) { editor = "create" }
             } else {
+                val duePlans = moto.data.dueMaintenancePlans(LocalDate.now())
                 MotorcycleHero(state, editable) { editor = "appearance" }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     MotoKpi(stringResource(R.string.motorcycle_odometer_short),
@@ -104,6 +107,14 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
                         moto.associatedTrips.isEmpty() -> stringResource(R.string.motorcycle_no_sessions)
                         else -> pluralStringResource(R.plurals.motorcycle_session_count, moto.associatedTrips.size, moto.associatedTrips.size)
                     }, Modifier.weight(1f)) { destination = MotoModule.MILEAGE }
+                }
+                if (duePlans.isNotEmpty()) MotoPanel(strong = true) {
+                    Text(stringResource(R.string.maintenance_reminder_title), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold)
+                    Text(stringResource(R.string.maintenance_reminder_summary, duePlans.first().title),
+                        color = MaterialTheme.colorScheme.error)
+                    if (duePlans.size > 1)
+                        SupportingText(stringResource(R.string.maintenance_reminder_more, duePlans.size - 1))
                 }
                 Text(stringResource(R.string.motorcycle_hub), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 val columns = if (LocalDensity.current.fontScale >= 1.3f) 1 else 2
@@ -121,6 +132,10 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = if (LocalDensity.current.fontScale >= 1.3f) Int.MAX_VALUE else 2,
                                         overflow = TextOverflow.Ellipsis)
+                                    if (module == MotoModule.MAINTENANCE && duePlans.isNotEmpty()) {
+                                        Text(pluralStringResource(R.plurals.maintenance_tile_due, duePlans.size, duePlans.size),
+                                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.error)
+                                    }
                                 }
                                 if (module == MotoModule.MAINTENANCE) TextButton(onClick = {
                                     addMaintenance = true; destination = module
