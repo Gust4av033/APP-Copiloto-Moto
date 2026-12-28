@@ -96,7 +96,7 @@
         <item quantity="one">%1$d sesión</item>
         <item quantity="other">%1$d sesiones</item>
     </plurals>
-    <string name="motorcycle_hub">Tu garaje personal</string>
+    <string name="motorcycle_hub">Gestión de la moto activa</string>
     <string name="motorcycle_mileage">Kilometraje</string>
     <string name="motorcycle_mileage_hint">Odómetro y viajes</string>
     <string name="motorcycle_fuel">Combustible</string>
@@ -158,4 +158,20 @@
     <string name="motorcycle_art_partial">Ilustración aproximada según referencias; detalles y año de la unidad pueden variar.</string>
     <string name="motorcycle_art_pending">Dibujo genérico: silueta de este modelo pendiente de verificar.</string>
     <string name="motorcycle_art_locked">El modelo determina la silueta. Podés personalizar sus colores; los estilos libres son para registros manuales.</string>
+    <string name="motorcycle_garage_add">Agregar moto</string>
+    <string name="motorcycle_garage_active">Activa</string>
+    <string name="motorcycle_garage_available">Disponible</string>
+    <string name="motorcycle_garage_archived">Archivadas</string>
+    <string name="motorcycle_garage_archived_state">Archivada</string>
+    <string name="motorcycle_garage_activate">Usar esta moto</string>
+    <string name="motorcycle_garage_archive">Archivar</string>
+    <string name="motorcycle_garage_restore">Restaurar al garaje</string>
+    <string name="motorcycle_garage_no_active">Sin motocicleta activa</string>
+    <string name="motorcycle_garage_empty">Todavía no tenés motos registradas.</string>
+    <string name="motorcycle_garage_explanation">Cada moto conserva su ficha, fotografía, personalización, odómetro y mantenimiento. Los viajes GPS antiguos siguen siendo globales.</string>
+    <string name="motorcycle_garage_add_hint">La nueva moto se activará al guardar; las anteriores conservarán sus registros.</string>
+    <string name="motorcycle_garage_confirm_archive">¿Archivar %1$s?</string>
+    <string name="motorcycle_garage_archive_detail">No se eliminarán sus datos ni su foto. Si es la activa, APP seleccionará otra disponible o quedará sin moto activa. Podés restaurarla después.</string>
+    <string name="motorcycle_garage_restore_note">Si no hay una moto activa, se activará la que restaurés.</string>
+    <string name="motorcycle_garage_edit_hint">Editar corrige esta ficha y conserva su historial. Si cambiaste de moto, agregá otra desde Mi garaje.</string>
 </resources>

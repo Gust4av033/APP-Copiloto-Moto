@@ -181,6 +181,111 @@ class MotorcycleRepositoryTest {
         assertArrayEquals(damaged, file.readBytes())
     }
 
+    @Test fun migratesVersionSixWithForeignKeysAndKeepsExistingPaintPhotoAndService() {
+        val file = context.getDatabasePath("motorcycles.db").apply { parentFile?.mkdirs() }
+        val paints = mapOf("hero_ignitor125" to mapOf("tank" to 0xFFFF0000L))
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(file, null).use { db ->
+            db.setForeignKeyConstraintsEnabled(true)
+            db.execSQL("""CREATE TABLE motorcycles (id INTEGER PRIMARY KEY CHECK(id=1), user_id TEXT NOT NULL,
+                name TEXT NOT NULL, model TEXT NOT NULL, odometer_meters INTEGER, photo_name TEXT,
+                catalog_id TEXT, specification_overrides TEXT, year TEXT, variant TEXT, real_color TEXT, plate TEXT,
+                visual_style TEXT, body_color TEXT, accent_color TEXT, use_photo INTEGER NOT NULL DEFAULT 0,
+                model_paints TEXT)""")
+            db.execSQL("""CREATE TABLE maintenance (id TEXT PRIMARY KEY,
+                motorcycle_id INTEGER NOT NULL REFERENCES motorcycles(id) ON DELETE CASCADE,
+                title TEXT NOT NULL, performed_date TEXT NOT NULL, odometer_meters INTEGER, notes TEXT NOT NULL,
+                next_date TEXT, next_odometer_meters INTEGER)""")
+            db.execSQL("""INSERT INTO motorcycles VALUES (1,'local','Mi Hero','Hero Ignitor 125',12500000,
+                'moto_abc.jpg','hero_ignitor125','{}','2023',NULL,'Azul',NULL,'COMMUTER','BLUE','CYAN',1,?)""",
+                arrayOf(encodeModelPaints(paints)))
+            db.execSQL("INSERT INTO maintenance VALUES ('aceite',1,'Servicio','2026-10-24',12000000,'Original',NULL,15000000)")
+            db.version = 6
+        }
+        MotorcycleRepository(context).use { repository ->
+            val state = repository.load()
+            assertEquals(1L, state.profile!!.id)
+            assertEquals(state.profile, state.garage.single())
+            assertEquals(12_500_000L, state.profile.odometerMeters)
+            assertEquals("moto_abc.jpg", state.profile.photoName)
+            assertEquals(paints, state.profile.appearance.modelPaints)
+            assertTrue(state.profile.appearance.usePhoto)
+            assertEquals("aceite", state.maintenance.single().id)
+            val id = repository.saveProfile(MotorcycleDraft("R3", "", "1000", "yamaha_yzf_r3", createNew = true))
+            assertTrue(id > 1L)
+            assertEquals(id, repository.load().profile!!.id)
+            assertTrue(repository.load().maintenance.isEmpty())
+            repository.activateProfile(1L)
+            assertEquals(state.profile, repository.load().profile)
+            assertEquals(state.maintenance, repository.load().maintenance)
+        }
+    }
+
+    @Test fun garageKeepsTwoInstancesOfSameModelIndependentIncludingColorsAndPhotos() {
+        val firstPaint = MotorcycleAppearance(modelPaints = mapOf("hero_ignitor125" to mapOf("tank" to 0xFFFF0000L)))
+        val otherPaint = MotorcycleAppearance(modelPaints = mapOf("hero_ignitor125" to mapOf("tank" to 0xFFFFFFFFL)))
+        val ids = MotorcycleRepository(context).use { repo ->
+            val first = repo.saveProfile(MotorcycleDraft("Hero roja", "", "12500", "hero_ignitor125",
+                appearance = firstPaint, createNew = true), "moto_abc.jpg")
+            repo.saveMaintenance(draft().copy(motorcycleId = first), today)
+            val oldRecord = repo.load().maintenance.single()
+            val second = repo.saveProfile(MotorcycleDraft("Hero blanca", "", "200", "hero_ignitor125",
+                appearance = otherPaint, createNew = true), "moto_def.jpg")
+            assertNotEquals(first, second)
+            assertEquals(2, repo.load().garage.size)
+            assertEquals(second, repo.load().profile!!.id)
+            assertTrue(repo.load().maintenance.isEmpty())
+            val before = repo.load()
+            assertTrue(runCatching { repo.saveMaintenance(draft().copy(id = oldRecord.id), today) }.isFailure)
+            assertTrue(runCatching { repo.deleteMaintenance(oldRecord.id) }.isFailure)
+            assertTrue(runCatching { repo.saveMaintenance(draft().copy(motorcycleId = first), today) }.isFailure)
+            assertTrue(runCatching { repo.saveProfile(MotorcycleDraft("Incorrecta", "", "0", targetId = first)) }.isFailure)
+            assertEquals(before, repo.load())
+            repo.saveMaintenance(draft().copy(title = "Servicio de segunda", motorcycleId = second), today)
+            first to second
+        }
+        MotorcycleRepository(context).use { repo ->
+            assertEquals(ids.second, repo.load().profile!!.id)
+            assertEquals("moto_def.jpg", repo.load().profile!!.photoName)
+            assertEquals(otherPaint, repo.load().profile!!.appearance)
+            assertEquals("Servicio de segunda", repo.load().maintenance.single().title)
+            repo.activateProfile(ids.first)
+            assertEquals("moto_abc.jpg", repo.load().profile!!.photoName)
+            assertEquals(12_500_000L, repo.load().profile!!.odometerMeters)
+            assertEquals(firstPaint, repo.load().profile!!.appearance)
+            assertEquals("Aceite", repo.load().maintenance.single().title)
+        }
+    }
+
+    @Test fun archiveAndRestoreAreReversibleIncludingLastBikeAndRejectArchivedActivation() {
+        val first = MotorcycleRepository(context).use { repo ->
+            val id = repo.saveProfile(MotorcycleDraft("Primera", "Moto A", "200"))
+            repo.saveMaintenance(draft().copy(motorcycleId = id), today)
+            val second = repo.saveProfile(MotorcycleDraft("Segunda", "Moto B", "500", createNew = true))
+            repo.archiveProfile(second)
+            assertEquals(id, repo.load().profile!!.id)
+            assertTrue(runCatching { repo.activateProfile(second) }.isFailure)
+            repo.archiveProfile(id)
+            val empty = repo.load()
+            assertNull(empty.profile)
+            assertEquals(2, empty.garage.count { it.archived })
+            assertTrue(empty.maintenance.isEmpty())
+            assertTrue(runCatching { repo.saveMaintenance(draft(), today) }.isFailure)
+            id
+        }
+        MotorcycleRepository(context).use { repo ->
+            repo.restoreProfile(first)
+            assertEquals(first, repo.load().profile!!.id)
+            assertFalse(repo.load().profile!!.archived)
+            assertEquals("Aceite", repo.load().maintenance.single().title)
+            val archived = repo.load().garage.single { it.archived }
+            repo.restoreProfile(archived.id)
+            assertEquals(first, repo.load().profile!!.id)
+            assertEquals(0, repo.load().garage.count { it.archived })
+            repo.activateProfile(archived.id)
+            assertTrue(repo.load().maintenance.isEmpty())
+        }
+    }
+
     @Test fun invalidInputsLeaveSavedDataIntact() {
         MotorcycleRepository(context).use {
             it.saveProfile(MotorcycleDraft("Moto", "", "12000"))

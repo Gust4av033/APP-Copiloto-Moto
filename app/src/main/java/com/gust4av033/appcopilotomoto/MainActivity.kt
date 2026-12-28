@@ -716,7 +716,8 @@ class MainActivity : ComponentActivity() {
                 onSaveMotorcycle = { draft -> motorcycleWork(
                     if (draft.photoUri != null) R.string.motorcycle_photo_error else R.string.motorcycle_save_error
                 ) { repository, photos ->
-                    val old = repository.load().profile?.photoName
+                    // A new garage entry owns a separate photo; never delete the previous bike's file.
+                    val old = if (draft.createNew) null else repository.load().profile?.photoName
                     val imported = draft.photoUri?.let { photos.importPhoto(Uri.parse(it)) }
                     try {
                         repository.saveProfile(draft, imported)
@@ -731,6 +732,9 @@ class MainActivity : ComponentActivity() {
                     repository.setPhoto(null)
                     old?.let { runCatching { photos.delete(it) } }
                 } },
+                onActivateMotorcycle = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.activateProfile(id) } },
+                onArchiveMotorcycle = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.archiveProfile(id) } },
+                onRestoreMotorcycle = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.restoreProfile(id) } },
                 onSaveMaintenance = { draft -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.saveMaintenance(draft) } },
                 onDeleteMaintenance = { id -> motorcycleWork(R.string.motorcycle_save_error) { repository, _ -> repository.deleteMaintenance(id) } },
                 onVersionTap = {

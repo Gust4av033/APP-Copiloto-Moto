@@ -93,7 +93,7 @@ class MotorcycleUiTest {
         sheetNode("Nombre de tu moto").performTextReplacement("Tormenta")
         sheetNode("Kilometraje del tablero en km (opcional)").performTextReplacement("12450,5")
         sheetNode("Guardar Mi Moto").performClick()
-        assertEquals(MotorcycleDraft("Tormenta", "Modelo de prueba", "12450,5"), draft)
+        assertEquals(MotorcycleDraft("Tormenta", "Modelo de prueba", "12450,5", targetId = saved.data.profile!!.id), draft)
         assertEquals(0, audio)
     }
 
@@ -249,13 +249,75 @@ class MotorcycleUiTest {
         MotorcycleRepository(context).use { assertTrue(it.load().maintenance.isEmpty()) }
     }
 
+    @Test fun garageSelectionAndArchiveAreBlockedDuringTrip() {
+        val first = saved.data.profile!!
+        val other = MotorcycleProfile("Segunda moto", "YZF-R3", 1000L, null, id = 2L)
+        var activations = 0
+        compose.setContent {
+            CopilotApp(CopilotUiState(tripActive = true, motorcycle = saved.copy(
+                data = MotorcycleData(first, garage = listOf(first, other)))), CopilotScreen.MOTORCYCLE, {},
+                CopilotActions(onActivateMotorcycle = { activations++ }, onArchiveMotorcycle = { activations++ }))
+        }
+        compose.onNodeWithTag("moto_module_GARAGE").assertIsDisplayed().performClick()
+        sheetScroll(hasTestTag("moto_garage_add"))
+        compose.onNodeWithTag("moto_garage_add").assertIsNotEnabled()
+        sheetScroll(hasTestTag("moto_garage_activate_2"))
+        compose.onNodeWithTag("moto_garage_activate_2").assertIsNotEnabled()
+        sheetScroll(hasTestTag("moto_garage_archive_2"))
+        compose.onNodeWithTag("moto_garage_archive_2").assertIsNotEnabled()
+        assertEquals(0, activations)
+    }
+
+    @Test fun selectingAnotherGarageBikeUsesExplicitIdWithoutStartingAudio() {
+        val first = saved.data.profile!!
+        val other = MotorcycleProfile("Segunda moto", "YZF-R3", 1000L, null, id = 2L)
+        val ui = mutableStateOf(saved.copy(data = MotorcycleData(first, garage = listOf(first, other))))
+        var chosen: Long? = null
+        var audio = 0
+        compose.setContent {
+            CopilotApp(CopilotUiState(motorcycle = ui.value), CopilotScreen.MOTORCYCLE, {},
+                CopilotActions(onActivateMotorcycle = {
+                    chosen = it
+                    ui.value = ui.value.copy(data = ui.value.data.copy(profile = other), revision = 1)
+                }, onToggleTrip = { audio++ }, onToggleListening = { audio++ }))
+        }
+        compose.onNodeWithTag("moto_module_GARAGE").assertIsDisplayed().performClick()
+        sheetScroll(hasTestTag("moto_garage_activate_2"))
+        compose.onNodeWithTag("moto_garage_activate_2").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("moto_sheet_content").fetchSemanticsNodes().isEmpty() }
+        assertEquals(2L, chosen)
+        assertEquals(0, audio)
+        compose.onNodeWithText("YZF-R3").assertExists()
+    }
+
+    @Test fun addingGarageBikeDoesNotSeedFromExistingProfile() {
+        var newDraft: MotorcycleDraft? = null
+        compose.setContent {
+            CopilotApp(CopilotUiState(motorcycle = saved), CopilotScreen.MOTORCYCLE, {},
+                CopilotActions(onSaveMotorcycle = { newDraft = it }))
+        }
+        compose.onNodeWithTag("moto_module_GARAGE").assertIsDisplayed().performClick()
+        sheetScroll(hasTestTag("moto_garage_add"))
+        compose.onNodeWithTag("moto_garage_add").performClick()
+        catalogNode("Buscar marca, modelo o cilindrada").performTextReplacement("R3")
+        catalogNode("YZF-R3").performClick()
+        sheetNode("Guardar Mi Moto").performClick()
+        assertTrue(newDraft?.createNew == true)
+        assertEquals("yamaha_yzf_r3", newDraft?.catalogId)
+        assertNull(newDraft?.targetId)
+        assertEquals("", newDraft?.odometerKm)
+    }
+
     private fun capture(theme: String, scale: Float) {
         RuntimeEnvironment.setQualifiers("w360dp-h800dp-${if (theme == "night") "night" else "notnight"}")
         var starts = 0
         val screen = mutableStateOf(CopilotScreen.MAP)
+        val hero = saved.data.profile!!.copy(catalogId = "hero_ignitor_125")
+        val r3 = MotorcycleProfile("Mi R3", "YZF-R3", 830_000L, null, catalogId = "yamaha_yzf_r3", id = 2L)
+        val garageState = saved.copy(data = MotorcycleData(hero, garage = listOf(hero, r3)))
         compose.setContent {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
-                CopilotApp(CopilotUiState(motorcycle = saved.copy(data = MotorcycleData(saved.data.profile!!.copy(catalogId = "hero_ignitor_125")))), screen.value, { screen.value = it },
+                CopilotApp(CopilotUiState(motorcycle = garageState), screen.value, { screen.value = it },
                     CopilotActions(onToggleTrip = { starts++ }, onManualTripCommand = { starts++ }))
             }
         }
@@ -276,6 +338,11 @@ class MotorcycleUiTest {
             }
         }
         screenshot("top")
+        revealModule("moto_module_GARAGE").performClick()
+        sheetScroll(hasTestTag("moto_garage_add"))
+        compose.onNodeWithTag("moto_garage_add").assertIsDisplayed()
+        screenshot("garage")
+        closeSheet()
         revealModule("moto_module_SPECS").performClick()
         sheetNode("Capacidad del tanque (L)").assertIsDisplayed()
         compose.onNode(hasText("Capacidad del tanque (L)") and hasSetTextAction()).assertDoesNotExist()

@@ -70,9 +70,9 @@ import org.json.JSONObject
 
 @Composable
 internal fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActions, editable: Boolean,
-    visualOnly: Boolean, onDismiss: () -> Unit) {
+    visualOnly: Boolean, createNew: Boolean = false, onDismiss: () -> Unit) {
     val moto = state.motorcycle
-    val saved = moto.data.profile
+    val saved = if (createNew) null else moto.data.profile
     var name by rememberSaveable { mutableStateOf(saved?.name.orEmpty()) }
     var model by rememberSaveable { mutableStateOf(saved?.model.orEmpty()) }
     var km by rememberSaveable { mutableStateOf(manualKilometers(saved?.odometerMeters)) }
@@ -106,7 +106,8 @@ internal fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActi
     }
     val entry = MotorcycleCatalog.find(catalogId)
     val appearance = MotorcycleAppearance(style, body, accent, usePhoto, saved?.appearance?.modelPaints.orEmpty())
-    val draft = MotorcycleDraft(name, model, km, catalogId, values, year, variant, realColor, plate, appearance, photoUri)
+    val draft = MotorcycleDraft(name, model, km, catalogId, values, year, variant, realColor, plate,
+        appearance, photoUri, createNew = createNew, targetId = saved?.id)
     if (catalogOpen && editable) {
         MotorcycleCatalogSheet(catalogId, onDismiss = { catalogOpen = false }, onManual = {
             values.let { overridesJson = JSONObject((entry?.specifications ?: emptyMap()) + it).toString() }
@@ -142,7 +143,11 @@ internal fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActi
             })
         return
     }
-    MotoSheet(stringResource(if (visualOnly) R.string.motorcycle_customize_visual else R.string.motorcycle_edit_profile), onDismiss) {
+    MotoSheet(stringResource(when {
+        visualOnly -> R.string.motorcycle_customize_visual
+        createNew -> R.string.motorcycle_garage_add
+        else -> R.string.motorcycle_edit_profile
+    }), onDismiss) {
         if (state.busy) SupportingText(stringResource(R.string.motorcycle_locked))
         if (moto.working) SupportingText(stringResource(R.string.motorcycle_loading))
         if (moto.error) {
@@ -156,6 +161,7 @@ internal fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActi
             Text(entry?.model ?: model.ifBlank { stringResource(R.string.motorcycle_catalog_unselected) },
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             ActionButton(stringResource(R.string.motorcycle_catalog_choose), enabled = editable) { catalogOpen = true }
+            if (saved != null) SupportingText(stringResource(R.string.motorcycle_garage_edit_hint))
             MotoField(name, { name = it }, R.string.motorcycle_name, editable, max = 60)
             MotoField(km, { km = it }, R.string.motorcycle_odometer, editable, decimal = true,
                 error = km.isNotBlank() && parseManualKilometers(km) == null)
@@ -189,7 +195,7 @@ internal fun MotorcycleProfileEditor(state: CopilotUiState, actions: CopilotActi
         }
         if (!visualOnly) {
             Text(stringResource(R.string.motorcycle_photo_alternative), style = MaterialTheme.typography.titleMedium)
-            if (moto.photo != null) {
+            if (saved != null && moto.photo != null) {
                 Image(moto.photo, stringResource(R.string.motorcycle_photo_description),
                     Modifier.fillMaxWidth().heightIn(max = Glass.motorcyclePhotoHeight).clip(RoundedCornerShape(Glass.controlRadius)),
                     contentScale = ContentScale.Fit)

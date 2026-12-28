@@ -52,8 +52,7 @@ internal enum class MotoModule(val title: Int, val subtitle: Int) {
     SPECS(R.string.motorcycle_specs, R.string.motorcycle_specs_hint),
     STATISTICS(R.string.motorcycle_statistics, R.string.motorcycle_statistics_hint),
     LOG(R.string.motorcycle_log, R.string.motorcycle_log_hint),
-    CONDITION(R.string.motorcycle_condition, R.string.motorcycle_condition_hint),
-    GARAGE(R.string.motorcycle_garage, R.string.motorcycle_garage_hint)
+    CONDITION(R.string.motorcycle_condition, R.string.motorcycle_condition_hint)
 }
 
 @Composable
@@ -154,8 +153,6 @@ internal fun MotoModuleIcon(module: MotoModule) {
                             lineTo(22f,20f); quadraticTo(17f,18f,12f,21f); quadraticTo(8f,18f,3f,20f); close() }
                         MotoModule.CONDITION -> { moveTo(12f,2f); lineTo(21f,6f); lineTo(20f,15f)
                             quadraticTo(18f,20f,12f,23f); quadraticTo(6f,20f,4f,15f); lineTo(3f,6f); close() }
-                        MotoModule.GARAGE -> { moveTo(2f,9f); lineTo(12f,2f); lineTo(22f,9f); lineTo(22f,22f)
-                            lineTo(2f,22f); close(); moveTo(6f,22f); lineTo(6f,11f); lineTo(18f,11f); lineTo(18f,22f) }
                     }
                 }
                 drawPath(path, ink, style = Stroke(1.6f))
@@ -165,7 +162,6 @@ internal fun MotoModuleIcon(module: MotoModule) {
                     MotoModule.SPECS -> { line(8f,10f,16f,10f); line(8f,14f,16f,14f); line(8f,18f,14f,18f) }
                     MotoModule.LOG -> line(12f,5f,12f,21f)
                     MotoModule.CONDITION -> { line(7f,12f,11f,16f); line(11f,16f,17f,9f) }
-                    MotoModule.GARAGE -> { line(6f,15f,18f,15f); line(6f,18f,18f,18f) }
                     else -> Unit
                 }
             }

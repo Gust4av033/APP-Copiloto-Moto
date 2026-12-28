@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -63,14 +64,14 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
     var editor by rememberSaveable { mutableStateOf<String?>(null) }
     var destination by rememberSaveable { mutableStateOf<MotoModule?>(null) }
     var addMaintenance by rememberSaveable { mutableStateOf(false) }
+    var garageOpen by rememberSaveable { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
             verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Column {
-                Text(stringResource(R.string.motorcycle_eyebrow), style = MaterialTheme.typography.labelMedium,
-                    color = Glass.accent())
-                Text(stringResource(R.string.motorcycle_cockpit_title), style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold)
+            if (moto.loaded) OutlinedButton(onClick = { garageOpen = true },
+                modifier = Modifier.heightIn(min = Glass.iconButtonSize).testTag("moto_module_GARAGE"),
+                shape = CircleShape) {
+                Text(stringResource(R.string.motorcycle_garage))
             }
             if (saved != null) OutlinedButton(onClick = { editor = "profile" }, enabled = editable,
                 modifier = Modifier.heightIn(min = Glass.iconButtonSize), shape = CircleShape) {
@@ -88,9 +89,10 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
         if (moto.loaded) {
             if (saved == null) MotoPanel {
                 MotorcycleIllustration(MotorcycleAppearance(), Modifier.fillMaxWidth())
-                Text(stringResource(R.string.motorcycle_empty_title), style = MaterialTheme.typography.titleLarge)
+                Text(stringResource(if (moto.data.garage.isEmpty()) R.string.motorcycle_empty_title
+                    else R.string.motorcycle_garage_no_active), style = MaterialTheme.typography.titleLarge)
                 SupportingText(stringResource(R.string.motorcycle_catalog_hint))
-                ActionButton(stringResource(R.string.motorcycle_catalog_choose), primary = true, enabled = editable) { editor = "profile" }
+                ActionButton(stringResource(R.string.motorcycle_catalog_choose), primary = true, enabled = editable) { editor = "create" }
             } else {
                 MotorcycleHero(state, editable) { editor = "appearance" }
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -133,10 +135,14 @@ private fun MotorcycleCockpit(state: CopilotUiState, actions: CopilotActions) {
             SupportingText(stringResource(R.string.motorcycle_local))
         }
     }
+    if (garageOpen && moto.loaded) MotorcycleGarageSheet(state, actions, editable,
+        onAdd = { garageOpen = false; editor = "create" }, onDismiss = { garageOpen = false })
     if (editor != null && moto.loaded) MotorcycleProfileEditor(state, actions, editable,
-        visualOnly = editor == "appearance", onDismiss = { editor = null })
+        visualOnly = editor == "appearance", createNew = editor == "create", onDismiss = { editor = null })
     destination?.let { module ->
-        MotorcycleModuleSheet(module, state, actions, editable, addMaintenance,
-            onEdit = { destination = null; editor = "profile" }, onDismiss = { destination = null })
+        key(saved?.id, module) {
+            MotorcycleModuleSheet(module, state, actions, editable, addMaintenance,
+                onEdit = { destination = null; editor = "profile" }, onDismiss = { destination = null })
+        }
     }
 }

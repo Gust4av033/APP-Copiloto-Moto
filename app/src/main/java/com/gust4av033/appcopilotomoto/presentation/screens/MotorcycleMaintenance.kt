@@ -71,7 +71,8 @@ internal fun MaintenanceForm(record: MaintenanceRecord?, state: CopilotUiState, 
         if (state.motorcycle.error) pendingRevision = null
         else if (pendingRevision?.let { state.motorcycle.revision > it } == true) close()
     }
-    val draft = MaintenanceDraft(record?.id, title, date, km, notes, nextDate, nextKm)
+    val draft = MaintenanceDraft(record?.id, title, date, km, notes, nextDate, nextKm,
+        motorcycleId = state.motorcycle.data.profile?.id)
     MotoField(title, { title = it }, R.string.motorcycle_service_title, editable, max = 80)
     MotoField(date, { date = it }, R.string.motorcycle_service_date_input, editable, max = 10)
     MotoField(km, { km = it }, R.string.motorcycle_service_km_input, editable, decimal = true)
