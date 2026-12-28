@@ -39,16 +39,25 @@ fun LazyListScope.SettingsScreen(
     if (state.configurationNotice.isNotBlank()) item("settings_notice") { SupportingText(state.configurationNotice) }
     when (section.visibleFor(state)) {
         SettingsSection.OVERVIEW -> {
-            SettingsSection.userSections.forEach { category -> item(category.name) {
-                val summary = when (category) {
-                    SettingsSection.HEADSET -> if (state.audioDevices.headsets.isNotEmpty() && !state.audioDevices.selectionMissing)
-                        stringResource(R.string.settings_headset_ready) else stringResource(R.string.settings_headset_missing)
-                    SettingsSection.DESTINATIONS -> stringResource(if (state.navigationAvailable) R.string.navigation_ready else R.string.navigation_missing,
-                        state.navigationProvider.label)
-                    else -> null
+            item("settings_overview_group") {
+                com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel(Modifier.fillMaxWidth()) {
+                    Column {
+                        SettingsSection.userSections.forEachIndexed { index, category ->
+                            val summary = when (category) {
+                                SettingsSection.HEADSET -> if (state.audioDevices.headsets.isNotEmpty() && !state.audioDevices.selectionMissing)
+                                    stringResource(R.string.settings_headset_ready) else stringResource(R.string.settings_headset_missing)
+                                SettingsSection.DESTINATIONS -> stringResource(if (state.navigationAvailable) R.string.navigation_ready else R.string.navigation_missing,
+                                    state.navigationProvider.label)
+                                else -> null
+                            }
+                            if (index > 0) androidx.compose.material3.HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 12.dp),
+                                color = com.gust4av033.appcopilotomoto.presentation.theme.Glass.outline())
+                            SettingsMenuRow(category, summary?.takeIf { it.isNotBlank() }) { onOpenSection(category) }
+                        }
+                    }
                 }
-                SettingsMenuRow(category, summary?.takeIf { it.isNotBlank() }) { onOpenSection(category) }
-            } }
+            }
             if (state.developerEnabled) item("developer_entry") {
                 SettingsMenuRow(SettingsSection.DEVELOPER, null) { onOpenSection(SettingsSection.DEVELOPER) }
             }
