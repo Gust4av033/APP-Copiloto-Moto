@@ -15,7 +15,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -29,8 +28,8 @@ import com.gust4av033.appcopilotomoto.MotorcycleCatalog
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.components.MotorcycleIllustration
+import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
-import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 
 /** Hero y resumen de la moto: badge de origen, foto opcional o misma ilustración que el editor, KPIs. */
 
@@ -48,23 +47,22 @@ internal fun MotorcycleHero(state: CopilotUiState, editable: Boolean, customize:
             }
             entry?.sourceUrl?.let { SourceLink(it) }
         }
-        GlassPanel(shape = RoundedCornerShape(Glass.controlRadius)) {
-            Column(Modifier.fillMaxWidth().padding(12.dp), horizontalAlignment = Alignment.CenterHorizontally,
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(entry?.model ?: profile.model.ifBlank { profile.name },
+                style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.motorcycle_nickname, profile.name), color = Glass.accent(),
+                style = MaterialTheme.typography.titleMedium)
+        }
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (profile.appearance.usePhoto && state.motorcycle.photo != null) {
                     Image(state.motorcycle.photo, stringResource(R.string.motorcycle_photo_description),
                         Modifier.fillMaxWidth().heightIn(max = Glass.motorcyclePhotoHeight)
                             .clip(RoundedCornerShape(Glass.controlRadius)), contentScale = ContentScale.Fit)
                 } else MotorcycleIllustration(profile.appearance, Modifier.fillMaxWidth(), profile.catalogId)
-                Text(entry?.model ?: profile.model.ifBlank { profile.name }, style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.Bold)
-                Text(stringResource(R.string.motorcycle_nickname, profile.name), color = Glass.accent(),
-                    style = MaterialTheme.typography.titleMedium)
-                TextButton(onClick = customize, enabled = editable, modifier = Modifier.heightIn(min = Glass.iconButtonSize)) {
-                    Text(stringResource(R.string.motorcycle_customize_visual))
-                }
-            }
         }
+        ActionButton(stringResource(R.string.motorcycle_customize_visual), enabled = editable,
+            iconRes = R.drawable.ic_motorcycle, onClick = customize)
     }
 }
 
