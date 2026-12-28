@@ -83,9 +83,17 @@ internal fun MapWeatherDetails(state: CopilotUiState, actions: CopilotActions) {
         MapHint(stringResource(status))
         if (weather.failed && observation != null) MapHint(stringResource(R.string.weather_update_failed))
         observation?.let { current ->
-            Text(temperature(current.temperatureCelsius), style = MaterialTheme.typography.headlineMedium)
-            Text(stringResource(conditionLabel(current.weatherCode)))
-            current.windKmh?.let { Text(stringResource(R.string.weather_wind, format(it))) }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                Icon(painterResource(R.drawable.ic_weather), null, Modifier.size(Glass.signalSize),
+                    tint = MaterialTheme.colorScheme.primary)
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(temperature(current.temperatureCelsius), style = MaterialTheme.typography.displaySmall)
+                    Text(stringResource(conditionLabel(current.weatherCode)),
+                        style = MaterialTheme.typography.titleMedium)
+                    current.windKmh?.let { Text(stringResource(R.string.weather_wind, format(it))) }
+                }
+            }
             Text(stringResource(R.string.weather_at, time(current.currentEpochMs, current.timeZoneId), current.timeZoneId))
             MapHint(stringResource(R.string.weather_model_hint))
             HorizontalDivider()
@@ -93,11 +101,16 @@ internal fun MapWeatherDetails(state: CopilotUiState, actions: CopilotActions) {
             val hours = current.hourly.filter { it.epochMs >= weather.nowEpochMs }.take(12)
             if (hours.isEmpty()) MapHint(stringResource(R.string.weather_hours_unavailable))
             hours.forEach { hour ->
-                Column {
-                    Text("${time(hour.epochMs, current.timeZoneId)} · ${temperature(hour.temperatureCelsius)}",
-                        style = MaterialTheme.typography.titleSmall)
-                    MapHint(stringResource(R.string.weather_hour_details,
-                        stringResource(conditionLabel(hour.weatherCode)), hour.rainProbability?.toString() ?: "—"))
+                HorizontalDivider(color = Glass.outline())
+                Row(Modifier.fillMaxWidth().padding(vertical = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(time(hour.epochMs, current.timeZoneId), style = MaterialTheme.typography.titleSmall)
+                        MapHint(stringResource(R.string.weather_hour_details,
+                            stringResource(conditionLabel(hour.weatherCode)), hour.rainProbability?.toString() ?: "—"))
+                    }
+                    Text(temperature(hour.temperatureCelsius),
+                        style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
                 }
             }
         }
