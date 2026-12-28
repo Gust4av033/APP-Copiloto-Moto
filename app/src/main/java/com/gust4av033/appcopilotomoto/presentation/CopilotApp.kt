@@ -72,6 +72,7 @@ import com.gust4av033.appcopilotomoto.presentation.screens.WeatherScreen
 import com.gust4av033.appcopilotomoto.presentation.theme.CopilotTheme
 import com.gust4av033.appcopilotomoto.presentation.theme.CopilotBackdrop
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
+import com.gust4av033.appcopilotomoto.presentation.theme.LocalCockpitTravel
 
 @Composable
 fun CopilotApp(
@@ -131,6 +132,7 @@ fun CopilotApp(
             dismissButton = { TextButton(onClick = actions.onCancelDeveloper) { Text(stringResource(R.string.settings_developer_cancel)) } }
         )
         if (state.firstRunGuideVisible) FirstRunGuide(state, actions.onFinishFirstRunGuide)
+        CompositionLocalProvider(LocalCockpitTravel provides state.tripActive) {
         CopilotBackdrop {
         Scaffold(
             containerColor = Color.Transparent,
@@ -184,9 +186,9 @@ fun CopilotApp(
                                     R.string.nav_moto_short else screen.titleRes),
                                     maxLines = 1, overflow = TextOverflow.Ellipsis) },
                                 colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     selectedTextColor = MaterialTheme.colorScheme.onSurface,
-                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = .82f),
+                                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
                                     unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                                     unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant)
                             )
@@ -207,7 +209,7 @@ fun CopilotApp(
                 LazyColumn(
                     modifier = Modifier.fillMaxSize().padding(padding).wrapContentSize(Alignment.TopCenter)
                         .widthIn(max = Glass.contentMaxWidth).fillMaxWidth().testTag("settings_content"),
-                    contentPadding = PaddingValues(horizontal = Glass.screenPadding, vertical = 24.dp),
+                    contentPadding = PaddingValues(horizontal = Glass.screenPadding, vertical = 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
@@ -223,13 +225,18 @@ fun CopilotApp(
                                     Text(label, style = MaterialTheme.typography.titleSmall)
                                 }
                             }
-                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                                Image(painterResource(R.drawable.ic_ignitor_vector), null, Modifier.size(32.dp))
-                                Text(stringResource(R.string.ui_brand), Modifier.padding(start = 8.dp),
-                                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary)
+                            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                                    if (visibleScreen == CopilotScreen.HOME) Text(stringResource(R.string.ui_brand),
+                                        style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
+                                    Text(stringResource(if (settingsDetail) settingsSection.titleRes else visibleScreen.titleRes),
+                                        style = MaterialTheme.typography.headlineLarge,
+                                        modifier = Modifier.semantics { heading() })
+                                }
+                                Image(painterResource(if (visibleScreen == CopilotScreen.HOME)
+                                    R.drawable.ic_ignitor_vector else visibleScreen.iconRes), null, Modifier.size(32.dp))
                             }
-                            Text(stringResource(if (settingsDetail) settingsSection.titleRes else visibleScreen.titleRes), style = MaterialTheme.typography.headlineLarge,
-                                modifier = Modifier.semantics { heading() })
                             Text(stringResource(if (settingsDetail) settingsSection.hintRes else when (visibleScreen) {
                                 CopilotScreen.MAP -> R.string.nav_map
                                 CopilotScreen.HOME -> R.string.home_subtitle
@@ -272,6 +279,7 @@ fun CopilotApp(
                     }
                 }
             }
+        }
         }
         }
     }
@@ -549,4 +557,3 @@ private fun SettingsMenuPreview() { CopilotApp(PreviewState, CopilotScreen.SETTI
 private fun SettingsAudioPreview() {
     CopilotApp(PreviewState.copy(audioDevices = PreviewDevices), CopilotScreen.SETTINGS, {}, CopilotActions(), SettingsSection.AUDIO)
 }
-
