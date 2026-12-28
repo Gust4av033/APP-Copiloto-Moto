@@ -36,3 +36,30 @@ jobs:
             app/build/test-results/
             app/build/outputs/bundle/playstoreRelease/
           retention-days: 14
+
+  midnight-comparison:
+    if: github.event_name == 'pull_request' && github.head_ref == 'feature/midnight-cockpit-2-open-ui'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-java@v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@v4.0.4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - name: Same offline fixture on base and redesign
+        run: bash tools/ui-comparison/compare.sh
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: midnight-cockpit-before-after
+          path: app/build/reports/midnight-comparison/
+          retention-days: 14
