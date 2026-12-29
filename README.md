@@ -2,7 +2,7 @@
 
 Copiloto Android para motociclistas. Su finalidad es acompañar al conductor mediante una interacción conversacional natural y manos libres, con contexto del viaje y de su motocicleta. El mapa, el garaje y el historial son herramientas del copiloto, no sustitutos de esa finalidad.
 
-**Estado al 28-12-2026:** desarrollo activo, versión Gradle `1.2.1-rc5` (26). La rama `feature/edicionmimoto` reúne la evolución de diciembre; no equivale a una publicación ni a una versión estable certificada. Consultar [estado y próximos pasos](docs/ESTADO_PROYECTO.md).
+**Estado al 28-12-2026:** desarrollo activo, versión Gradle `1.2.1-rc5` (26). `main` reúne la evolución de diciembre de Mi Moto; `feature/copiloto-ia` es la rama de continuación. Esta consolidación no equivale a una publicación ni a una versión estable certificada. Consultar [estado y próximos pasos](docs/ESTADO_PROYECTO.md).
 
 ## Capacidades
 
@@ -28,7 +28,7 @@ Clonar el repositorio y abrir su raíz en Android Studio. Instalar SDK 36, sincr
 
 ```powershell
 git fetch origin
-git switch feature/edicionmimoto
+git switch main
 git pull --ff-only
 .\gradlew.bat :app:assembleFullFieldTest
 .\gradlew.bat :app:testFullDebugUnitTest :app:testPlaystoreDebugUnitTest
