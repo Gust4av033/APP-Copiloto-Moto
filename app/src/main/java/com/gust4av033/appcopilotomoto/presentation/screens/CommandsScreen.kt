@@ -87,6 +87,7 @@ private fun CommandsBody(state: CopilotUiState, actions: CopilotActions) {
                 SupportingText(stringResource(R.string.mode_switch_hint))
                 Text(stringResource(R.string.commands_cancel))
                 SupportingText(stringResource(R.string.commands_stop))
+                SupportingText(stringResource(R.string.commands_battery_follow_up))
             }
         }
         if (filter == CommandsFilter.ALL || filter == CommandsFilter.CHAT) {

@@ -143,6 +143,7 @@ class TripVoiceService : Service() {
     private var appLaunchPendingIntent: PendingIntent? = null
     private var resumeAfterButtonRoute = false
     private val conversationCycle = ConversationAudioCycle(SystemClock::elapsedRealtime)
+    private val conversationContext = TripConversationContext(SystemClock::elapsedRealtime)
     private val informationalSpeaker by lazy { InformationalTripSpeaker(applicationContext) }
     private val sessionTone by lazy { TripReadyCue(applicationContext, AudioAttributes.USAGE_ASSISTANT) }
     private val greetingOnce by lazy { TripGreetingOnce(SavedGreetingSessionMarker(applicationContext)) }
@@ -275,6 +276,7 @@ class TripVoiceService : Service() {
             return START_NOT_STICKY
         }
         if (intent?.action == ACTION_SILENCE) {
+            conversationContext.clear()
             if (callConfirmation.pending) {
                 callConfirmation.cancel()
                 val cycle = ++generation
@@ -396,6 +398,7 @@ class TripVoiceService : Service() {
         mainHandler.post(overlayTick)
         TripTestState.running = true
         TripNavigationState.beginSession(NavigationPreferences.consumeNextTripDestination(this))
+        conversationContext.clear()
         greetingPendingSessionId = TripNavigationState.context.sessionId
         TripMusicState.beginSession(TripNavigationState.context.sessionId)
         navigationSpeech.reset()
@@ -595,6 +598,7 @@ class TripVoiceService : Service() {
             if (conversationCycle.current?.id != id) return@Runnable
             if (!conversationCycle.timedOut()) { touchConversation(); return@Runnable }
             conversationEndCause = ConversationAudioCycle.End.TIMED_OUT
+            conversationContext.clear()
             val cycle = ++generation
             callConfirmation.cancel()
             followUpGate.cancel()
@@ -991,6 +995,7 @@ class TripVoiceService : Service() {
     /** Una orden fallida no termina el viaje; suelta SCO antes de aceptar otra pulsación. */
     private fun recoverButtonCommand(provider: WakeWordProvider, cycle: Int, reason: String) {
         if (!active || detector !== provider || cycle != generation) return
+        conversationContext.clear()
         TripTestState.failures++
         TripTestState.save(this)
         if (speechLazy.isInitialized()) {
@@ -1017,6 +1022,7 @@ class TripVoiceService : Service() {
                 val input = speech.activeInputDescription()
                 if (effectiveAudioMode == WakeAudioMode.BUTTON &&
                     input.contains("micrófono del teléfono") && !input.contains("Bluetooth")) {
+                    conversationContext.clear()
                     TripTestState.failures++
                     TripTestState.save(this)
                     resumeAfterButtonRoute = capture.cancel(resumePlayback = false)
@@ -1040,7 +1046,10 @@ class TripVoiceService : Service() {
             if (!active || cycle != generation) return@listenOnce
             TripTestState.interactionPhase = TripInteractionPhase.PROCESSING
             val heard = outcome.getOrNull()
-            val command = heard?.let(MinimalIntentRouter::route) ?: RoutedCommand(TestIntent.UNKNOWN)
+            val routed = heard?.let(MinimalIntentRouter::route) ?: RoutedCommand(TestIntent.UNKNOWN)
+            val followUp = conversationContext.followUp(TripNavigationState.context.sessionId, heard, routed.intent)
+            val command = if (followUp == TripConversationContext.FollowUp.BATTERY)
+                RoutedCommand(TestIntent.BATTERY_CONTEXT) else routed
             if (outcome.isFailure) conversationEndCause = ConversationAudioCycle.End.ERROR
             TripTestState.lastRoutedCommand = if (heard != null) command else null
             val intent = command.intent
@@ -1051,6 +1060,10 @@ class TripVoiceService : Service() {
             // Una orden nueva reemplaza cualquier apertura que aún estaba pendiente.
             if (intent != TestIntent.OPEN_APP && intent != TestIntent.NAVIGATE && intent != TestIntent.SEARCH_PLACE && intent != TestIntent.OPEN_CONTACT_CHAT && intent != TestIntent.DRAFT_CONTACT_MESSAGE) {
                 clearPendingApp()
+            }
+            if (followUp == TripConversationContext.FollowUp.ASK_BATTERY) {
+                explainResolutionProblem(provider, cycle, getString(R.string.trip_follow_up_clarify))
+                return@listenOnce
             }
             if (intent == TestIntent.SWITCH_MODE && command.audioMode != null) {
                 TripTestState.recognized++
@@ -1096,10 +1109,11 @@ class TripVoiceService : Service() {
                     TestIntent.MUSIC_CONTEXT -> DeviceMediaContextAnswers.playing(
                         TripContextCollector.snapshot(this), now)
                     TestIntent.BATTERY_CONTEXT -> DeviceMediaContextAnswers.battery(
-                        TripContextCollector.snapshot(this), now)
+                        TripContextSnapshot(battery = TripContextCollector.batterySnapshot(this, nowElapsed = now)), now)
                     else -> actions.navigationRequestAnswer()
                 }
-                explainResolutionProblem(provider, cycle, reply)
+                explainResolutionProblem(provider, cycle, reply,
+                    announcementStatus = getString(R.string.trip_context_speaking))
                 return@listenOnce
             }
             if (intent == TestIntent.VOLUME_UP || intent == TestIntent.VOLUME_DOWN ||
@@ -1277,7 +1291,8 @@ class TripVoiceService : Service() {
         active && detector === provider && generation == cycle && appChoiceToken == token &&
             appRequests.current?.let { it.token == token && SystemClock.elapsedRealtime() < it.expiresAtMs } == true
 
-    private fun explainResolutionProblem(provider: WakeWordProvider, cycle: Int, message: String) {
+    private fun explainResolutionProblem(provider: WakeWordProvider, cycle: Int, message: String,
+        announcementStatus: String = "Escuchá la aclaración · Silencio disponible") {
         if (!active || detector !== provider || generation != cycle) return
         TripTestState.interactionPhase = TripInteractionPhase.SPEAKING
         TripTestState.status = message
@@ -1296,7 +1311,7 @@ class TripVoiceService : Service() {
             TripTestState.interactionPhase = TripInteractionPhase.SPEAKING
             TripTestState.status = message
             runCatching { callPrompt.explain(message) { recover() } }
-                .onSuccess { updateNotification("Escuchá la aclaración · Silencio disponible") }
+                .onSuccess { updateNotification(announcementStatus) }
                 .onFailure { recover() }
         }
     }
@@ -1908,6 +1923,7 @@ class TripVoiceService : Service() {
 
     private fun stopSession(reason: String, expected: Boolean = false) {
         if (closing) return
+        conversationContext.clear()
         val callWasDispatched = callPending
         val cycleWasActive = conversationCycle.current != null
         val movingAtStop = movementDetector?.state == MovementState.EN_MARCHA

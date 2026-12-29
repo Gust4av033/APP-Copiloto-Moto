@@ -33,7 +33,7 @@ class MidnightCockpitCaptureTest {
     @get:Rule(order = 1) val compose = createComposeRule()
 
     private fun capture(screen: CopilotScreen, active: Boolean = false, day: Boolean = false,
-        scale: Float = 1f, landscape: Boolean = false) {
+        scale: Float = 1f, landscape: Boolean = false, showTripCommands: Boolean = false) {
         val size = if (landscape) "w800dp-h360dp" else "w360dp-h800dp"
         RuntimeEnvironment.setQualifiers("$size-${if (day) "notnight" else "night"}")
         var runtimeCalls = 0
@@ -56,6 +56,13 @@ class MidnightCockpitCaptureTest {
         if (screen == CopilotScreen.MAP && active) {
             compose.onNodeWithTag("map_speed").assertExists()
             compose.onNodeWithTag("map_stop").assertExists()
+        }
+        if (showTripCommands) {
+            val resources = RuntimeEnvironment.getApplication().resources
+            compose.onNodeWithText(resources.getString(R.string.command_group_trip))
+                .performScrollTo().performClick()
+            compose.onNodeWithText(resources.getString(R.string.commands_battery_follow_up))
+                .performScrollTo().assertIsDisplayed()
         }
         compose.waitForIdle()
         compose.runOnIdle {
@@ -82,5 +89,7 @@ class MidnightCockpitCaptureTest {
     @Test fun settingsDay() = capture(CopilotScreen.SETTINGS, day = true)
     @Test fun settingsLargeNight() = capture(CopilotScreen.SETTINGS, scale = 2f)
     @Test fun weatherRest() = capture(CopilotScreen.WEATHER)
-    @Test fun commandsRest() = capture(CopilotScreen.COMMANDS)
+    @Test fun commandsRest() = capture(CopilotScreen.COMMANDS, showTripCommands = true)
+    @Test fun commandsLargeDay() = capture(CopilotScreen.COMMANDS, day = true, scale = 2f,
+        showTripCommands = true)
 }

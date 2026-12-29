@@ -44,6 +44,9 @@
     <string name="navigation_speech_unavailable">No disponible en esta versión Play: aún no hay una fuente de giros confiable.</string>
     <string name="command_music_context">Qué suena</string>
     <string name="command_battery_context">Batería restante</string>
+    <string name="commands_battery_follow_up">Preguntá «¿Cuánta batería me queda?». Para consultar de nuevo, volvé a activar el micrófono y decí «¿Y ahora?» antes de 30 segundos.</string>
+    <string name="trip_follow_up_clarify">¿Te referís a la batería? Podés decir «¿Cuánta batería me queda?».</string>
+    <string name="trip_context_speaking">Respuesta del viaje · Silencio disponible</string>
     <string name="trip_greeting_title">Saludo y despedida</string>
     <string name="trip_greeting_voice">Voz corta</string>
     <string name="trip_greeting_tone">Solo tono</string>

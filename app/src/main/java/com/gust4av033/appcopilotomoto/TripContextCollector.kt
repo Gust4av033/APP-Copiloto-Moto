@@ -130,6 +130,26 @@ internal object TripContextCollector {
         return observedRoute.copy(location = gps, target = target, sessionDurationMs = session)
     }
 
+    fun batterySnapshot(context: Context, nowElapsed: Long = SystemClock.elapsedRealtime(),
+        nowEpoch: Long = System.currentTimeMillis()): ContextValue<BatteryContext>? {
+        val battery = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return batteryReading(battery, nowEpoch, nowElapsed)
+    }
+
+    private fun batteryReading(battery: Intent?, nowEpoch: Long, nowElapsed: Long): ContextValue<BatteryContext>? {
+        val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
+        val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
+        val status = battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
+        val charging = when (status) {
+            BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_STATUS_FULL -> true
+            BatteryManager.BATTERY_STATUS_DISCHARGING, BatteryManager.BATTERY_STATUS_NOT_CHARGING -> false
+            else -> return null
+        }
+        if (scale <= 0 || level !in 0..scale) return null
+        return ContextValue(BatteryContext((level * 100L / scale).toInt(), charging),
+            ContextSource.DEVICE_STATUS, nowEpoch, nowElapsed, 1f, 10_000L)
+    }
+
     fun snapshot(context: Context, nowEpoch: Long = System.currentTimeMillis(),
         nowElapsed: Long = SystemClock.elapsedRealtime()): TripContextSnapshot {
         val route = routeCardSnapshot(context, nowEpoch, nowElapsed)
@@ -152,12 +172,7 @@ internal object TripContextCollector {
         val level = battery?.getIntExtra(BatteryManager.EXTRA_LEVEL, -1) ?: -1
         val scale = battery?.getIntExtra(BatteryManager.EXTRA_SCALE, -1) ?: -1
         val status = battery?.getIntExtra(BatteryManager.EXTRA_STATUS, -1) ?: -1
-        val batteryContext = if (level in 0..scale && scale > 0 &&
-            status in setOf(BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_STATUS_FULL,
-                BatteryManager.BATTERY_STATUS_DISCHARGING, BatteryManager.BATTERY_STATUS_NOT_CHARGING))
-            ContextValue(BatteryContext(level * 100 / scale,
-                status in setOf(BatteryManager.BATTERY_STATUS_CHARGING, BatteryManager.BATTERY_STATUS_FULL)),
-                ContextSource.DEVICE_STATUS, nowEpoch, nowElapsed, 1f, 10_000L) else null
+        val batteryContext = batteryReading(battery, nowEpoch, nowElapsed)
         val tripPackage = TripMusicState.activePackage
         val preferredPackage = MusicSearchAdapter(context).preferredPackage()
         val playerPackage = tripPackage ?: controller?.packageName ?: preferredPackage
