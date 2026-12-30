@@ -201,6 +201,20 @@ local. Si el servidor falla, APP avisa para que el usuario elija el cambio
 de modo. Queda pendiente un host HTTPS autorizado para hacer esta prueba en
 el S22+. La entrega del servidor de laboratorio no modifica el APK.
 
+Para el piloto en el S22+, la opción recomendada es **Tailscale Serve**.
+Con el servidor en loopback y ambos equipos en la misma red privada de
+Tailscale, Serve publica la base HTTPS que termina en `.ts.net` y entrega
+un certificado confiable. Con el servidor de laboratorio escuchando en
+el puerto 8002, ejecutar `tailscale serve 8002` desde una consola de
+administrador en Windows. Usar en APP la URL que imprime Serve, sin
+`/route`. El equipo anfitrión y el servicio deben permanecer activos. Para una
+distribución pública, alojar el servicio en un host permanente y usar un
+subdominio propio como `https://rutas.tu-dominio.com`, con un proxy que
+renueve el certificado y una política de acceso y cuotas apropiada.
+No se ha aprovisionado un host ni se ha asignado un dominio.
+[Tailscale Serve](https://tailscale.com/docs/features/tailscale-serve)
+[HTTPS automático de Caddy](https://caddyserver.com/docs/automatic-https)
+
 ---
 
 Actualización: 5 de diciembre de 2026. Rama `codex/valhalla-ruta-propia`, creada

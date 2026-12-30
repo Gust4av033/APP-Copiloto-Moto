@@ -99,3 +99,27 @@ Resultados finales: Worker 8/8; Full Debug, Full FieldTest y Playstore Debug 32/
 APK Full FieldTest: `app/build/outputs/apk/full/fieldTest/app-full-fieldTest.apk`. APK normal Playstore Debug: `app/build/outputs/apk/playstore/debug/app-playstore-debug.apk`. No se instaló ni abrió el FieldTest en el S22+: el dispositivo estaba en primer plano en otra app, por lo que la prueba física UES/Walmart/SIST queda pendiente y el checklist anterior es el procedimiento de verificación.
 
 La protección del Worker se implementó solo en el árbol local y se probó con simulaciones; no se desplegó ni se creó ningún recurso Cloudflare. Antes de publicar falta desplegar/configurar el binding SQLite Durable Object y el secreto solo en Cloudflare, verificar cuota/métricas y completar la prueba física.
+
+## Preferencia de sugerencias en la búsqueda
+
+Inicio y Mapa usan la misma hoja. Con autorización y un proveedor compatible
+se muestra «Sugerencias mientras escribís». La preferencia se guarda en el
+dispositivo y conserva el valor inicial anterior para las instalaciones
+existentes. Apagarla cancela la consulta automática activa y conserva el
+botón Buscar, el proveedor y su autorización. Revocar la autorización
+bloquea ambas formas de consulta. Los favoritos y recientes se filtran
+localmente aunque la búsqueda remota esté apagada.
+
+El selector de proveedor de Campo sigue siendo independiente. Nominatim
+público conserva la búsqueda manual. Se explica en la divulgación que las
+sugerencias pueden enviar una consulta parcial tras una pausa. No se
+añaden permisos, efectos de voz, cambios en Viaje, burbuja o notificación.
+El permiso de ubicación sigue asociado a las funciones de viaje.
+
+Compilaron `assembleFullFieldTest` y `assemblePlaystoreDebug`. Las pruebas
+focalizadas pasaron en Full Debug y Playstore Debug (54 por variante) y
+Full FieldTest (45), sin fallos ni omisiones. Incluyen contraste, cancelación
+de consultas automáticas y autorización independiente. Se revisó la hoja en
+oscuro al 100 % y claro al 200 %. Una consulta pública de prueba («UES»)
+al Worker configurado respondió HTTP 200. Sigue pendiente la revisión física
+en el S22+.

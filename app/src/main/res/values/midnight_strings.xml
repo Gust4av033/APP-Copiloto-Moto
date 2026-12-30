@@ -51,7 +51,7 @@
     <string name="weather_screen_scope">APP no mide el clima con sensores del teléfono; muestra una estimación de Open-Meteo.</string>
 
     <string name="map_search_suggestions">Sugerencias guardadas</string>
-    <string name="map_search_suggestions_hint">Coincidencias en tus destinos guardados. Escribir no envía nada.</string>
+    <string name="map_search_suggestions_hint">Coincidencias con los destinos guardados en este dispositivo.</string>
     <string name="map_search_distance">Distancia en línea recta: %1$s</string>
     <string name="map_search_distance_unknown">Distancia en línea recta no disponible: falta GPS reciente.</string>
     <string name="map_search_preview_hint">Revisá nombre, dirección y fuente antes de usar el destino. No inicia el viaje.</string>

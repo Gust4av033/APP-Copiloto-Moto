@@ -66,6 +66,7 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun MapSearchSheet(
     consented: Boolean,
+    liveSuggestionsEnabled: Boolean,
     endpoint: String,
     providerMode: PlaceSearchProviderMode = PlaceSearchProviderMode.NOMINIM_MANUAL,
     search: PlaceSearchSessionState,
@@ -78,6 +79,8 @@ internal fun MapSearchSheet(
     configurationEditable: Boolean = BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE,
     onDismiss: () -> Unit,
     onSearch: (String) -> Unit,
+    onLiveSearch: (String) -> Unit,
+    onLiveSuggestionsChange: (Boolean) -> Unit,
     onCancel: () -> Unit,
     onConfiguration: (String, Boolean, PlaceSearchProviderMode) -> Unit,
     onUseAsDestination: (TargetDestination) -> Unit,
@@ -85,6 +88,7 @@ internal fun MapSearchSheet(
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     var submitted by remember { mutableStateOf<String?>(null) }
+    var submittedAutomatically by remember { mutableStateOf(false) }
     var editingConfig by remember { mutableStateOf(!consented) }
     var endpointText by rememberSaveable(endpoint) { mutableStateOf(endpoint) }
     var selectedMode by remember(providerMode) { mutableStateOf(providerMode) }
@@ -96,7 +100,8 @@ internal fun MapSearchSheet(
     val loading = search.status == PlaceSearchStatus.LOADING
     val resultsForQuery = submitted != null && query.trim() == submitted
     val canSubmit = valid && consented && manualAllowed && !loading && !editingConfig
-    val liveSearchAllowed = PlaceSearchPreferences.supportsLiveAutocomplete(endpoint, providerMode)
+    val supportsLiveSearch = PlaceSearchPreferences.supportsLiveAutocomplete(endpoint, providerMode)
+    val liveSearchAllowed = supportsLiveSearch && liveSuggestionsEnabled
 
     LaunchedEffect(query, consented, manualAllowed, editingConfig, liveSearchAllowed) {
         val liveQuery = query.trim()
@@ -108,7 +113,8 @@ internal fun MapSearchSheet(
             delay(400)
             if (submitted != liveQuery) {
                 submitted = liveQuery
-                onSearch(liveQuery)
+                submittedAutomatically = true
+                onLiveSearch(liveQuery)
             }
         }
     }
@@ -119,6 +125,7 @@ internal fun MapSearchSheet(
         if (query.trim() != submitted) {
             if (submitted != null && (loading || search.status != PlaceSearchStatus.IDLE)) onCancel()
             submitted = null
+            submittedAutomatically = false
         }
     }
 
@@ -132,6 +139,7 @@ internal fun MapSearchSheet(
             search.status != PlaceSearchStatus.ERROR
         if (alreadyHandled) return
         submitted = q
+        submittedAutomatically = false
         onSearch(q)
     }
 
@@ -179,10 +187,27 @@ internal fun MapSearchSheet(
                 if (query.isNotBlank() && !valid) SupportingText(stringResource(R.string.map_search_invalid))
                 if (!manualAllowed) SupportingText(stringResource(R.string.map_search_moving))
                 if (manualAllowed && consented && !editingConfig) {
-                    SupportingText(stringResource(
-                        if (liveSearchAllowed) R.string.map_search_live_hint
-                        else R.string.map_search_manual_hint
-                    ))
+                    if (supportsLiveSearch) {
+                        Box(Modifier.testTag("map_search_live_suggestions")) {
+                            ToggleSettingRow(
+                                label = stringResource(R.string.map_search_live_suggestions_toggle),
+                                checked = liveSuggestionsEnabled,
+                                onCheckedChange = { enabled ->
+                                    onLiveSuggestionsChange(enabled)
+                                    if (!enabled && submittedAutomatically) {
+                                        onCancel()
+                                        submitted = null
+                                        submittedAutomatically = false
+                                    }
+                                }
+                            )
+                        }
+                    }
+                    SupportingText(stringResource(when {
+                        liveSearchAllowed -> R.string.map_search_live_hint
+                        supportsLiveSearch -> R.string.map_search_live_off_hint
+                        else -> R.string.map_search_manual_hint
+                    }))
                 }
 
                 Box(Modifier.testTag("map_search_submit")) {
@@ -196,7 +221,7 @@ internal fun MapSearchSheet(
                 }
                 if (resultsForQuery) {
                     SearchOutcome(search, reference, manualAllowed && consented, onRetry = ::submit,
-                        onCancel = { onCancel(); submitted = null },
+                        onCancel = { onCancel(); submitted = null; submittedAutomatically = false },
                         onUse = { target -> onUseAsDestination(target); onDismiss() })
                 }
 
@@ -207,6 +232,7 @@ internal fun MapSearchSheet(
                     ExpandableSectionCard(stringResource(R.string.map_search_authorize)) {
                         Text(stringResource(R.string.place_search_consent_title), style = MaterialTheme.typography.titleSmall)
                         SupportingText(stringResource(R.string.place_search_consent_body))
+                        SupportingText(stringResource(R.string.place_search_consent_live_hint))
                         if (configurationEditable) {
                             OutlinedTextField(
                                 value = endpointText,
@@ -292,6 +318,7 @@ internal fun MapSearchSheet(
                                 onClick = {
                                     onCancel()
                                     submitted = null
+                                    submittedAutomatically = false
                                     onConfiguration(endpoint, false, providerMode)
                                     selectedMode = providerMode
                                     consentOn = false

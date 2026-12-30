@@ -17,11 +17,28 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [35])
 class PlaceSearchProviderTest {
+
+    @Test fun livePreferencePersistsWithoutChangingSearchAuthorizationOrProvider() {
+        val app = RuntimeEnvironment.getApplication()
+        val prefs = PlaceSearchPreferences(app)
+        prefs.save("https://places.example", true, PlaceSearchProviderMode.GEOAPIFY_WORKER)
+        val endpoint = prefs.endpoint()
+        val mode = prefs.mode()
+        assertTrue(prefs.liveSuggestionsEnabled())
+
+        prefs.setLiveSuggestionsEnabled(false)
+        val reopened = PlaceSearchPreferences(app)
+        assertFalse(reopened.liveSuggestionsEnabled())
+        assertTrue(reopened.consented())
+        assertEquals(endpoint, reopened.endpoint())
+        assertEquals(mode, reopened.mode())
+    }
 
     // Fixture identificado con forma Nominatim jsonv2; no es una respuesta real de red.
     private val fixture = """

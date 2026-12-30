@@ -63,6 +63,7 @@ class MainActivity : ComponentActivity() {
     private var roadRoutingConsented by mutableStateOf(false)
     private val roadRoutingLocalAvailable by lazy { BundledRoadGraph.available(this) }
     private var placeSearchConsented by mutableStateOf(false)
+    private var placeSearchLiveSuggestionsEnabled by mutableStateOf(true)
     private var placeSearchEndpoint by mutableStateOf(PlaceSearchPreferences.DEFAULT_ENDPOINT)
     private var placeSearchProviderMode by mutableStateOf(PlaceSearchProviderMode.NOMINIM_MANUAL)
     private var placeSearchRecents by mutableStateOf<List<TargetDestination>>(emptyList())
@@ -762,6 +763,7 @@ class MainActivity : ComponentActivity() {
             roadRoutingLocalAvailable = roadRoutingLocalAvailable,
             placeSearch = PlaceSearchRuntime.state,
             placeSearchConsented = placeSearchConsented,
+            placeSearchLiveSuggestionsEnabled = placeSearchLiveSuggestionsEnabled,
             placeSearchEndpoint = placeSearchEndpoint,
             placeSearchProviderMode = placeSearchProviderMode,
             placeSearchRecents = placeSearchRecents,
@@ -1103,10 +1105,15 @@ class MainActivity : ComponentActivity() {
                         }.onSuccess { refreshSavedCoordinates() }
                     }
                 },
-                onPlaceSearch = { query ->
+                onPlaceSearch = { query -> requestPlaceSearch(query) },
+                onLivePlaceSearch = { query -> requestPlaceSearch(query, automatic = true) },
+                onPlaceSearchLiveSuggestionsChange = { enabled ->
                     if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
                         configurationNotice = getString(R.string.road_route_stop_required)
-                    } else PlaceSearchRuntime.search(this@MainActivity, query)
+                    } else {
+                        PlaceSearchPreferences(this@MainActivity).setLiveSuggestionsEnabled(enabled)
+                        placeSearchLiveSuggestionsEnabled = enabled
+                    }
                 },
                 onPlaceSearchCancel = { PlaceSearchRuntime.cancel() },
                 onClearPlaceSearchRecents = {
@@ -1412,6 +1419,15 @@ class MainActivity : ComponentActivity() {
         return getString(R.string.devices_device_label, device.productName, profile, device.id)
     }
 
+    private fun requestPlaceSearch(query: String, automatic: Boolean = false) {
+        val now = SystemClock.elapsedRealtime()
+        if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this, nowElapsed = now), now)) {
+            configurationNotice = getString(R.string.road_route_stop_required)
+            return
+        }
+        PlaceSearchRuntime.search(this, query, automatic)
+    }
+
     override fun onResume() {
         super.onResume()
         roadRoutingConfiguration = RoadRoutingPreferences(this).configuration()
@@ -1419,6 +1435,7 @@ class MainActivity : ComponentActivity() {
         val searchPrefs = PlaceSearchPreferences(this)
         placeSearchEndpoint = searchPrefs.endpoint()
         placeSearchConsented = searchPrefs.consented()
+        placeSearchLiveSuggestionsEnabled = searchPrefs.liveSuggestionsEnabled()
         placeSearchProviderMode = searchPrefs.mode()
         placeSearchRecents = PlaceSearchRecents.list(this)
         placeSearchFavorites = FavoriteDestinations.list(this)

@@ -247,6 +247,12 @@ internal class PlaceSearchPreferences(context: Context) {
         prefs.getBoolean(CONSENT_V2_KEY, false) &&
             prefs.getString(CONSENT_SCOPE_KEY, null) == consentScope(endpoint(), mode())
 
+    fun liveSuggestionsEnabled(): Boolean = prefs.getBoolean("live_suggestions_enabled", true)
+
+    fun setLiveSuggestionsEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean("live_suggestions_enabled", enabled).apply()
+    }
+
     fun mode(): PlaceSearchProviderMode = if (configurationEditable) {
         effectiveMode(endpoint(), PlaceSearchProviderMode.fromId(prefs.getString(MODE_KEY, null)))
     } else {
@@ -366,9 +372,11 @@ internal object PlaceSearchRuntime {
 
     fun cancel() { coordinator.cancel() }
 
-    fun search(context: Context, query: String) {
+    fun search(context: Context, query: String, automatic: Boolean = false) {
         val app = context.applicationContext
         val prefs = PlaceSearchPreferences(app)
+        if (automatic && (!prefs.liveSuggestionsEnabled() ||
+                !PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))) return
         if (!prefs.consented()) { publishError(PlaceSearchFailure.CONSENT); return }
         if (!PlaceSearchPreferences.validEndpoint(prefs.endpoint())) { publishError(PlaceSearchFailure.CONFIGURATION); return }
         val current = provider ?: NominatimPlaceSearchProvider(

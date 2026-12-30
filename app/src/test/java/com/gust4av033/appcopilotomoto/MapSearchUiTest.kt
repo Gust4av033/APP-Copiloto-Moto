@@ -1,8 +1,13 @@
 package com.gust4av033.appcopilotomoto
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.view.inspector.WindowInspector
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
@@ -12,6 +17,8 @@ import com.gust4av033.appcopilotomoto.presentation.CopilotActions
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.components.LocalTripMapRenderer
 import com.gust4av033.appcopilotomoto.presentation.screens.RideMapScreen
+import com.gust4av033.appcopilotomoto.presentation.theme.CopilotTheme
+import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -31,14 +38,24 @@ class MapSearchUiTest {
     @get:Rule(order = 0) val composeHost = RobolectricComposeHostRule()
     @get:Rule(order = 1) val compose = createComposeRule()
 
-    private fun app(state: CopilotUiState, actions: CopilotActions = CopilotActions(), scale: Float = 1f) {
+    private fun app(
+        state: CopilotUiState, actions: CopilotActions = CopilotActions(), scale: Float = 1f,
+        liveSetting: State<Boolean>? = null, dark: Boolean? = null
+    ) {
         compose.setContent {
             val density = LocalDensity.current
             CompositionLocalProvider(
                 LocalTripMapRenderer provides labeledTripMapRenderer(),
                 LocalDensity provides Density(density.density, scale)
             ) {
-                MaterialTheme { RideMapScreen(state, actions, {}, Modifier.fillMaxSize()) }
+                val current = liveSetting?.let { state.copy(placeSearchLiveSuggestionsEnabled = it.value) } ?: state
+                if (dark == null) {
+                    MaterialTheme { RideMapScreen(current, actions, {}, Modifier.fillMaxSize()) }
+                } else {
+                    CopilotTheme(darkTheme = dark) {
+                        RideMapScreen(current, actions, {}, Modifier.fillMaxSize())
+                    }
+                }
             }
         }
     }
@@ -157,6 +174,56 @@ class MapSearchUiTest {
         compose.onNodeWithTag("map_search_submit").onChild().performClick()
         compose.waitForIdle()
         assertEquals(listOf("plaza central"), sent)
+    }
+
+    @Test fun liveSwitchStopsAutomaticSearchAndKeepsManualSearch() = verifyLiveSwitch(dark = true, scale = 1f)
+
+    @Test fun liveSwitchWorksWithLargeTextAndLightTheme() = verifyLiveSwitch(dark = false, scale = 2f)
+
+    private fun verifyLiveSwitch(dark: Boolean, scale: Float) {
+        // The modal uses its window's Android font scale, not the underlying screen's override.
+        RuntimeEnvironment.setFontScale(scale)
+        val live = mutableStateOf(true)
+        val automatic = mutableListOf<String>()
+        val manual = mutableListOf<String>()
+        var cancellations = 0
+        app(idle().copy(placeSearchEndpoint = "https://places.example",
+            placeSearchProviderMode = PlaceSearchProviderMode.GEOAPIFY_WORKER),
+            CopilotActions(
+                onPlaceSearch = { manual.add(it) },
+                onLivePlaceSearch = { automatic.add(it) },
+                onPlaceSearchLiveSuggestionsChange = { live.value = it },
+                onPlaceSearchCancel = { cancellations++ }
+            ), scale, liveSetting = live, dark = dark)
+
+        compose.onNodeWithTag("map_search").performClick()
+        compose.onNodeWithTag("map_search_field").performTextInput("plaza")
+        compose.mainClock.advanceTimeBy(450)
+        compose.waitForIdle()
+        assertEquals(listOf("plaza"), automatic)
+
+        val toggle = compose.onNodeWithTag("map_search_live_suggestions").performScrollTo().onChild()
+        toggle.assertIsOn().performClick()
+        toggle.assertIsOff()
+        assertEquals(1, cancellations)
+        val field = compose.onNodeWithTag("map_search_field")
+        field.performScrollTo().performTextReplacement("parque")
+        compose.mainClock.advanceTimeBy(700)
+        assertEquals(listOf("plaza"), automatic)
+        compose.onNodeWithText("Tocá Buscar para consultar en Internet.").performScrollTo().assertIsDisplayed()
+
+        compose.runOnIdle {
+            val window = WindowInspector.getGlobalWindowViews().last()
+            val bitmap = Bitmap.createBitmap(window.width, window.height, Bitmap.Config.ARGB_8888)
+            window.draw(Canvas(bitmap))
+            val file = File("build/reports/map-search/live-${if (dark) "night" else "day"}-${(scale * 100).toInt()}.png")
+            file.parentFile?.mkdirs()
+            file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            bitmap.recycle()
+        }
+
+        compose.onNodeWithTag("map_search_submit").performScrollTo().onChild().assertIsEnabled().performClick()
+        assertEquals(listOf("parque"), manual)
     }
 
     @Test fun normalBuildHidesProviderEditorWhileFieldTestKeepsItEditable() {

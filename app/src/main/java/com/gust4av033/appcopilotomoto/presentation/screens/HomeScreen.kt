@@ -142,6 +142,7 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
     if (searchOpen && manualAllowed) {
         MapSearchSheet(
             consented = state.placeSearchConsented,
+            liveSuggestionsEnabled = state.placeSearchLiveSuggestionsEnabled,
             endpoint = state.placeSearchEndpoint,
             providerMode = state.placeSearchProviderMode,
             search = state.placeSearch,
@@ -157,6 +158,8 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
             onSearch = actions.onPlaceSearch,
             onCancel = actions.onPlaceSearchCancel,
             onConfiguration = actions.onPlaceSearchConfiguration,
+            onLiveSearch = actions.onLivePlaceSearch,
+            onLiveSuggestionsChange = actions.onPlaceSearchLiveSuggestionsChange,
             onUseAsDestination = { target ->
                 actions.onUseAsDestination(target)
                 searchOpen = false
