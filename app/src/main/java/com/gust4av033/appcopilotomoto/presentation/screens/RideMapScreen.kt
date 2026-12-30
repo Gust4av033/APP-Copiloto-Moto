@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.gust4av033.appcopilotomoto.messageResource
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.RoutePoint
 import com.gust4av033.appcopilotomoto.TargetDestination
@@ -142,7 +143,7 @@ internal fun RideMapScreen(
                         modifier = Modifier.weight(1f).testTag("map_search")
                     )
                 }
-                validPlan?.takeIf { gps && state.tripActive }?.let { plan ->
+                validPlan?.takeIf { gps && state.tripActive }?.let {
                     GlassPanel(Modifier.align(Alignment.TopStart).padding(start = Glass.mapScreenInset,
                         top = Glass.iconButtonSize + Glass.mapScreenInset * 2).widthIn(max = statusMaxWidth),
                         mode = GlassMode.LITE) {
@@ -150,8 +151,12 @@ internal fun RideMapScreen(
                             verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text(stringResource(R.string.road_route_title), style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant)
-                            Text(stringResource(R.string.road_route_estimate, plan.distanceMeters / 1000.0,
-                                (plan.durationSeconds + 59) / 60), style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
+                            roadEstimateText(routing, now)?.let {
+                                Text(it, style = MaterialTheme.typography.titleSmall.copy(fontFeatureSettings = "tnum"))
+                            }
+                            if (routing.local && routing.liveProgress(now)?.value?.remainingSeconds == null) {
+                                Text(stringResource(routing.messageResource(now)), style = MaterialTheme.typography.labelSmall)
+                            }
                             routing.remainingMs(now)?.let { remaining ->
                                 Text(stringResource(R.string.road_route_ttl_remaining,
                                     remaining / 60_000, (remaining % 60_000) / 1_000),

@@ -25,6 +25,14 @@ object BriefTripContextTtsFormatter {
         val eta = snapshot.navigation.remainingMinutes
             ?.takeIf { it.freshness(nowElapsed) != Freshness.EXPIRED }
         if (eta != null) return "Según ${navigator(eta.source)}, faltan ${eta.value} minutos."
+        val progress = snapshot.currentRoadProgress(nowElapsed)
+        progress?.remainingMinutes?.let {
+            return "Según la ruta local de APP, faltan aproximadamente $it minutos."
+        }
+        if (progress?.position == RoadPosition.RECALCULATING)
+            return "Estoy recalculando la ruta propia. Podré estimar la llegada cuando el GPS confirme la nueva ruta."
+        if (progress?.position == RoadPosition.OFF_ROUTE)
+            return "Detecté un desvío de la ruta propia. Todavía no tengo una nueva estimación."
         val ownDistance = ownDistance(snapshot, nowElapsed)
         snapshot.lastObservedEta?.takeIf { it.valid(nowElapsed) }?.let { last ->
             val minutesAgo = last.ageMs(nowElapsed) / 60_000

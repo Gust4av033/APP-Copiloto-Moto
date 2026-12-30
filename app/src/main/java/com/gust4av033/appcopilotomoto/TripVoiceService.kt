@@ -174,7 +174,16 @@ class TripVoiceService : Service() {
     }
     private var lastOverlayRouteReadAt = 0L
     private var cachedOverlayRouteSummary: OverlayRouteSummary? = null
-    private var lastRoadRoutingState: RoadRoutingState? = null
+    private var lastRoadRoutingSummary: String? = null
+    private fun ownRouteSummary(routing: RoadRoutingState, now: Long): String? {
+        if (routing.status == RoadRouteStatus.IDLE) return null
+        val minutes = routing.liveProgress(now)?.value?.remainingMinutes
+        if (minutes != null && TripLocationAccess.available(this)) {
+            return getString(R.string.road_route_live_eta_short, minutes)
+        }
+        return getString(routing.messageResource(now))
+    }
+
     private val overlayTick = object : Runnable {
         override fun run() {
             if (!active) return
@@ -184,8 +193,9 @@ class TripVoiceService : Service() {
             val observerEnabled = visible
             val now = SystemClock.elapsedRealtime()
             val ownRouting = TripNavigationState.context.roadRouting
-            if (lastRoadRoutingState != ownRouting) {
-                lastRoadRoutingState = ownRouting
+            val ownSummary = ownRouteSummary(ownRouting, now)
+            if (lastRoadRoutingSummary != ownSummary) {
+                lastRoadRoutingSummary = ownSummary
                 updateNotification(TripTestState.status)
             }
             if (observerEnabled && (lastOverlayRouteReadAt == 0L || now - lastOverlayRouteReadAt >= 2_000L)) {
@@ -196,13 +206,13 @@ class TripVoiceService : Service() {
                 cachedOverlayRouteSummary = null
                 lastOverlayRouteReadAt = 0L
             }
-            if (observerEnabled && ownRouting.status != RoadRouteStatus.IDLE && cachedOverlayRouteSummary == null) {
-                cachedOverlayRouteSummary = OverlayRouteSummary(getString(R.string.road_route_title),
-                    getString(ownRouting.messageResource(now)))
-            }
+            val route = cachedOverlayRouteSummary
+            val overlaySummary = if (observerEnabled && ownSummary != null &&
+                (route == null || route.ownGps)) OverlayRouteSummary(getString(R.string.road_route_title), ownSummary)
+                else route
             overlay.render(visible, TripOverlaySnapshot(wakeAudioMode, TripTestState.interactionPhase,
                 TripTestState.callPhase, armed && !TripTestState.switchingMode && !callPending,
-                manualActivationOnly, cachedOverlayRouteSummary))
+                manualActivationOnly, overlaySummary))
             mainHandler.postDelayed(this, 400L)
         }
     }
@@ -2236,8 +2246,8 @@ class TripVoiceService : Service() {
             .setContentText(detail)
             .setContentIntent(open)
             .setOngoing(true)
-        TripNavigationState.context.roadRouting.takeIf { it.status != RoadRouteStatus.IDLE }?.let {
-            notice.setSubText(getString(it.messageResource(SystemClock.elapsedRealtime())))
+        ownRouteSummary(TripNavigationState.context.roadRouting, SystemClock.elapsedRealtime())?.let {
+            notice.setSubText(it)
         }
         if (effectiveAudioMode == WakeAudioMode.BUTTON) {
             val listen = PendingIntent.getService(this, 2,

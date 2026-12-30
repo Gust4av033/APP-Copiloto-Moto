@@ -122,8 +122,8 @@ Preparar viaje y Mapa presentan cálculo, error, cancelación, geometría y
 distancia/tiempo estimados. Inicio, Viaje, burbuja y notificación leen el mismo
 estado de ruta ya existente. Se conservan los permisos de GPS por función.
 No hay nuevos comandos, micrófono, cambios de audio o locuciones porque esta
-entrega calcula en respuesta a un botón. El progreso GPS, el recálculo
-automático y el uso de este contexto por Gemma siguen pendientes.
+entrega inicial calcula en respuesta a un botón. El seguimiento y la ETA
+local se desarrollan en el apartado siguiente. La integración con Gemma sigue pendiente.
 
 Para reconstruir el paquete, agregar `--android-pack $archive` al comando
 del laboratorio con el extracto versionado y un archivo de salida nuevo.
@@ -152,6 +152,56 @@ La comprobación Android con JNI y GPS permanece pendiente. ADB no detectó
 un dispositivo y no había una imagen de emulador utilizable. En el S22+,
 probar además ruta sin red, cancelación, destino cambiado en cálculo,
 GPS revocado y punto fuera de cobertura.
+
+### ETA local en vivo y destinos recibidos
+
+Calcular una ruta propia con el viaje activo y la moto detenida inicia el
+seguimiento de la geometría de Valhalla. En ruta, APP proyecta cada lectura
+GPS nueva y precisa sobre esa geometría y estima distancia vial, minutos y
+hora de llegada. Usa el tiempo de las maniobras cuando el plan lo permite.
+Si el GPS caduca, es impreciso o encaja en segmentos ambiguos, la ETA se
+pausa. La geometría local acompaña a la sesión. El recálculo detecta al
+menos tres lecturas fuera del corredor y cinco segundos de evidencia
+continua. Conserva el dibujo anterior mientras trabaja, retira su ETA y
+limita los intentos a uno cada 30 segundos. Todo el cálculo vial usa el
+grafo del teléfono. El servidor opcional conserva su comportamiento de
+planificación manual.
+
+El Context Engine recibe un resumen con posición respecto de la ruta,
+distancia, tiempo y hora de llegada cuando están disponibles. Conserva
+fuente APP_ROAD_ROUTE, captura monotónica, confianza, vigencia de hasta
+ocho segundos y marca de simulación. Waze y Maps mantienen procedencia
+propia. La respuesta por voz a «¿Cuánto falta?» usa la ETA local cuando
+falta una ETA reciente del navegador externo. El seguimiento aparece en
+Preparar viaje, Mapa y el panel de ruta compartido. Burbuja y notificación
+muestran minutos o un estado corto. No se anuncian desvíos, no se toma
+foco de audio y no se abren pantallas durante el recálculo.
+
+Desde Google Maps, WhatsApp u otra app, elegir **Compartir → APP Copiloto
+Moto** (aparece como **APP · Campo F2** en esa variante) con un enlace,
+dirección o coordenadas. Android también puede
+ofrecer APP al abrir un enlace geo. El usuario revisa el punto o busca la
+dirección con el proveedor ya configurado y confirma el destino. Los
+enlaces abreviados de Google requieren autorización en el diálogo y una
+conexión para expandirlos. Compartir no inicia una sesión ni autoriza GPS.
+Durante el viaje, la confirmación o búsqueda requiere una lectura fiable
+de que la moto está detenida. El toque directo de un enlace web de Google
+queda sujeto al manejo de enlaces HTTPS de Android.
+
+Verificación de la entrega. Compilaron Full FieldTest y Playstore Debug.
+Pasaron 96 pruebas focalizadas en Campo, incluidos progreso, enlaces
+recibidos, Preparar viaje, búsqueda, Mapa y SettingsContrastTest. Se
+revisaron capturas del resumen de ETA en oscuro al 100 % y claro al 200 %
+con datos de prueba. El manifiesto empaquetado de Campo registra tanto
+Compartir texto como la apertura de enlaces geo.
+
+Verificación física en el S22+ con Campo. Con GPS preciso y sin datos,
+iniciar viaje y calcular, seguir parte de la ruta, desviar por una calle
+distinta y comprobar cambio de geometría y recuperación de la ETA. Repetir
+con pérdida y revocación de GPS, giro en un cruce y regreso a la ruta.
+Comprobar burbuja y notificación con navegador externo al frente. En
+reposo, compartir coordenadas, dirección y enlace corto desde otra app,
+tanto con APP cerrada como abierta.
 
 ### Servidor opcional · prueba local y conexión de APP
 

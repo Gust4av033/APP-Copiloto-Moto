@@ -59,6 +59,7 @@ import com.gust4av033.appcopilotomoto.presentation.components.SupportingText
 import com.gust4av033.appcopilotomoto.presentation.components.conditionLabel
 import com.gust4av033.appcopilotomoto.presentation.components.canCalculateRoadRoute
 import com.gust4av033.appcopilotomoto.presentation.components.roadEngineAvailable
+import com.gust4av033.appcopilotomoto.presentation.components.roadEstimateText
 import com.gust4av033.appcopilotomoto.presentation.components.weatherStatus
 import com.gust4av033.appcopilotomoto.presentation.preparedDestination
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
@@ -109,7 +110,7 @@ private fun PrepareTripBody(
     val favorite = FavoriteDestinations.contains(state.placeSearchFavorites, target)
     val routing = state.navigationContext.roadRouting
     val plan = routing.validPlan(now)?.takeIf { activeDestination && it.destination == target }
-    val routeMessage = if (activeDestination && plan == null && routing.status != RoadRouteStatus.IDLE)
+    val routeMessage = if (activeDestination && routing.status != RoadRouteStatus.IDLE && (plan == null || routing.local))
         routing.messageResource(now) else null
 
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(Glass.dashboardGap)) {
@@ -126,8 +127,7 @@ private fun PrepareTripBody(
             actions = actions
         )
         RouteSection(
-            planDistanceMeters = plan?.distanceMeters?.toDouble(),
-            planDurationSeconds = plan?.durationSeconds?.toLong(),
+            estimate = if (plan != null) roadEstimateText(routing, now) else null,
             mapVersion = plan?.mapVersion,
             localPlan = plan?.engineId == LocalValhallaRoadRouteEngine.ENGINE_ID,
             routeMessageRes = routeMessage,
@@ -277,8 +277,7 @@ private fun MapPreview(target: TargetDestination, state: CopilotUiState, now: Lo
 
 @Composable
 private fun RouteSection(
-    planDistanceMeters: Double?,
-    planDurationSeconds: Long?,
+    estimate: String?,
     mapVersion: String?,
     localPlan: Boolean,
     routeMessageRes: Int?,
@@ -293,13 +292,11 @@ private fun RouteSection(
     onOpenMap: () -> Unit
 ) {
     SectionCard(stringResource(R.string.prepare_route_title)) {
-        if (planDistanceMeters != null && planDurationSeconds != null) {
-            SupportingText(stringResource(R.string.road_route_estimate,
-                planDistanceMeters / 1000.0, (planDurationSeconds + 59) / 60))
-            mapVersion?.takeIf { it.isNotBlank() }?.let {
-                SupportingText(stringResource(if (localPlan) R.string.road_route_local_source
-                    else R.string.road_route_source, it))
-            }
+        if (mapVersion != null) {
+            routeMessageRes?.let { SupportingText(stringResource(it)) }
+            estimate?.let { SupportingText(it) }
+            SupportingText(stringResource(if (localPlan) R.string.road_route_local_source
+                else R.string.road_route_source, mapVersion))
             ActionButton(stringResource(R.string.prepare_route_open_map),
                 tone = ActionTone.SECONDARY, iconRes = R.drawable.ic_map,
                 onClick = onOpenMap)
@@ -314,7 +311,7 @@ private fun RouteSection(
         if (calculating) {
             ActionButton(stringResource(R.string.road_route_cancel_calculation), destructive = true,
                 onClick = onCancel)
-        } else if (engineAvailable && planDistanceMeters == null) {
+        } else if (engineAvailable && mapVersion == null) {
             ActionButton(stringResource(R.string.road_route_calculate), primary = true,
                 enabled = canCalculate, onClick = onCalculate)
             if (!canCalculate) SupportingText(stringResource(R.string.road_route_stop_required))

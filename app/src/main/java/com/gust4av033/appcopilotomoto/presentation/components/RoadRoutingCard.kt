@@ -8,6 +8,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -31,8 +32,7 @@ fun RoadRouteSummary(routing: RoadRoutingState, now: Long) {
     SupportingText(stringResource(routing.messageResource(now)))
     val plan = routing.validPlan(now)
     plan?.let {
-        SupportingText(stringResource(R.string.road_route_estimate, it.distanceMeters / 1000.0,
-            (it.durationSeconds + 59) / 60))
+        roadEstimateText(routing, now)?.let { estimate -> SupportingText(estimate) }
         SupportingText(stringResource(
             if (it.engineId == LocalValhallaRoadRouteEngine.ENGINE_ID) R.string.road_route_local_source
             else R.string.road_route_source, it.mapVersion
@@ -44,6 +44,24 @@ fun RoadRouteSummary(routing: RoadRoutingState, now: Long) {
         val seconds = (remaining % 60_000) / 1_000
         SupportingText(stringResource(R.string.road_route_ttl_remaining, minutes, seconds))
     }
+}
+
+@Composable
+internal fun roadEstimateText(routing: RoadRoutingState, now: Long): String? {
+    val plan = routing.validPlan(now) ?: return null
+    val live = routing.liveProgress(now)?.value
+    val clock = live?.arrivalEpochMs
+    val distance = live?.remainingMeters
+    val minutes = live?.remainingMinutes
+    if (clock != null && distance != null && minutes != null) {
+        val time = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
+            .format(java.util.Date(clock))
+        return stringResource(R.string.road_route_live_eta, distance / 1000.0, minutes, time)
+    }
+    if (routing.local && (routing.progress != null || routing.status != RoadRouteStatus.READY ||
+            plan.observation().freshness(now) == Freshness.EXPIRED)) return null
+    return stringResource(if (routing.local) R.string.road_route_initial_estimate else R.string.road_route_estimate,
+        plan.distanceMeters / 1000.0, (plan.durationSeconds + 59) / 60)
 }
 
 @Composable

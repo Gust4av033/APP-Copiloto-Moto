@@ -180,3 +180,13 @@ Contrato, capturas, ejemplo de próximo modelo y trazabilidad en
 Ver [MIDNIGHT_COCKPIT_2_OPEN_UI.md](MIDNIGHT_COCKPIT_2_OPEN_UI.md) para la referencia de base,
 patrones seleccionados, cambios de composición y protocolo de capturas antes/después. Los criterios
 de contraste, comportamiento en conducción y compatibilidad de la burbuja se conservan.
+
+
+## Ruta local en vivo y destino compartido
+
+Preparar viaje, Mapa y el resumen de ruta distinguen estimación inicial,
+llegada estimada, GPS sin posición fiable y recálculo. Burbuja y notificación
+usan el estado breve, con degradación cuando vence el GPS. El diálogo de
+destino compartido usa los controles del tema. Una dirección abre la hoja
+existente con el campo editable y exige búsqueda manual. Los estados y la
+prueba física están en [el plan de navegación](NAVEGACION_PROPIA_PLAN.md#eta-local-en-vivo-y-destinos-recibidos).

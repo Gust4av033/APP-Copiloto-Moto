@@ -106,13 +106,7 @@ internal object TripContextCollector {
     fun routeCardSnapshot(context: Context, nowEpoch: Long = System.currentTimeMillis(),
         nowElapsed: Long = SystemClock.elapsedRealtime()): TripContextSnapshot {
         val observedRoute = navigationSnapshot(context, nowEpoch, nowElapsed)
-        val gps = latestLocation?.takeIf { TripLocationAccess.available(context) && it.usableForTripContext(nowElapsed) }
-            ?.let { fix -> ContextValue(fix, ContextSource.ANDROID_GPS, fix.epochMs, fix.elapsedRealtimeMs,
-                when (fix.horizontalAccuracyMeters ?: Float.POSITIVE_INFINITY) {
-                    in 0f..10f -> .95f
-                    in 10f..25f -> .85f
-                    else -> .6f
-                }, 10_000) }
+        val gps = locationSnapshot(context, nowElapsed)
         val trip = TripNavigationState.context
         val target = trip.ownDestination
             ?.let { ContextValue(it, ContextSource.SAVED_DESTINATION_COORDS,
@@ -127,8 +121,18 @@ internal object TripContextCollector {
             ContextValue(nowElapsed - it.startedAtElapsedRealtimeMs, ContextSource.APP_SESSION,
                 nowEpoch, nowElapsed, 1f, 5_000)
         }
-        return observedRoute.copy(location = gps, target = target, sessionDurationMs = session)
+        return observedRoute.copy(location = gps, target = target, sessionDurationMs = session,
+            ownRoadProgress = gps?.let { trip.roadRouting.liveProgress(nowElapsed) })
     }
+
+    internal fun locationSnapshot(context: Context, nowElapsed: Long): ContextValue<LocationSample>? =
+        latestLocation?.takeIf { TripLocationAccess.available(context) && it.usableForTripContext(nowElapsed) }
+            ?.let { fix -> ContextValue(fix, ContextSource.ANDROID_GPS, fix.epochMs, fix.elapsedRealtimeMs,
+                when (fix.horizontalAccuracyMeters ?: Float.POSITIVE_INFINITY) {
+                    in 0f..10f -> .95f
+                    in 10f..25f -> .85f
+                    else -> .6f
+                }, 10_000) }
 
     fun batterySnapshot(context: Context, nowElapsed: Long = SystemClock.elapsedRealtime(),
         nowEpoch: Long = System.currentTimeMillis()): ContextValue<BatteryContext>? {

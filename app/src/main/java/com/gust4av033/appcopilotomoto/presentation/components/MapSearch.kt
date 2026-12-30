@@ -84,9 +84,10 @@ internal fun MapSearchSheet(
     onCancel: () -> Unit,
     onConfiguration: (String, Boolean, PlaceSearchProviderMode) -> Unit,
     onUseAsDestination: (TargetDestination) -> Unit,
-    onClearRecents: () -> Unit
+    onClearRecents: () -> Unit,
+    initialQuery: String = ""
 ) {
-    var query by rememberSaveable { mutableStateOf("") }
+    var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     var submitted by remember { mutableStateOf<String?>(null) }
     var submittedAutomatically by remember { mutableStateOf(false) }
     var editingConfig by remember { mutableStateOf(!consented) }
@@ -187,7 +188,7 @@ internal fun MapSearchSheet(
                 if (query.isNotBlank() && !valid) SupportingText(stringResource(R.string.map_search_invalid))
                 if (!manualAllowed) SupportingText(stringResource(R.string.map_search_moving))
                 if (manualAllowed && consented && !editingConfig) {
-                    if (supportsLiveSearch) {
+                    if (supportsLiveSearch && initialQuery.isEmpty()) {
                         Box(Modifier.testTag("map_search_live_suggestions")) {
                             ToggleSettingRow(
                                 label = stringResource(R.string.map_search_live_suggestions_toggle),

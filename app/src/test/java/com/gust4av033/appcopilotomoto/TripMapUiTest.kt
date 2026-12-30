@@ -72,8 +72,9 @@ internal fun labeledTripMapRenderer(): TripMapRenderer = TripMapRenderer { sessi
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @LooperMode(LooperMode.Mode.PAUSED)
 class TripMapUiTest {
+    @get:Rule(order = 0) val composeHost = RobolectricComposeHostRule()
     private val compose = createComposeRule()
-    @get:Rule val host = org.junit.rules.TestRule { base, description -> object : org.junit.runners.model.Statement() {
+    @get:Rule(order = 1) val host = org.junit.rules.TestRule { base, description -> object : org.junit.runners.model.Statement() {
         override fun evaluate() { assumeTrue(BuildConfig.DEBUG); compose.apply(base, description).evaluate() }
     } }
 

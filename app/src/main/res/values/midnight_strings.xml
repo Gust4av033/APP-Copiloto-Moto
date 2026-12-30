@@ -74,7 +74,7 @@
     <string name="prepare_route_session_required">Iniciá un viaje para calcular una ruta propia desde tu ubicación. APP necesita GPS preciso.</string>
     <string name="prepare_route_start_trip">Iniciar viaje para calcular la ruta</string>
     <string name="prepare_route_pending">La sesión activa todavía no tiene una ruta válida. APP no la sustituye por una estimación.</string>
-    <string name="prepare_route_scope">APP no simula ruta, tiempo ni giros. La estimación inicial de Valhalla no es hora de llegada, tráfico ni avance.</string>
+    <string name="prepare_route_scope">La hora de llegada local se actualiza con GPS y tiempos estimados de Valhalla. No incluye tráfico en vivo.</string>
     <string name="prepare_route_open_map">Ver ruta en Mapa</string>
     <string name="prepare_autonomy_note">APP no estima autonomía: faltan datos de consumo y tanque.</string>
     <string name="prepare_weather_title">Clima en el destino</string>

@@ -80,7 +80,8 @@ fun CopilotApp(
     selectedScreen: CopilotScreen,
     onScreenChange: (CopilotScreen) -> Unit,
     actions: CopilotActions,
-    initialSettingsSection: SettingsSection = SettingsSection.OVERVIEW
+    initialSettingsSection: SettingsSection = SettingsSection.OVERVIEW,
+    modalContent: @Composable ((CopilotScreen) -> Unit) -> Unit = {}
 ) {
     val visibleScreen = selectedScreen.visibleFor(state)
     // Las rutas secundarias conservan su origen; navegar no toca el runtime.
@@ -133,6 +134,7 @@ fun CopilotApp(
         )
         if (state.firstRunGuideVisible) FirstRunGuide(state, actions.onFinishFirstRunGuide)
         CompositionLocalProvider(LocalCockpitTravel provides state.tripActive) {
+        modalContent(navigate)
         CopilotBackdrop {
         Scaffold(
             containerColor = Color.Transparent,

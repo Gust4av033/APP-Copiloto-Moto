@@ -116,7 +116,12 @@ data class TripContextSnapshot(val navigation: NavigationContext = NavigationCon
     val music: ContextValue<MusicContext>? = null, val battery: ContextValue<BatteryContext>? = null,
     val audioCycle: ContextValue<AudioCycleContext>? = null,
     val sessionDurationMs: ContextValue<Long>? = null,
-    val lastObservedEta: LastObservedEta? = null) {
+    val lastObservedEta: LastObservedEta? = null,
+    val ownRoadProgress: ContextValue<RoadProgress>? = null) {
+    fun currentRoadProgress(now: Long): RoadProgress? = ownRoadProgress?.takeIf {
+        it.source == ContextSource.APP_ROAD_ROUTE && !it.isSimulated && it.freshness(now) != Freshness.EXPIRED
+    }?.value
+
     fun ownTargetGeometry(now: Long): ContextValue<OwnTargetGeometry>? {
         val gps = location?.takeIf { it.source == ContextSource.ANDROID_GPS && !it.isSimulated &&
             it.freshness(now) != Freshness.EXPIRED && it.value.usableForTripContext(now) } ?: return null

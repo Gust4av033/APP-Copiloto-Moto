@@ -37,6 +37,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.ui.Alignment
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Text
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
+import com.gust4av033.appcopilotomoto.presentation.components.MapSearchSheet
+import com.gust4av033.appcopilotomoto.presentation.theme.Glass
+import com.gust4av033.appcopilotomoto.presentation.components.GlassIconButton
 import androidx.activity.result.PickVisualMediaRequest
 import com.gust4av033.appcopilotomoto.presentation.MotorcycleUiState
 import com.gust4av033.appcopilotomoto.presentation.ObdRuntimeUiState
@@ -317,6 +332,8 @@ class MainActivity : ComponentActivity() {
     private var navigationHomeCoordinates by mutableStateOf("")
     private var navigationWorkCoordinates by mutableStateOf("")
     private var nextTripDestination by mutableStateOf<NavigationDestination?>(null)
+    private var sharedDestinationInput: String? = null
+    private var sharedDestination by mutableStateOf<SharedDestination?>(null)
     private var nextTripTarget by mutableStateOf<TargetDestination?>(null)
     private var tripContextReport by mutableStateOf("")
     private fun refreshSavedCoordinates() {
@@ -619,8 +636,12 @@ class MainActivity : ComponentActivity() {
                 .putBoolean(TripActivationPolicy.PREFERENCE, false).apply()
             configurationNotice = getString(R.string.settings_experimental_reset)
         }
+        savedInstanceState?.getString("shared_destination_input")?.let { raw ->
+            sharedDestinationInput = raw
+            sharedDestination = SharedDestinationParser.parse(raw, getString(R.string.map_point_label))
+        }
         setContent { AppUi() }
-        handleAssistantInvocation(intent)
+        if (!handleSharedDestination(intent)) handleAssistantInvocation(intent)
     }
 
     /** Único puente entre el runtime de fase 1 y las pantallas Compose. */
@@ -819,6 +840,7 @@ class MainActivity : ComponentActivity() {
         CopilotApp(
             state = state,
             selectedScreen = selectedScreen,
+            modalContent = { navigate -> SharedDestinationContent(observedRoute, routeNow, navigate) },
             onScreenChange = {
                 if (it == CopilotScreen.MOTORCYCLE) motorcycleWork()
                 if (it != CopilotScreen.TESTS && buttonProbeActive) buttonProbe.stop()
@@ -1125,34 +1147,8 @@ class MainActivity : ComponentActivity() {
                 },
                 onShareDestination = { target -> shareDestination(target) },
                 onOpenExternalDestination = { target -> openExternalDestination(target) },
-                onPlaceSearchConfiguration = { endpoint, consent, mode ->
-                    if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
-                        configurationNotice = getString(R.string.road_route_stop_required)
-                    } else runCatching {
-                        PlaceSearchPreferences(this@MainActivity).save(endpoint, consent, mode)
-                    }.onSuccess {
-                        val prefs = PlaceSearchPreferences(this@MainActivity)
-                        placeSearchEndpoint = prefs.endpoint()
-                        placeSearchConsented = prefs.consented()
-                        placeSearchProviderMode = prefs.mode()
-                    }.onFailure { configurationNotice = getString(R.string.place_search_error_configuration) }
-                },
-                // Solo fija el destino propio (sesión o preparado); no inicia viaje ni cálculo.
-                // Cambiarlo/cancelarlo invalida la ruta anterior vía TripNavigationState/prefs.
-                onUseAsDestination = { target ->
-                    if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this@MainActivity), SystemClock.elapsedRealtime())) {
-                        configurationNotice = getString(R.string.road_route_stop_required)
-                    } else if (TripTestState.running) {
-                        TripNavigationState.chooseOwnDestination(TripNavigationState.context.sessionId, target)
-                        placeSearchRecents = PlaceSearchRecents.record(this@MainActivity, target)
-                    } else runCatching {
-                        NavigationPreferences.planNextCustomDestination(this@MainActivity, target)
-                    }.onSuccess {
-                        nextTripDestination = null
-                        nextTripTarget = target
-                        placeSearchRecents = PlaceSearchRecents.record(this@MainActivity, target)
-                    }.onFailure { configurationNotice = it.message.orEmpty() }
-                },
+                onPlaceSearchConfiguration = ::savePlaceSearchConfiguration,
+                onUseAsDestination = { useAsDestination(it) },
                 onCalculateRoadRoute = { RoadRoutingRuntime.calculate(this@MainActivity) },
                 onCancelRoadRoute = { RoadRoutingRuntime.cancel() },
                 onRoadRoutingConfiguration = { config, consent ->
@@ -1419,6 +1415,140 @@ class MainActivity : ComponentActivity() {
         return getString(R.string.devices_device_label, device.productName, profile, device.id)
     }
 
+    private fun useAsDestination(target: TargetDestination): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this, nowElapsed = now), now)) {
+            configurationNotice = getString(R.string.road_route_stop_required)
+            return false
+        }
+        if (TripTestState.running) {
+            val session = TripNavigationState.context.sessionId ?: return false
+            TripNavigationState.chooseOwnDestination(session, target)
+        } else {
+            runCatching { NavigationPreferences.planNextCustomDestination(this, target) }.onFailure {
+                configurationNotice = it.message.orEmpty()
+                return false
+            }
+            nextTripDestination = null
+            nextTripTarget = target
+        }
+        placeSearchRecents = PlaceSearchRecents.record(this, target)
+        return true
+    }
+
+    private fun handleSharedDestination(incoming: Intent?): Boolean {
+        val raw = when {
+            incoming?.action == Intent.ACTION_VIEW && incoming.scheme == "geo" -> incoming.dataString
+            incoming?.action == Intent.ACTION_SEND && incoming.type == "text/plain" ->
+                runCatching { incoming.getCharSequenceExtra(Intent.EXTRA_TEXT)?.toString() }.getOrNull()
+            incoming?.action == Intent.ACTION_VIEW -> return true
+            else -> return false
+        }
+        setIntent(Intent(this, MainActivity::class.java))
+        sharedDestinationInput = raw
+        sharedDestination = raw?.let { SharedDestinationParser.parse(it, getString(R.string.map_point_label)) }
+        if (sharedDestination == null) Toast.makeText(this, R.string.shared_destination_invalid, Toast.LENGTH_LONG).show()
+        return true
+    }
+
+    @Composable
+    private fun SharedDestinationContent(
+        observed: TripContextSnapshot, now: Long, navigate: (CopilotScreen) -> Unit
+    ) {
+        val incoming = sharedDestination ?: return
+        val manualAllowed = roadRouteManualAllowed(TripTestState.running, observed, now)
+        var searching by remember(incoming) { mutableStateOf(false) }
+        var resolving by remember(incoming) { mutableStateOf(false) }
+        var resolutionFailed by remember(incoming) { mutableStateOf(false) }
+        val dismiss = { sharedDestination = null }
+        fun confirm(target: TargetDestination) {
+            if (useAsDestination(target)) {
+                sharedDestination = null
+                navigate(CopilotScreen.PREPARE_TRIP)
+            }
+        }
+        if (incoming is SharedDestination.Address && searching && manualAllowed) {
+            MapSearchSheet(
+                consented = placeSearchConsented,
+                liveSuggestionsEnabled = false,
+                endpoint = placeSearchEndpoint,
+                providerMode = placeSearchProviderMode,
+                search = PlaceSearchRuntime.state,
+                manualAllowed = manualAllowed,
+                homeTarget = null, workTarget = null, recents = emptyList(),
+                initialQuery = incoming.query,
+                onDismiss = dismiss,
+                onSearch = { requestPlaceSearch(it) },
+                onLiveSearch = {},
+                onLiveSuggestionsChange = {},
+                onCancel = { PlaceSearchRuntime.cancel() },
+                onConfiguration = ::savePlaceSearchConfiguration,
+                onUseAsDestination = ::confirm,
+                onClearRecents = {}
+            )
+            return
+        }
+        val pointLabel = stringResource(R.string.map_point_label)
+        LaunchedEffect(incoming, resolving, manualAllowed) {
+            if (incoming is SharedDestination.ShortLink && resolving) {
+                if (manualAllowed) {
+                    val expanded = SharedDestinationParser.expand(incoming, pointLabel)
+                    if (expanded != null) sharedDestination = expanded else resolutionFailed = true
+                }
+                resolving = false
+            }
+        }
+        AlertDialog(
+            onDismissRequest = dismiss,
+            title = {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Glass.mapDetailsGap),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Text(stringResource(R.string.shared_destination_title), Modifier.weight(1f))
+                    GlassIconButton(R.drawable.ic_arrow_back, stringResource(R.string.road_route_dismiss), onClick = dismiss)
+                }
+            },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
+                    Text(when (incoming) {
+                        is SharedDestination.Point -> stringResource(R.string.shared_destination_point,
+                            incoming.target.label, incoming.target.latitude, incoming.target.longitude)
+                        is SharedDestination.Address -> incoming.query
+                        is SharedDestination.ShortLink -> stringResource(R.string.shared_destination_short)
+                    })
+                    if (!manualAllowed) Text(stringResource(R.string.road_route_stop_required))
+                    if (resolutionFailed) Text(stringResource(R.string.shared_destination_expand_failed))
+                    if (resolving) Text(stringResource(R.string.shared_destination_expanding))
+                }
+            },
+            confirmButton = {
+                ActionButton(stringResource(when (incoming) {
+                    is SharedDestination.Point -> R.string.shared_destination_use
+                    is SharedDestination.Address -> R.string.shared_destination_search
+                    is SharedDestination.ShortLink -> R.string.shared_destination_expand
+                }), primary = true, enabled = manualAllowed && !resolving, onClick = {
+                    when (incoming) {
+                        is SharedDestination.Point -> confirm(incoming.target)
+                        is SharedDestination.Address -> searching = true
+                        is SharedDestination.ShortLink -> { resolutionFailed = false; resolving = true }
+                    }
+                })
+            }
+        )
+    }
+
+    private fun savePlaceSearchConfiguration(endpoint: String, consent: Boolean, mode: PlaceSearchProviderMode) {
+        if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this), SystemClock.elapsedRealtime())) {
+            configurationNotice = getString(R.string.road_route_stop_required)
+        } else runCatching {
+            PlaceSearchPreferences(this).save(endpoint, consent, mode)
+        }.onSuccess {
+            val prefs = PlaceSearchPreferences(this)
+            placeSearchEndpoint = prefs.endpoint()
+            placeSearchConsented = prefs.consented()
+            placeSearchProviderMode = prefs.mode()
+        }.onFailure { configurationNotice = getString(R.string.place_search_error_configuration) }
+    }
+
     private fun requestPlaceSearch(query: String, automatic: Boolean = false) {
         val now = SystemClock.elapsedRealtime()
         if (!roadRouteManualAllowed(TripTestState.running, TripContextCollector.routeCardSnapshot(this, nowElapsed = now), now)) {
@@ -1621,6 +1751,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
+        if (sharedDestination != null) outState.putString("shared_destination_input", sharedDestinationInput)
         outState.putString("ui_screen", selectedScreen.name)
         outState.putString("ui_phrase", wakePhrase.name)
         outState.putString("ui_input", if (TripTestState.running) TripTestState.audioMode.name else tripAudioMode.name)
@@ -1631,7 +1762,7 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
-        handleAssistantInvocation(intent)
+        if (!handleSharedDestination(intent)) handleAssistantInvocation(intent)
     }
 
     private fun isSelectedAssistant(): Boolean {

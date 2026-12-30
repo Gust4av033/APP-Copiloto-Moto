@@ -6,13 +6,19 @@ import kotlinx.coroutines.*
 
 enum class RoadRouteStatus { IDLE, CALCULATING, READY, ERROR }
 data class RoadRoutingState(val status: RoadRouteStatus = RoadRouteStatus.IDLE,
-    val plan: RoadRoutePlan? = null, val failure: RoadRouteFailure? = null) {
+    val plan: RoadRoutePlan? = null, val failure: RoadRouteFailure? = null,
+    val progress: ContextValue<RoadProgress>? = null) {
+    val local: Boolean get() = plan?.engineId == LocalValhallaRoadRouteEngine.ENGINE_ID
+
+    fun liveProgress(now: Long): ContextValue<RoadProgress>? = progress?.takeIf {
+        !it.isSimulated && it.freshness(now) != Freshness.EXPIRED
+    }
     fun validPlan(now: Long): RoadRoutePlan? = plan?.takeIf {
-        status == RoadRouteStatus.READY && !it.isSimulated && it.observation().freshness(now) != Freshness.EXPIRED
+        !it.isSimulated && now >= it.calculatedAtElapsedMs && (local || (status == RoadRouteStatus.READY && it.observation().freshness(now) != Freshness.EXPIRED))
     }
 
     /** Milisegundos de vigencia restantes; null si no hay una ruta calculada que mostrar. */
-    fun remainingMs(now: Long): Long? = plan?.takeIf { status == RoadRouteStatus.READY && !it.isSimulated }
+    fun remainingMs(now: Long): Long? = plan?.takeIf { !local && status == RoadRouteStatus.READY && !it.isSimulated }
         ?.observation()?.let { (it.ttlMs - it.ageMs(now)).coerceAtLeast(0L) }
 
     /** La ruta existió y su vigencia terminó: se distingue de cancelar o no haber calculado. */
@@ -27,20 +33,24 @@ internal class RoadRouteCoordinator(private val scope: CoroutineScope, private v
     fun cancel() { generation++; job?.cancel(); job = null; publish(RoadRoutingState()) }
     fun fail(reason: RoadRouteFailure) { cancel(); publish(RoadRoutingState(RoadRouteStatus.ERROR, failure = reason)) }
     fun calculate(request: RoadRouteRequest, engine: RoadRouteEngine, current: () -> Boolean,
-        elapsed: () -> Long) {
-        cancel()
+        elapsed: () -> Long, previous: RoadRoutePlan? = null,
+        deviation: ContextValue<RoadProgress>? = null) {
+        generation++
+        job?.cancel()
         val token = generation
-        publish(RoadRoutingState(RoadRouteStatus.CALCULATING))
+        publish(RoadRoutingState(RoadRouteStatus.CALCULATING, previous,
+            progress = deviation?.copy(value = RoadProgress(RoadPosition.RECALCULATING))))
         job = scope.launch {
             val result = engine.plan(request)
             if (token != generation || !current()) return@launch
             result.fold(onSuccess = { plan ->
                 if (plan.sessionId != request.sessionId || plan.destination != request.destination || plan.isSimulated ||
                     plan.observation().freshness(elapsed()) == Freshness.EXPIRED) {
-                    publish(RoadRoutingState(RoadRouteStatus.ERROR, failure = RoadRouteFailure.INVALID_RESPONSE))
+                    publish(RoadRoutingState(RoadRouteStatus.ERROR, previous,
+                        failure = RoadRouteFailure.INVALID_RESPONSE, progress = deviation))
                 } else publish(RoadRoutingState(RoadRouteStatus.READY, plan))
-            }, onFailure = { error -> publish(RoadRoutingState(RoadRouteStatus.ERROR,
-                failure = (error as? RoadRouteException)?.reason ?: RoadRouteFailure.NETWORK)) })
+            }, onFailure = { error -> publish(RoadRoutingState(RoadRouteStatus.ERROR, previous,
+                failure = (error as? RoadRouteException)?.reason ?: RoadRouteFailure.NETWORK, progress = deviation)) })
         }
     }
 }
@@ -70,7 +80,7 @@ internal fun roadRouteManualAllowed(active: Boolean, snapshot: TripContextSnapsh
         fix.speedAccuracyMetersPerSec?.let { it.isFinite() && it in 0f..1f } == true
 }
 
-/** No microphone, focus, GPS collection or foreground-app changes. Called only by explicit UI events. */
+/** No microphone, focus, GPS collection or foreground-app changes. Tracks an explicitly planned local route during the session. */
 internal object RoadRoutingRuntime {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val coordinator = RoadRouteCoordinator(scope) { TripNavigationState.routing(it) }
@@ -100,25 +110,57 @@ internal object RoadRoutingRuntime {
         val engine = if (remote) ValhallaRoadRouteEngine(config, ::current) else LocalValhallaRoadRouteEngine(app)
         coordinator.calculate(request, engine, ::current, SystemClock::elapsedRealtime)
         lifetime = scope.launch {
+            var trackedPlan: RoadRoutePlan? = null
+            var tracker: RoadProgressTracker? = null
+            var nextRecalculation = 0L
             while (isActive) {
                 if (!current()) { coordinator.cancel(); break }
                 val state = TripNavigationState.context.roadRouting
-                if (state.status == RoadRouteStatus.CALCULATING && roadRouteRequest(trip,
-                        TripContextCollector.routeCardSnapshot(app), SystemClock.elapsedRealtime(), System.currentTimeMillis()) == null) {
+                val time = SystemClock.elapsedRealtime()
+                val gps = TripContextCollector.locationSnapshot(app, time)
+                if (state.status == RoadRouteStatus.CALCULATING && state.plan == null &&
+                    (gps?.value?.horizontalAccuracyMeters ?: Float.POSITIVE_INFINITY) > 25f) {
                     coordinator.fail(RoadRouteFailure.GPS_OR_DESTINATION); break
                 }
-                if (state.status == RoadRouteStatus.READY && state.validPlan(SystemClock.elapsedRealtime()) == null) {
+                if (state.status == RoadRouteStatus.READY && state.validPlan(time) == null) {
                     coordinator.fail(RoadRouteFailure.EXPIRED); break
                 }
-                if (state.status == RoadRouteStatus.ERROR) break
-                delay(250)
+                if (state.status == RoadRouteStatus.ERROR && !state.local) break
+                val localPlan = state.plan?.takeIf { state.local && state.status != RoadRouteStatus.CALCULATING }
+                if (localPlan != null && gps != null) {
+                    val activeTracker = tracker.takeIf { trackedPlan === localPlan } ?: RoadProgressTracker(localPlan)
+                    val reading = withContext(Dispatchers.Default) { activeTracker.update(gps, time) }
+                    if (!current()) { coordinator.cancel(); break }
+                    if (TripNavigationState.context.roadRouting === state) {
+                        trackedPlan = localPlan
+                        tracker = activeTracker
+                        if (reading != null && reading.freshness(SystemClock.elapsedRealtime()) != Freshness.EXPIRED) {
+                            if (reading.value.position == RoadPosition.OFF_ROUTE && time >= nextRecalculation) {
+                                val updated = roadRouteRequest(trip, TripContextSnapshot(location = gps),
+                                    time, System.currentTimeMillis())
+                                if (updated != null) {
+                                    nextRecalculation = time + 30_000L
+                                    coordinator.calculate(updated, engine, ::current, SystemClock::elapsedRealtime, localPlan, reading)
+                                }
+                            } else if (state.status == RoadRouteStatus.READY || reading.value.position == RoadPosition.ON_ROUTE) {
+                                TripNavigationState.routing(state.copy(status = RoadRouteStatus.READY,
+                                    failure = null, progress = reading))
+                            }
+                        }
+                    }
+                }
+                delay(if (remote || state.status == RoadRouteStatus.CALCULATING) 250L else 1_000L)
             }
         }
     }
 }
 
 fun RoadRoutingState.messageResource(now: Long): Int = when {
+    status == RoadRouteStatus.CALCULATING && local -> R.string.road_route_recalculating
     status == RoadRouteStatus.CALCULATING -> R.string.road_route_calculating
+    status == RoadRouteStatus.ERROR && local -> R.string.road_route_recalculation_failed
+    local && liveProgress(now)?.value?.position == RoadPosition.OFF_ROUTE -> R.string.road_route_off_route
+    local && liveProgress(now)?.value?.position != RoadPosition.ON_ROUTE -> R.string.road_route_position_pending
     validPlan(now) != null -> R.string.road_route_ready
     status == RoadRouteStatus.READY || failure == RoadRouteFailure.EXPIRED -> R.string.road_route_expired
     failure == RoadRouteFailure.COVERAGE -> R.string.road_route_coverage

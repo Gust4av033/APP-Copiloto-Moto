@@ -79,6 +79,35 @@ class RoadRoutingUiTest {
         calculate.performClick()
         assertEquals(1, sent)
     }
+    @Test fun liveEtaInDarkTheme() = liveEtaView(dark = true, scale = 1f)
+    @Test fun liveEtaInLightThemeWithLargeText() = liveEtaView(dark = false, scale = 2f)
+
+    private fun liveEtaView(dark: Boolean, scale: Float) {
+        val now = 10_000L
+        val goal = TargetDestination("Destino de prueba", 13.69, -89.19)
+        val plan = RoadRoutePlan("fixture", goal, LocalValhallaRoadRouteEngine.ENGINE_ID, "test",
+            listOf(RoutePoint(13.7, -89.2), RoutePoint(goal.latitude, goal.longitude)),
+            2_000, 300, emptyList(), 1_700_000_000_000L, now, .9f, 300_000L)
+        val progress = ContextValue(RoadProgress(RoadPosition.ON_ROUTE, 1_500, 220, 1_700_000_220_000L),
+            ContextSource.APP_ROAD_ROUTE, 1_700_000_000_000L, now, .9f, 8_000)
+        val state = CopilotUiState(tripActive = true, observedRouteAtElapsedMs = now, roadRoutingLocalAvailable = true,
+            navigationContext = TripNavigationContext(sessionId = "fixture", ownDestination = goal,
+                roadRouting = RoadRoutingState(RoadRouteStatus.READY, plan, progress = progress)))
+        render(state, CopilotActions(), scale, dark)
+        compose.onNodeWithText("4 min estimados", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("Plan inicial", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Ruta calculada").assertExists()
+        compose.runOnIdle {
+            val view = (compose as AndroidComposeTestRule<*, *>).activity.window.decorView
+            val file = File("build/reports/road-routing/live-eta-${if (dark) "night" else "day"}-${(scale * 100).toInt()}.png")
+            file.parentFile?.mkdirs()
+            val bitmap = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
+            view.draw(Canvas(bitmap))
+            file.outputStream().use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
+            bitmap.recycle()
+        }
+    }
+
     @Test fun renderNeverDispatchesAndUnconfiguredCalculateIsDisabled() {
         var dispatched = 0
         render(CopilotUiState(), CopilotActions(onCalculateRoadRoute = { dispatched++ }), 2f)

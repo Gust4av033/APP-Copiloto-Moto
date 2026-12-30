@@ -1,6 +1,6 @@
 # Copiloto IA — checkpoint operativo
 
-Última actualización: 29-12-2026. Actualizar en cada incremento significativo.
+Última actualización: 30-12-2026. Actualizar en cada incremento significativo.
 
 ## Objetivo activo
 
@@ -38,7 +38,7 @@ a otros módulos o fases.
 | Prompt maestro y relevo | Redactados | Archivos locales; no equivalen a implementación IA |
 | A. Contexto conversacional | Primer caso conectado | Referencia de batería por sesión, con caducidad, aclaración y cancelación |
 | B. Herramientas | Primer caso de lectura | Batería de Android con fuente y vigencia. Faltan herramientas para el modelo |
-| Navegación propia | Cálculo integrado en Android | Valhalla Mobile y grafo de El Salvador incluidos. Botón de ruta, geometría y estimación inicial. Pendiente prueba física |
+| Navegación propia | Cálculo integrado en Android | Valhalla local con ETA en vivo, recálculo y recepción de destinos compartidos. Pendiente validación física |
 | Servidor opcional | API probada en loopback | Ambas rutas coinciden con el grafo local. Pendiente un endpoint HTTPS para el teléfono |
 | C. Modelo local | Primera prueba en Windows | Gemma 4 E2B real respondió en cuatro casos. Pendiente integración Android y medición con casco |
 | D. Diálogo/audio integrado | Pendiente | Reutilizar ConversationAudioCycle y TripVoiceService |
@@ -59,8 +59,9 @@ a otros módulos o fases.
 
 1. Ejecutar `probeLocalRoad` en el S22+ y probar el flujo de cálculo y dibujo
    con sesión real, sin red. Ver el [procedimiento](NAVEGACION_PROPIA_PLAN.md#motor-local-integrado-en-android).
-2. Conectar atributos de la calle, progreso, próxima maniobra y desvío al
-   Context Engine. Verificar GPS y recálculo en el S22+.
+2. Verificar ETA, recálculo y destinos compartidos en el S22+. El progreso y
+   desvío ya llegan al Context Engine. Atributos de la calle y próxima
+   maniobra quedan pendientes.
 3. Retomar la integración del proveedor Gemma con ese contexto validado.
    La [primera entrega](COPILOTO_IA_PRIMER_INCREMENTO.md) conserva los datos
    medidos en Windows y el guion pendiente para el S22+.
