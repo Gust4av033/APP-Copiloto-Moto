@@ -14,7 +14,7 @@ import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
 import kotlin.math.*
 
-enum class RoadRouteFailure { CONFIGURATION, CONSENT, GPS_OR_DESTINATION, STOP_REQUIRED, COVERAGE, NETWORK, INVALID_RESPONSE, EXPIRED }
+enum class RoadRouteFailure { CONFIGURATION, CONSENT, GPS_OR_DESTINATION, STOP_REQUIRED, COVERAGE, NETWORK, INVALID_RESPONSE, EXPIRED, LOCAL_ENGINE }
 class RoadRouteException(val reason: RoadRouteFailure) : IOException(reason.name)
 
 /** Operator-supplied graph revision, never the revision of the display tiles. No default server. */

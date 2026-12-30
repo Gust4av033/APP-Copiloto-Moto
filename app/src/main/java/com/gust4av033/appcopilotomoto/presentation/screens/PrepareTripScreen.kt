@@ -27,7 +27,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gust4av033.appcopilotomoto.FavoriteDestinations
+import com.gust4av033.appcopilotomoto.LocalValhallaRoadRouteEngine
 import com.gust4av033.appcopilotomoto.R
+import com.gust4av033.appcopilotomoto.RoadRoutePlan
 import com.gust4av033.appcopilotomoto.RoadRouteStatus
 import com.gust4av033.appcopilotomoto.TargetDestination
 import com.gust4av033.appcopilotomoto.WeatherArea
@@ -43,6 +45,7 @@ import com.gust4av033.appcopilotomoto.presentation.components.FullScreenTripMap
 import com.gust4av033.appcopilotomoto.presentation.components.IconTile
 import com.gust4av033.appcopilotomoto.presentation.components.InlineNotice
 import com.gust4av033.appcopilotomoto.presentation.components.LocalTripMapActive
+import com.gust4av033.appcopilotomoto.presentation.components.LocalOwnRoadRoute
 import com.gust4av033.appcopilotomoto.presentation.components.LocalTripMapBottomInset
 import com.gust4av033.appcopilotomoto.presentation.components.LocalTripMapCameraInsets
 import com.gust4av033.appcopilotomoto.presentation.components.LocalTripMapControls
@@ -54,6 +57,8 @@ import com.gust4av033.appcopilotomoto.presentation.components.SectionCard
 import com.gust4av033.appcopilotomoto.presentation.components.StatusPill
 import com.gust4av033.appcopilotomoto.presentation.components.SupportingText
 import com.gust4av033.appcopilotomoto.presentation.components.conditionLabel
+import com.gust4av033.appcopilotomoto.presentation.components.canCalculateRoadRoute
+import com.gust4av033.appcopilotomoto.presentation.components.roadEngineAvailable
 import com.gust4av033.appcopilotomoto.presentation.components.weatherStatus
 import com.gust4av033.appcopilotomoto.presentation.preparedDestination
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
@@ -119,13 +124,19 @@ private fun PrepareTripBody(
             gpsAllowed = gpsAllowed,
             actions = actions
         )
-        MapPreview(target = target, state = state, now = now)
+        MapPreview(target = target, state = state, now = now, plan = plan)
         RouteSection(
             planDistanceMeters = plan?.distanceMeters?.toDouble(),
             planDurationSeconds = plan?.durationSeconds?.toLong(),
             mapVersion = plan?.mapVersion,
+            localPlan = plan?.engineId == LocalValhallaRoadRouteEngine.ENGINE_ID,
             routeMessageRes = routeMessage,
             active = activeDestination,
+            canCalculate = state.canCalculateRoadRoute(),
+            engineAvailable = activeDestination && state.roadEngineAvailable(),
+            calculating = activeDestination && routing.status == RoadRouteStatus.CALCULATING,
+            onCalculate = actions.onCalculateRoadRoute,
+            onCancel = actions.onCancelRoadRoute,
             onOpenMap = { onNavigate(CopilotScreen.MAP) }
         )
         Box(Modifier.fillMaxWidth().testTag("prepare_trip_weather")) {
@@ -230,7 +241,7 @@ private fun DestinationHero(
 }
 
 @Composable
-private fun MapPreview(target: TargetDestination, state: CopilotUiState, now: Long) {
+private fun MapPreview(target: TargetDestination, state: CopilotUiState, now: Long, plan: RoadRoutePlan?) {
     GlassPanel(modifier = Modifier.fillMaxWidth(), shape = RoundedCornerShape(Glass.cardRadius)) {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val description = stringResource(R.string.prepare_map_description,
@@ -241,6 +252,7 @@ private fun MapPreview(target: TargetDestination, state: CopilotUiState, now: Lo
                 .semantics { contentDescription = description }) {
                 CompositionLocalProvider(
                     LocalTripMapDestination provides target,
+                    LocalOwnRoadRoute provides plan,
                     LocalTripMapFocusDestination provides true,
                     LocalTripMapControls provides false,
                     LocalTripMapActive provides false,
@@ -263,8 +275,14 @@ private fun RouteSection(
     planDistanceMeters: Double?,
     planDurationSeconds: Long?,
     mapVersion: String?,
+    localPlan: Boolean,
     routeMessageRes: Int?,
     active: Boolean,
+    canCalculate: Boolean,
+    engineAvailable: Boolean,
+    calculating: Boolean,
+    onCalculate: () -> Unit,
+    onCancel: () -> Unit,
     onOpenMap: () -> Unit
 ) {
     SectionCard(stringResource(R.string.prepare_route_title)) {
@@ -272,7 +290,8 @@ private fun RouteSection(
             SupportingText(stringResource(R.string.road_route_estimate,
                 planDistanceMeters / 1000.0, (planDurationSeconds + 59) / 60))
             mapVersion?.takeIf { it.isNotBlank() }?.let {
-                SupportingText(stringResource(R.string.road_route_source, it))
+                SupportingText(stringResource(if (localPlan) R.string.road_route_local_source
+                    else R.string.road_route_source, it))
             }
             ActionButton(stringResource(R.string.prepare_route_open_map),
                 tone = ActionTone.SECONDARY, iconRes = R.drawable.ic_map,
@@ -284,6 +303,14 @@ private fun RouteSection(
                 !active -> SupportingText(stringResource(R.string.prepare_route_session_required))
                 else -> SupportingText(stringResource(R.string.prepare_route_pending))
             }
+        }
+        if (calculating) {
+            ActionButton(stringResource(R.string.road_route_cancel_calculation), destructive = true,
+                onClick = onCancel)
+        } else if (engineAvailable && planDistanceMeters == null) {
+            ActionButton(stringResource(R.string.road_route_calculate), primary = true,
+                enabled = canCalculate, onClick = onCalculate)
+            if (!canCalculate) SupportingText(stringResource(R.string.road_route_stop_required))
         }
         SupportingText(stringResource(R.string.prepare_route_scope))
         SupportingText(stringResource(R.string.prepare_autonomy_note))

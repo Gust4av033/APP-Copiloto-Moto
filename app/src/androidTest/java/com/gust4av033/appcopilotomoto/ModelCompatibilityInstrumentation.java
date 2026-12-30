@@ -15,15 +15,18 @@ import java.util.Collections;
 public final class ModelCompatibilityInstrumentation extends Instrumentation {
     private boolean captureMap;
     private boolean captureRoadControls;
+    private boolean probeLocalRoad;
     @Override public void onCreate(Bundle arguments) {
         super.onCreate(arguments);
         captureMap = arguments != null && "true".equals(arguments.getString("captureMap"));
         captureRoadControls = arguments != null && "true".equals(arguments.getString("captureRoadControls"));
+        probeLocalRoad = arguments != null && "true".equals(arguments.getString("probeLocalRoad"));
         start();
     }
 
     @Override public void onStart() {
         if (captureRoadControls) { RoadRouteUiSmoke.run(this); return; }
+        if (probeLocalRoad) { LocalRoadEngineSmoke.run(this); return; }
         if (captureMap) { TripMapRenderSmoke.run(this); return; }
         Bundle result = new Bundle();
         try {

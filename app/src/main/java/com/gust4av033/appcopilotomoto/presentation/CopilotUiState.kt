@@ -185,6 +185,7 @@ data class CopilotUiState(
     val mapOnlineEnabled: Boolean = false,
     val roadRoutingConfiguration: com.gust4av033.appcopilotomoto.ValhallaConfiguration = com.gust4av033.appcopilotomoto.ValhallaConfiguration("", "", false),
     val roadRoutingConsented: Boolean = false,
+    val roadRoutingLocalAvailable: Boolean = false,
     val placeSearch: com.gust4av033.appcopilotomoto.PlaceSearchSessionState = com.gust4av033.appcopilotomoto.PlaceSearchSessionState(),
     val placeSearchConsented: Boolean = false,
     val placeSearchEndpoint: String = com.gust4av033.appcopilotomoto.PlaceSearchPreferences.DEFAULT_ENDPOINT,

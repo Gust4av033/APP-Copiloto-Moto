@@ -5,6 +5,10 @@ Actualizado el 28-12-2026. Los documentos fechados son evidencia histórica, no 
 ## Entrada y estado
 - [README](../README.md)
 - [Estado y dirección](ESTADO_PROYECTO.md)
+- [Copiloto IA: contexto recuperado y continuación](COPILOTO_IA_CONTINUIDAD.md)
+- [Prompt maestro de desarrollo IA](PROMPT_MAESTRO_COPILOTO_IA.md)
+- [Checkpoint operativo del copiloto IA](COPILOTO_IA_RELEVO.md)
+- [Primer seguimiento por voz y evaluación del modelo](COPILOTO_IA_PRIMER_INCREMENTO.md)
 - [Documentos maestros y antecedentes](referencias/)
 - [README histórico de octubre](README_HISTORICO_2026-10.md)
 

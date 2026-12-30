@@ -8,7 +8,7 @@ APP es un asistente conversacional manos libres para motociclistas. Los módulos
 |---|---|
 | Activación, Bluetooth, multimedia y órdenes | Implementado; existen pruebas de campo previas con S22+/Y12 Pro. Regresión de la versión actual pendiente de acreditar. |
 | Waze/Maps, contexto y navegación propia | Implementación progresiva; distinguir solicitud externa, observación, ruta calculada y distancia lineal. |
-| Mapa y búsqueda | MapLibre, búsqueda Geoapify mediante Worker, preparación explícita de destino; validar red, límites, errores y rutas. |
+| Mapa y búsqueda | MapLibre, búsqueda Geoapify y preparación de destino. Cálculo vial experimental con Valhalla local y grafo de El Salvador en el árbol de trabajo. Validación en el S22+ pendiente. |
 | Clima e historial GPS | Superficies y datos disponibles según permisos y fuente; no simular información ausente. |
 | Garaje y pintura | Varias motos locales, activa única, archivo reversible, catálogo provisional, SVG por piezas y foto. |
 | Kilometraje | Viajes asociados al ID de moto desde inicio; anteriores sin atribución retroactiva. Suma GPS explícita y sin duplicados. |
@@ -17,6 +17,7 @@ APP es un asistente conversacional manos libres para motociclistas. Los módulos
 | Bitácora | Gastos, anotaciones, filtros y estadísticas por moto. |
 | OBD-II | Experimental, opcional, solo lectura, Bluetooth Classic/SPP con adaptador emparejado, sin conexión durante viaje. Compatibilidad física no acreditada aquí. |
 | Conversación abierta | Pendiente como experiencia completa: diálogo contextual, memoria temporal, herramientas y aclaraciones. |
+| Seguimiento por voz | Primer caso de lectura de batería con referencia temporal por viaje. Ver [alcance y comprobaciones](COPILOTO_IA_PRIMER_INCREMENTO.md). |
 | Personalización | Pendientes voz natural avanzada, aprendizaje individual de expresiones y wake word arbitrario validado. |
 
 ## Arquitectura y datos
@@ -25,6 +26,17 @@ Android nativo, un módulo app, UI Compose y estado compartido. TripVoiceService
 La búsqueda usa un Worker configurable en FieldTest y endpoint por defecto en otras variantes. No publicar secretos. Los datos locales, las consultas de red y los permisos deben inventariarse por separado. OBD no escribe ECU ni borra códigos; simulación no es lectura física.
 
 ## Prioridades propuestas
+
+La revisión del 29-12-2026 recupera las fuentes del encargo, contrasta el núcleo
+conversacional con el código y deja un prompt de trabajo reconstruido en
+[Copiloto IA: continuidad](COPILOTO_IA_CONTINUIDAD.md). Es planificación y
+recuperación documental; no incorpora todavía un LLM ni conversación abierta.
+
+El propietario priorizó la navegación propia como fuente de contexto antes de
+integrar el LLM al viaje. La secuencia actual para esa fase es motor vial local,
+progreso y maniobras verificables, y luego diálogo. Ver
+[navegación propia](NAVEGACION_PROPIA_PLAN.md#prioridad-vigente-para-el-copiloto-ia).
+
 1. Cerrar regresión de la rama de Mi Moto: migraciones, aislamiento por vehículo, GPS, costos y bloqueos en viaje; OBD con hardware compatible.
 2. Integrar una baseline reproducible, con pruebas Full y Playstore, lint y APK identificado; revisar divergencias antes de fusionar.
 3. Retomar el núcleo conversacional: diálogo encadenado, contexto de viaje, consultas de solo lectura a módulos, confirmaciones para acciones sensibles y cancelación.

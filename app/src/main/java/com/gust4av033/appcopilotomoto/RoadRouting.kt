@@ -81,8 +81,9 @@ internal object RoadRoutingRuntime {
         val app = context.applicationContext
         val prefs = RoadRoutingPreferences(app)
         val config = prefs.configuration()
-        if (!prefs.consented()) { coordinator.fail(RoadRouteFailure.CONSENT); return }
-        if (config.routeUrl() == null) { coordinator.fail(RoadRouteFailure.CONFIGURATION); return }
+        val remote = prefs.consented()
+        if (remote && config.routeUrl() == null) { coordinator.fail(RoadRouteFailure.CONFIGURATION); return }
+        if (!remote && !BundledRoadGraph.available(app)) { coordinator.fail(RoadRouteFailure.LOCAL_ENGINE); return }
         val now = SystemClock.elapsedRealtime()
         val trip = TripNavigationState.context
         val snapshot = TripContextCollector.routeCardSnapshot(app, nowElapsed = now)
@@ -93,9 +94,11 @@ internal object RoadRoutingRuntime {
             val live = TripNavigationState.context
             return live.sessionId == trip.sessionId && live.ownDestination == trip.ownDestination &&
                 live.ownDestinationSetAtElapsedMs == trip.ownDestinationSetAtElapsedMs &&
-                TripLocationAccess.available(app) && prefs.consented() && prefs.configuration() == config
+                TripLocationAccess.available(app) && prefs.consented() == remote &&
+                (!remote || prefs.configuration() == config)
         }
-        coordinator.calculate(request, ValhallaRoadRouteEngine(config, ::current), ::current, SystemClock::elapsedRealtime)
+        val engine = if (remote) ValhallaRoadRouteEngine(config, ::current) else LocalValhallaRoadRouteEngine(app)
+        coordinator.calculate(request, engine, ::current, SystemClock::elapsedRealtime)
         lifetime = scope.launch {
             while (isActive) {
                 if (!current()) { coordinator.cancel(); break }
@@ -120,6 +123,7 @@ fun RoadRoutingState.messageResource(now: Long): Int = when {
     status == RoadRouteStatus.READY || failure == RoadRouteFailure.EXPIRED -> R.string.road_route_expired
     failure == RoadRouteFailure.COVERAGE -> R.string.road_route_coverage
     failure == RoadRouteFailure.NETWORK -> R.string.road_route_network
+    failure == RoadRouteFailure.LOCAL_ENGINE -> R.string.road_route_local_error
     failure == RoadRouteFailure.INVALID_RESPONSE -> R.string.road_route_invalid
     failure == RoadRouteFailure.STOP_REQUIRED -> R.string.road_route_stop_required
     failure == RoadRouteFailure.GPS_OR_DESTINATION -> R.string.road_route_requirements

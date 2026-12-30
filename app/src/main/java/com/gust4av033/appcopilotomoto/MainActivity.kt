@@ -61,6 +61,7 @@ import java.util.concurrent.Executors
 class MainActivity : ComponentActivity() {
     private var roadRoutingConfiguration by mutableStateOf(ValhallaConfiguration("", "", false))
     private var roadRoutingConsented by mutableStateOf(false)
+    private val roadRoutingLocalAvailable by lazy { BundledRoadGraph.available(this) }
     private var placeSearchConsented by mutableStateOf(false)
     private var placeSearchEndpoint by mutableStateOf(PlaceSearchPreferences.DEFAULT_ENDPOINT)
     private var placeSearchProviderMode by mutableStateOf(PlaceSearchProviderMode.NOMINIM_MANUAL)
@@ -758,6 +759,7 @@ class MainActivity : ComponentActivity() {
             navigationContext = TripNavigationState.context,
             roadRoutingConfiguration = roadRoutingConfiguration,
             roadRoutingConsented = roadRoutingConsented,
+            roadRoutingLocalAvailable = roadRoutingLocalAvailable,
             placeSearch = PlaceSearchRuntime.state,
             placeSearchConsented = placeSearchConsented,
             placeSearchEndpoint = placeSearchEndpoint,
@@ -1151,7 +1153,8 @@ class MainActivity : ComponentActivity() {
                         RoadRoutingPreferences(this@MainActivity).save(config, consent)
                         roadRoutingConfiguration = config
                         roadRoutingConsented = consent
-                        configurationNotice = getString(if (consent) R.string.road_route_scope else R.string.road_route_consent_required)
+                        configurationNotice = getString(if (consent) R.string.road_route_remote_enabled else
+                            if (roadRoutingLocalAvailable) R.string.road_route_local_available else R.string.road_route_local_error)
                     } else configurationNotice = getString(R.string.road_route_stop_required)
                 },
                 onTripDestinationChange = destinationChange@{ destination ->

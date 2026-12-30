@@ -58,3 +58,16 @@ See OpenFreeMap-Styles-LICENSE.md and OSM-Liberty-LICENSE.md.
 Open-Meteo weather data: https://open-meteo.com/ — CC BY 4.0.
 Free hosted API is for non-commercial use; no availability guarantee.
 No trademark endorsement or precise motorcycle measurements are implied by the avatar.
+
+Valhalla Mobile 0.6.2 and Valhalla 3.6.3 — MIT.
+https://github.com/Rallista/valhalla-mobile/tree/0.6.2
+https://github.com/valhalla/valhalla/tree/e2f017b16080f49203de245a211b09efab09cf72
+See Valhalla-Mobile-LICENSE.txt and Valhalla-LICENSE.txt.
+Bundled offline routing graph for El Salvador — © OpenStreetMap contributors.
+The graph database is available under the Open Database License (ODbL 1.0).
+https://www.openstreetmap.org/copyright
+Source extract (Geofabrik, 2026-12-28):
+https://download.geofabrik.de/central-america/el-salvador/el-salvador-261228.osm.pbf
+Source SHA-256: 2ce5a5bc081673e842e333ecd557f37562a69dbf7e7c8184c74531f36cd1fd1e
+Build recipe: tools/valhalla/local_route_probe.py, Valhalla 3.6.3.
+The graph is for route calculation and is distinct from the visible map tiles.

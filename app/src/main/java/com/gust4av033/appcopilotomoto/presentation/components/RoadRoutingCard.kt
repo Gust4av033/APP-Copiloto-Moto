@@ -17,6 +17,14 @@ import com.gust4av033.appcopilotomoto.presentation.*
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 import com.gust4av033.appcopilotomoto.presentation.theme.glassTextFieldColors
 
+internal fun CopilotUiState.roadEngineAvailable(): Boolean =
+    if (roadRoutingConsented) roadRoutingConfiguration.routeUrl() != null else roadRoutingLocalAvailable
+
+internal fun CopilotUiState.canCalculateRoadRoute(): Boolean =
+    tripActive && navigationContext.ownDestination != null && roadEngineAvailable() &&
+        navigationContext.roadRouting.status != RoadRouteStatus.CALCULATING &&
+        roadRouteManualAllowed(tripActive, observedRoute, observedRouteAtElapsedMs)
+
 @Composable
 fun RoadRouteSummary(routing: RoadRoutingState, now: Long) {
     if (routing.status == RoadRouteStatus.IDLE) return
@@ -25,7 +33,10 @@ fun RoadRouteSummary(routing: RoadRoutingState, now: Long) {
     plan?.let {
         SupportingText(stringResource(R.string.road_route_estimate, it.distanceMeters / 1000.0,
             (it.durationSeconds + 59) / 60))
-        SupportingText(stringResource(R.string.road_route_source, it.mapVersion))
+        SupportingText(stringResource(
+            if (it.engineId == LocalValhallaRoadRouteEngine.ENGINE_ID) R.string.road_route_local_source
+            else R.string.road_route_source, it.mapVersion
+        ))
     }
     val remaining = routing.remainingMs(now)
     if (plan != null && remaining != null) {
@@ -44,19 +55,23 @@ fun RoadRoutingCard(state: CopilotUiState, actions: CopilotActions) {
     val plan = routing.validPlan(now)
     val expired = routing.expired(now)
     val allowed = roadRouteManualAllowed(state.tripActive, state.observedRoute, now)
+    val engineAvailable = state.roadEngineAvailable()
     LaunchedEffect(allowed) { if (!allowed) configure = false }
     SectionCard(stringResource(R.string.road_route_title)) {
         RoadRouteSummary(routing, now)
         if (!allowed) SupportingText(stringResource(R.string.road_route_stop_required))
-        if (!state.roadRoutingConsented) SupportingText(stringResource(R.string.road_route_consent_required))
-        if (state.roadRoutingConfiguration.routeUrl() == null) SupportingText(stringResource(R.string.road_route_unconfigured))
+        SupportingText(stringResource(when {
+            !engineAvailable -> R.string.road_route_unconfigured
+            state.roadRoutingConsented -> R.string.road_route_remote_enabled
+            else -> R.string.road_route_local_available
+        }))
+        if (!state.tripActive || state.navigationContext.ownDestination == null)
+            SupportingText(stringResource(R.string.road_route_requirements))
         ActionButton(
             label = stringResource(if (plan != null || expired) R.string.road_route_recalculate
                 else R.string.road_route_calculate),
             primary = true,
-            enabled = allowed && state.tripActive && state.navigationContext.ownDestination != null &&
-                state.roadRoutingConsented && state.roadRoutingConfiguration.routeUrl() != null &&
-                routing.status != RoadRouteStatus.CALCULATING,
+            enabled = state.canCalculateRoadRoute(),
             onClick = actions.onCalculateRoadRoute
         )
         when {
@@ -70,7 +85,8 @@ fun RoadRoutingCard(state: CopilotUiState, actions: CopilotActions) {
                 stringResource(R.string.road_route_dismiss), destructive = true,
                 onClick = actions.onCancelRoadRoute)
         }
-        ActionButton(stringResource(R.string.road_route_configure), enabled = allowed, onClick = { configure = true })
+        ActionButton(stringResource(if (state.roadRoutingLocalAvailable) R.string.road_route_configure_remote
+            else R.string.road_route_configure), enabled = allowed, onClick = { configure = true })
         SupportingText(stringResource(R.string.road_route_scope))
     }
     if (configure && allowed) {
@@ -86,7 +102,7 @@ fun RoadRoutingCard(state: CopilotUiState, actions: CopilotActions) {
                 shape = MaterialTheme.shapes.large) {
             Column(Modifier.padding(Glass.mapScreenInset), verticalArrangement = Arrangement.spacedBy(Glass.mapDetailsGap)) {
                 Row(Modifier.fillMaxWidth()) {
-                    Text(stringResource(R.string.road_route_configure), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                    Text(stringResource(R.string.road_route_configure_remote), Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
                     GlassIconButton(R.drawable.ic_arrow_back, stringResource(R.string.ride_done), onClick = { configure = false })
                 }
                 Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).testTag("road_route_configuration"),

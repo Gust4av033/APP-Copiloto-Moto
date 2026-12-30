@@ -1,5 +1,160 @@
 # Camino hacia navegación propia de APP
 
+## Prioridad vigente para el copiloto IA
+
+El 29-12-2026 el propietario pidió desarrollar el motor de navegación propia
+antes de integrar el modelo al viaje. Se conserva MapLibre para mostrar el
+mapa y se evalúa Valhalla con OpenStreetMap para el cálculo vial. La visión de
+APP mantiene los datos del viaje en el dispositivo. El objetivo para uso en
+viaje es un motor con grafo regional en el teléfono. La prueba de escritorio
+sirve para validar el grafo y el contrato antes de integrar Android.
+
+1. Construir y probar el grafo de El Salvador con rutas públicas, perfil de
+   motocicleta y maniobras en español. Medir cobertura y validar que el
+   adaptador de APP acepte la respuesta real.
+2. Verificar un motor Android que abra el grafo local, con instalación y
+   actualización explícitas del mapa vial. Validar tamaño, compatibilidad
+   ARM64, rendimiento, cancelación y recálculo sin red en el S22+.
+3. Calcular progreso sobre la ruta a partir de GPS permitido y vigente,
+   siguiente maniobra, distancia y tiempo restantes estimados, y desvío.
+   Si la posición encaja en varias calles o pierde precisión, expresar
+   incertidumbre y esperar nueva evidencia antes de recalcular.
+4. Exponer al copiloto un resumen acotado con estado, procedencia, captura
+   monotónica, confianza, vigencia e indicador de simulación. Separar distancia
+   lineal, progreso sobre la ruta y observaciones de navegadores externos.
+   Conservar el Waze/Maps al frente si el usuario navega ahí.
+5. Conectar el modelo local solo después de verificar el contexto en escenarios
+   reales, incluidos GPS denegado, ruta vencida y desvío. Tráfico, cierres y
+   clima solo entran si hay una fuente habilitada y observación reciente.
+
+El diagnóstico de cobertura usará puntos públicos y no necesita coordenadas
+de viaje ni nuevos permisos. Para el uso diario, calcular una ruta no confirma
+que el conductor vaya sobre ella. El grafo OSM aporta calles, geometría y
+restricciones registradas, pero no constituye una fuente de tráfico en vivo.
+[API de rutas de Valhalla](https://valhalla.github.io/valhalla/api/route/api-reference/)
+[Map matching en Valhalla](https://github.com/valhalla/valhalla/blob/master/docs/docs/api/map-matching.md)
+
+### Laboratorio Valhalla en Windows
+
+`tools/valhalla/local_route_probe.py` fija `pyvalhalla==3.6.3` y construye un
+grafo en un directorio nuevo mediante `valhalla_build_tiles`. Prueba ida y vuelta
+con puntos públicos de San Salvador y comprueba que los tramos devueltos
+conserven el perfil de motocicleta. La descarga del extracto es independiente
+del cálculo. El programa llama al motor dentro de su propio proceso.
+[Instalación oficial de Valhalla](https://valhalla.github.io/valhalla/start/installation/)
+[Extracto de El Salvador, Geofabrik](https://download.geofabrik.de/central-america/el-salvador.html)
+
+El candidato Android `io.github.rallista:valhalla-mobile:0.6.2` publica un AAR
+con `minSdk 24` y bibliotecas para ARM64, ARM de 32 bits, x86 y x86-64.
+Expone cálculo y map matching sin red con teselas locales. Su etiqueta
+`0.6.2` fija el componente Valhalla en la revisión
+`e2f017b16080f49203de245a211b09efab09cf72` (3.6.3). Por eso la receta fija la
+misma versión para construir el grafo, aunque falta verificar su carga con el
+AAR en el dispositivo. Los segmentos de carga de sus bibliotecas ARM64 y
+x86-64 están alineados a 16 KB. Al integrarlo, comprobar también el APK
+resultante y la ejecución en Android.
+[Publicación Android en Maven Central](https://central.sonatype.com/artifact/io.github.rallista/valhalla-mobile/0.6.2)
+[Fuente Android etiquetada](https://github.com/Rallista/valhalla-mobile/tree/0.6.2)
+[Revisión de Valhalla](https://github.com/valhalla/valhalla/commit/e2f017b16080f49203de245a211b09efab09cf72)
+[Comprobación de alineación en Android](https://developer.android.com/guide/practices/page-sizes)
+
+El extracto del 28-12-2026 usado para la prueba pesa 35 308 226 bytes. Su
+SHA-256 es `2ce5a5bc081673e842e333ecd557f37562a69dbf7e7c8184c74531f36cd1fd1e`.
+Datos de OpenStreetMap, © OpenStreetMap contributors, ODbL.
+[Atribución y licencia OSM](https://www.openstreetmap.org/copyright)
+
+En Windows, Valhalla 3.6.3 produjo 57 teselas viales que ocupan 46 994 368 bytes
+sin empaquetar. Las pruebas usaron puntos públicos de San Salvador.
+
+| Sentido | Distancia vial | Tiempo estimado del motor | Maniobras | Aristas en el replay |
+| --- | --- | --- | ---: | ---: |
+| Este | 3,474 km | 265 s | 4 | 78 |
+| Oeste | 6,635 km | 460 s | 8 | 141 |
+
+La respuesta contiene geometría vial y maniobras en español. El replay usa
+la geometría que calculó el motor y devuelve aristas con nombres de calles.
+Se guarda como `isSimulated: true`; no es evidencia de GPS en circulación.
+La estimación usa el grafo y el perfil vial. Falta validar sentidos,
+restricciones y precisión del progreso en campo.
+
+Para reproducir con el extracto validado en un directorio nuevo:
+
+```powershell
+uv run --script tools/valhalla/local_route_probe.py $pbf $sha256 $probeDir
+$env:COPILOTO_VALHALLA_PROBE_DIR = $probeDir
+.\gradlew.bat :app:testFullDebugUnitTest --rerun --tests '*ValhallaLocalProbeTest' :app:testPlaystoreDebugUnitTest --rerun --tests '*ValhallaLocalProbeTest'
+```
+
+`ValhallaLocalProbeTest` comprueba que el decodificador real de APP acepte las
+respuestas y conserve geometría, tiempos y maniobras. Pasaron 17 casos por
+variante en Full Debug y Playstore Debug, sin omisiones ni fallos, incluidos
+el caso real con Valhalla 3.6.3 y `SettingsContrastTest`. Los archivos de
+la prueba quedan en el laboratorio, fuera del repositorio. Esa prueba se
+ejecutó exclusivamente en Windows.
+
+### Motor local integrado en Android
+
+La rama `feature/copiloto-ia-contexto` incluye Valhalla Mobile 0.6.2 y el
+archivo vial `app/src/main/assets/road-routing/sv-2026-12-28.zip` en Full y
+Playstore. Es el grafo vial de El Salvador, separado del mapa de fondo.
+El archivo comprimido ocupa 17 960 856 bytes. La huella SHA-256 es
+`ebff897a84db0a3054e0c73183c931ee6ab73a46c7cb0e505a77787c04c2f2b7`.
+Al primer cálculo, APP lo extrae a almacenamiento privado sin copia de
+seguridad y sin permiso de archivos. Valhalla lee teselas locales y calcula
+fuera del hilo de interfaz. El grafo no configura fuentes de red ni tráfico.
+El servidor que el usuario ya haya autorizado sigue siendo una opción. La
+interfaz lo indica y revocar ese permiso vuelve al cálculo local.
+
+Flujo de prueba. Con la moto detenida, iniciar un viaje con ubicación precisa
+habilitada. Elegir un destino y pulsar «Calcular ruta propia» en Preparar
+viaje o en el detalle de Mapa. La geometría y la estimación inicial aparecen
+en el mapa. Si se desactiva Internet, un destino elegido por coordenadas
+permanece utilizable. La búsqueda de lugares y las teselas de fondo dependen
+de sus propios proveedores. La prueba no requiere configurar un servidor.
+
+La ruta conserva `APP_ROAD_ROUTE`, identificador de motor local, versión,
+confianza, captura monotónica y vigencia de cinco minutos. Cambiar de destino,
+cerrar el viaje o revocar GPS invalida el cálculo. Cancelar descarta el
+resultado aunque un cálculo nativo ya iniciado tarde en regresar. Una
+ejecución serial evita solapar llamadas nativas.
+
+Preparar viaje y Mapa presentan cálculo, error, cancelación, geometría y
+distancia/tiempo estimados. Inicio, Viaje, burbuja y notificación leen el mismo
+estado de ruta ya existente. Se conservan los permisos de GPS por función.
+No hay nuevos comandos, micrófono, cambios de audio o locuciones porque esta
+entrega calcula en respuesta a un botón. El progreso GPS, el recálculo
+automático y el uso de este contexto por Gemma siguen pendientes.
+
+Para reconstruir el paquete, agregar `--android-pack $archive` al comando
+del laboratorio con el extracto versionado y un archivo de salida nuevo.
+Los avisos de los datos y bibliotecas se incluyen en `assets/licenses`.
+El paquete del APK se abrió en escritorio con Valhalla 3.6.3. Las dos rutas
+coincidieron con la geometría, tiempos y distancias del laboratorio.
+
+Se generaron los APK Full FieldTest, Playstore Debug y el APK de
+instrumentación de Campo. Pasaron 52 pruebas focalizadas en cada variante,
+sin errores ni omisiones. Incluyen instalación privada del grafo, compatibilidad
+con la respuesta real, rutas, Preparar viaje, Mapa y `SettingsContrastTest`.
+Se inspeccionaron las capturas del control local en modo oscuro al 100 % y
+claro al 200 %. Se verificaron el SHA del activo y la biblioteca ARM64
+dentro de los dos APK, además de su alineación ZIP a 16 KB.
+
+La prueba Android de la biblioteca nativa usa puntos públicos y no inicia
+una sesión real. Para ejecutarla en Campo, compilar `assembleFullFieldTest`
+y `assembleFullFieldTestAndroidTest` con `-PtestBuildType=fieldTest`, instalar
+ambos APK compatibles en el dispositivo y ejecutar:
+
+```powershell
+adb shell am instrument -w -e probeLocalRoad true com.gust4av033.appcopilotomoto.pruebas.test/com.gust4av033.appcopilotomoto.ModelCompatibilityInstrumentation
+```
+
+La comprobación Android con JNI y GPS permanece pendiente. ADB no detectó
+un dispositivo y no había una imagen de emulador utilizable. En el S22+,
+probar además ruta sin red, cancelación, destino cambiado en cálculo,
+GPS revocado y punto fuera de cobertura.
+
+---
+
 Actualización: 5 de diciembre de 2026. Rama `codex/valhalla-ruta-propia`, creada
 desde la baseline limpia `cockpit-profix` / `388ead1`, que conserva MapLibre,
 clima y Mi Moto. No se cambió `main`. Esta es la única nota técnica de esta entrega.
