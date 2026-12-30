@@ -119,12 +119,12 @@ private fun PrepareTripBody(
             favorite = favorite,
             navigationAvailable = state.navigationAvailable,
             navigationProvider = state.navigationProvider.label,
+            localRouteAvailable = state.roadEngineAvailable(),
             distance = distance,
             distanceAvailable = liveFix != null,
             gpsAllowed = gpsAllowed,
             actions = actions
         )
-        MapPreview(target = target, state = state, now = now, plan = plan)
         RouteSection(
             planDistanceMeters = plan?.distanceMeters?.toDouble(),
             planDurationSeconds = plan?.durationSeconds?.toLong(),
@@ -132,6 +132,8 @@ private fun PrepareTripBody(
             localPlan = plan?.engineId == LocalValhallaRoadRouteEngine.ENGINE_ID,
             routeMessageRes = routeMessage,
             active = activeDestination,
+            canStartTrip = !state.tripActive && state.roadEngineAvailable(),
+            onStartTrip = actions.onToggleTrip,
             canCalculate = state.canCalculateRoadRoute(),
             engineAvailable = activeDestination && state.roadEngineAvailable(),
             calculating = activeDestination && routing.status == RoadRouteStatus.CALCULATING,
@@ -139,6 +141,7 @@ private fun PrepareTripBody(
             onCancel = actions.onCancelRoadRoute,
             onOpenMap = { onNavigate(CopilotScreen.MAP) }
         )
+        MapPreview(target = target, state = state, now = now, plan = plan)
         Box(Modifier.fillMaxWidth().testTag("prepare_trip_weather")) {
             WeatherSection(state = state, actions = actions, onOpenWeather = {
                 onNavigate(CopilotScreen.WEATHER)
@@ -172,6 +175,7 @@ private fun DestinationHero(
     favorite: Boolean,
     navigationAvailable: Boolean,
     navigationProvider: String,
+    localRouteAvailable: Boolean,
     distance: Double?,
     distanceAvailable: Boolean,
     gpsAllowed: Boolean,
@@ -209,7 +213,7 @@ private fun DestinationHero(
             HorizontalDivider()
             ActionButton(
                 label = stringResource(R.string.prepare_external_open, navigationProvider),
-                tone = ActionTone.PRIMARY,
+                tone = if (localRouteAvailable) ActionTone.SECONDARY else ActionTone.PRIMARY,
                 iconRes = R.drawable.ic_link,
                 enabled = navigationAvailable,
                 disabledReason = stringResource(R.string.prepare_external_missing, navigationProvider),
@@ -255,6 +259,7 @@ private fun MapPreview(target: TargetDestination, state: CopilotUiState, now: Lo
                     LocalOwnRoadRoute provides plan,
                     LocalTripMapFocusDestination provides true,
                     LocalTripMapControls provides false,
+                    com.gust4av033.appcopilotomoto.presentation.components.LocalTripMapCaptureGestures provides true,
                     LocalTripMapActive provides false,
                     LocalTripMapBottomInset provides 0.dp,
                     LocalTripMapTopInset provides 0.dp,
@@ -278,6 +283,8 @@ private fun RouteSection(
     localPlan: Boolean,
     routeMessageRes: Int?,
     active: Boolean,
+    canStartTrip: Boolean,
+    onStartTrip: () -> Unit,
     canCalculate: Boolean,
     engineAvailable: Boolean,
     calculating: Boolean,
@@ -311,6 +318,9 @@ private fun RouteSection(
             ActionButton(stringResource(R.string.road_route_calculate), primary = true,
                 enabled = canCalculate, onClick = onCalculate)
             if (!canCalculate) SupportingText(stringResource(R.string.road_route_stop_required))
+        } else if (canStartTrip) {
+            ActionButton(stringResource(R.string.prepare_route_start_trip), primary = true,
+                onClick = onStartTrip)
         }
         SupportingText(stringResource(R.string.prepare_route_scope))
         SupportingText(stringResource(R.string.prepare_autonomy_note))

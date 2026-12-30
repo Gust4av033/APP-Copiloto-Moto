@@ -123,3 +123,12 @@ de consultas automáticas y autorización independiente. Se revisó la hoja en
 oscuro al 100 % y claro al 200 %. Una consulta pública de prueba («UES»)
 al Worker configurado respondió HTTP 200. Sigue pendiente la revisión física
 en el S22+.
+
+## Preparar viaje
+
+La tarjeta de ruta aparece antes de la vista previa y ofrece iniciar un viaje
+para calcular con GPS. La estimación sigue siendo la duración inicial del
+motor. Los gestos iniciados dentro de la vista previa se entregan al mapa.
+Arrastrarlo conserva el destino. Comprobar paneo, zoom y cálculo en el S22+.
+Full FieldTest compiló y pasaron 33 pruebas de Preparar viaje, Mapa y
+contraste, incluida la acción de inicio explícito con fuente al 200 %.

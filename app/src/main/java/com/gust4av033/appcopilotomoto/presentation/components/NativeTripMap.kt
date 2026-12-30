@@ -94,6 +94,7 @@ val LocalTripMapDestination = staticCompositionLocalOf<com.gust4av033.appcopilot
 val LocalTripMapFocusDestination = staticCompositionLocalOf { false }
 /** Vista previa sin controles de cámara ni capas; la atribución sigue visible. */
 val LocalTripMapControls = staticCompositionLocalOf { true }
+val LocalTripMapCaptureGestures = staticCompositionLocalOf { false }
 val LocalTripMapPendingPoint = staticCompositionLocalOf<com.gust4av033.appcopilotomoto.RoutePoint?> { null }
 val LocalTripMapLongPress = staticCompositionLocalOf<((Double, Double) -> Unit)?> { null }
 val LocalTripMapRenderer = staticCompositionLocalOf<TripMapRenderer> { TripMapRenderer { session, now, online ->
@@ -496,6 +497,7 @@ private fun NativeTripMap(session: TripMapSession, now: Long, online: Boolean) {
     val mapDestination = LocalTripMapDestination.current
     val focusDestination = LocalTripMapFocusDestination.current
     val mapControls = LocalTripMapControls.current
+    val captureGestures = LocalTripMapCaptureGestures.current
     val pendingPoint = LocalTripMapPendingPoint.current
     val longPress = LocalTripMapLongPress.current
     val pinColor = colors.primary.toArgb()
@@ -532,6 +534,14 @@ private fun NativeTripMap(session: TripMapSession, now: Long, online: Boolean) {
             }
             Box(Modifier.fillMaxSize()) {
                 AndroidView(factory = { controller.view }, update = {
+                    it.setOnTouchListener(if (captureGestures) android.view.View.OnTouchListener { view, event ->
+                        when (event.actionMasked) {
+                            android.view.MotionEvent.ACTION_DOWN -> view.parent?.requestDisallowInterceptTouchEvent(true)
+                            android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL ->
+                                view.parent?.requestDisallowInterceptTouchEvent(false)
+                        }
+                        false
+                    } else null)
                     with(density) {
                         controller.setChromeInsets(cameraInsets.calculateLeftPadding(layoutDirection).roundToPx(),
                             cameraInsets.calculateTopPadding().roundToPx(), cameraInsets.calculateRightPadding(layoutDirection).roundToPx(),

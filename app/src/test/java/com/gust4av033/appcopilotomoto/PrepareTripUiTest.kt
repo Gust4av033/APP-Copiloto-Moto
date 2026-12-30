@@ -96,6 +96,19 @@ class PrepareTripUiTest {
         assertEquals(destination, external)
     }
 
+    @Test fun ownRouterOffersExplicitTripStartFromPreparedDestination() {
+        var starts = 0
+        var calculations = 0
+        app(prepared().copy(roadRoutingLocalAvailable = true), CopilotActions(
+            onToggleTrip = { starts++ }, onCalculateRoadRoute = { calculations++ }
+        ), scale = 2f)
+        val start = compose.onNodeWithText("Iniciar viaje para calcular la ruta").performScrollTo()
+        assertEquals(0, starts)
+        start.assertIsEnabled().performClick()
+        assertEquals(1, starts)
+        assertEquals(0, calculations)
+    }
+
     @Test fun activeSessionShowsOwnDestinationWithoutFabricatingEta() {
         val active = destination.copy(label = "Destino de la sesión")
         app(CopilotUiState(
