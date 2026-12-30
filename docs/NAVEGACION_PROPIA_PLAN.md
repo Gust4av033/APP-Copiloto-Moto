@@ -153,6 +153,54 @@ un dispositivo y no había una imagen de emulador utilizable. En el S22+,
 probar además ruta sin red, cancelación, destino cambiado en cálculo,
 GPS revocado y punto fuera de cobertura.
 
+### Servidor opcional · prueba local y conexión de APP
+
+El motor local usa el grafo incluido en el teléfono. Sirve para calcular
+sin conexión y conserva las coordenadas en el dispositivo. Para actualizar
+ese grafo se necesita distribuir un paquete nuevo. El servidor calcula en
+otra máquina y puede usar una región mayor o un grafo actualizado sin
+reinstalar APP. Usa conexión de datos y recibe el origen, el destino y la IP
+de la solicitud. No recibe etiquetas, audio, historial ni identificador de
+sesión. Usar servidor tampoco agrega tráfico en vivo por sí solo.
+
+Para el desarrollo en Windows se añadió
+`tools/valhalla/local_route_server.py`. Usa el mismo Valhalla 3.6.3 y el grafo
+del laboratorio. Escucha exclusivamente en `127.0.0.1` y expone el
+`POST /route` de APP. Fija el perfil de moto, limita la petición, evita
+guardar solicitudes y devuelve errores de cobertura. El ejecutable Valhalla
+3.6.3 publicado para este Windows no arrancó en modo HTTP, por eso la prueba
+usa los bindings Python y el mismo motor nativo.
+
+```powershell
+uv run --script tools/valhalla/local_route_server.py "$probeDir/valhalla.json"
+```
+
+En otra consola, para probar con coordenadas públicas del laboratorio:
+
+```powershell
+$example = Get-Content "$probeDir/eastbound.json" -Raw | ConvertFrom-Json
+Invoke-RestMethod http://127.0.0.1:8002/route -Method Post -ContentType application/json -Body ($example.request | ConvertTo-Json -Depth 8)
+```
+
+La prueba HTTP devolvió 3,474 y 6,635 km para las dos direcciones, con
+geometría y estimaciones iguales a las del cálculo directo. También verificó
+fuera de cobertura, perfil incorrecto, límite de tamaño y endpoint
+desconocido. El proceso de prueba se cerró al terminar. Es una herramienta
+de laboratorio y no se expone al teléfono ni a Internet.
+[Instalación y herramientas de Valhalla](https://valhalla.github.io/valhalla/start/installation/)
+[Contrato oficial de cálculo vial](https://valhalla.github.io/valhalla/api/route/api-reference/)
+
+Para usar un servidor desde el teléfono, se necesita un host alcanzable con
+HTTPS y certificado confiable. La receta Docker de abajo prepara el proceso
+Valhalla en loopback. En un host propio, publicar solo la API detrás de un
+proxy HTTPS con acceso restringido. Con la URL base disponible, entrar en
+Mapa → detalle de ruta → «Configurar servidor opcional», escribir la URL
+HTTPS sin `/route`, ingresar la revisión del grafo, aceptar el perfil beta
+y autorizar el envío. Al desactivar el consentimiento APP vuelve al motor
+local. Si el servidor falla, APP avisa para que el usuario elija el cambio
+de modo. Queda pendiente un host HTTPS autorizado para hacer esta prueba en
+el S22+. La entrega del servidor de laboratorio no modifica el APK.
+
 ---
 
 Actualización: 5 de diciembre de 2026. Rama `codex/valhalla-ruta-propia`, creada

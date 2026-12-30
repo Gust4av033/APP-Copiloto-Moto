@@ -39,6 +39,7 @@ a otros módulos o fases.
 | A. Contexto conversacional | Primer caso conectado | Referencia de batería por sesión, con caducidad, aclaración y cancelación |
 | B. Herramientas | Primer caso de lectura | Batería de Android con fuente y vigencia. Faltan herramientas para el modelo |
 | Navegación propia | Cálculo integrado en Android | Valhalla Mobile y grafo de El Salvador incluidos. Botón de ruta, geometría y estimación inicial. Pendiente prueba física |
+| Servidor opcional | API probada en loopback | Ambas rutas coinciden con el grafo local. Pendiente un endpoint HTTPS para el teléfono |
 | C. Modelo local | Primera prueba en Windows | Gemma 4 E2B real respondió en cuatro casos. Pendiente integración Android y medición con casco |
 | D. Diálogo/audio integrado | Pendiente | Reutilizar ConversationAudioCycle y TripVoiceService |
 | E. Personalidad básica | Pendiente | Memoria temporal; adaptación persistente fuera de esta fase |
@@ -87,6 +88,9 @@ La integración Android produjo los APK Campo, Playstore Debug e
 instrumentación. Pasaron 52 pruebas por variante. La comprobación de
 interfaz revisó modo oscuro y claro con escala al 200 %. La huella del
 grafo dentro de ambos APK coincide con la fuente empaquetada.
+La rama `feature/copiloto-ia-contexto` se publicó con el commit `4e27e14`.
+La [prueba de servidor](NAVEGACION_PROPIA_PLAN.md#servidor-opcional--prueba-local-y-conexión-de-app)
+usa HTTP en loopback. El endpoint HTTPS para el S22+ requiere un host accesible.
 
 Pendiente físico: regresión S22+/casco de la versión actual; cuando exista LLM,
 mediciones de rendimiento y convivencia con navegación/audio. No se declararon
