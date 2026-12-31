@@ -7,6 +7,7 @@ import com.gust4av033.appcopilotomoto.presentation.theme.DayColors
 import com.gust4av033.appcopilotomoto.presentation.theme.NightColors
 import com.gust4av033.appcopilotomoto.presentation.theme.StormGlass
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
+import com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,6 +23,26 @@ class SettingsContrastTest {
             assertTrue(ratio(Glass.rideInk, surface) >= 7.0)
             assertTrue(ratio(Glass.rideMuted, surface) >= 4.5)
             assertTrue(ratio(Glass.rideWarning, surface) >= 4.5)
+        }
+    }
+
+    @Test fun everyPaletteKeepsTextReadableInLightAndDark() {
+        assertTrue(CopilotColorTheme.parse(null) == CopilotColorTheme.NEUTRAL)
+        assertTrue(CopilotColorTheme.parse("unknown") == CopilotColorTheme.NEUTRAL)
+        for (theme in CopilotColorTheme.entries) {
+            theme.actionColors.forEach { assertTrue(theme.name, ratio(Color.White, it) >= 4.5) }
+            for (dark in listOf(false, true)) {
+                val colors = theme.scheme(dark)
+                val backdrop = theme.glows(dark).fold(theme.backdrop(dark)) { base, glow ->
+                    glow.copy(alpha = StormGlass.GlowAlpha).compositeOver(base)
+                }
+                val alpha = if (dark) StormGlass.NightStrongAlpha else StormGlass.DayStrongAlpha
+                val glass = theme.tint(dark).copy(alpha = alpha).compositeOver(backdrop)
+                assertTrue(theme.name, ratio(colors.onSurface, glass) >= 4.5)
+                assertTrue(theme.name, ratio(colors.onSurfaceVariant, glass) >= 4.5)
+                assertTrue(theme.name, ratio(colors.onPrimary, colors.primary) >= 4.5)
+                assertTrue(theme.name, ratio(colors.onPrimaryContainer, colors.primaryContainer) >= 4.5)
+            }
         }
     }
     @Test fun dayTextIsReadableOverGlassAndButtonSurfaces() {

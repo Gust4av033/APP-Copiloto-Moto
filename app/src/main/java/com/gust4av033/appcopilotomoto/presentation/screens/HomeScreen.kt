@@ -23,6 +23,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.pluralStringResource
@@ -50,6 +51,7 @@ import com.gust4av033.appcopilotomoto.presentation.components.FullScreenTripMap
 import com.gust4av033.appcopilotomoto.presentation.components.GlassChip
 import com.gust4av033.appcopilotomoto.presentation.components.GlassIconButton
 import com.gust4av033.appcopilotomoto.presentation.components.HoldToStopButton
+import com.gust4av033.appcopilotomoto.presentation.components.HomeVoiceControl
 import com.gust4av033.appcopilotomoto.presentation.components.IconTile
 import com.gust4av033.appcopilotomoto.presentation.components.MapSearchSheet
 import com.gust4av033.appcopilotomoto.presentation.components.QuickLink
@@ -102,11 +104,12 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
                 HomeSession(state, gpsChip, audioLabel,
                     onStatus = { sheetOpen = true }, onToggleTrip = actions.onToggleTrip,
                     onOpenTrip = { onNavigate(CopilotScreen.TRIP) })
+                HomeVoiceControl(state, actions)
                 androidx.compose.material3.HorizontalDivider(color = Glass.outline())
                 Text(stringResource(R.string.home_dashboard_search_title),
                     style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
                 ActionButton(stringResource(R.string.home_dashboard_search_action),
-                    tone = if (state.tripActive) ActionTone.SECONDARY else ActionTone.PRIMARY,
+                    tone = ActionTone.SECONDARY,
                     iconRes = R.drawable.ic_search, enabled = manualAllowed,
                     disabledReason = stringResource(R.string.map_search_moving),
                     modifier = Modifier.fillMaxWidth().testTag("home_search"),
@@ -223,7 +226,7 @@ private fun HomeSession(
         verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                CockpitSignal(state)
+                if (LocalDensity.current.fontScale < 1.5f) CockpitSignal(state)
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(stringResource(if (state.tripActive) R.string.home_map_chip_session_active
                         else R.string.home_map_chip_session_stopped), style = MaterialTheme.typography.titleLarge)

@@ -259,6 +259,9 @@ class MainActivity : ComponentActivity() {
     }
     private var developerConfirmationRequested by mutableStateOf(false)
     private var standaloneCommand by mutableStateOf(false)
+    private var standaloneVoiceReady by mutableStateOf(false)
+    private var standaloneFromPanel = false
+    private var copilotColorTheme by mutableStateOf(com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme.NEUTRAL)
     private var configurationNotice by mutableStateOf("")
     private var microphoneGranted by mutableStateOf(false)
     private var bluetoothGranted by mutableStateOf(false)
@@ -605,6 +608,7 @@ class MainActivity : ComponentActivity() {
         developerDiagnosticsUnlocked = settingsStore.developerDiagnosticsUnlocked()
         installedVersion = runCatching { packageManager.getPackageInfo(packageName, 0).versionName.orEmpty() }
             .getOrNull()?.takeIf(String::isNotBlank) ?: BuildConfig.VERSION_NAME
+        copilotColorTheme = com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme.read(this)
         firstRunGuideVisible = !getSharedPreferences("ui_settings", MODE_PRIVATE)
             .getBoolean("first_run_guide_completed", false)
         manualActivationOnly = getSharedPreferences("ui_settings", MODE_PRIVATE)
@@ -703,6 +707,8 @@ class MainActivity : ComponentActivity() {
             notificationsGranted = notificationsGranted,
             callsGranted = callsGranted,
             standaloneListening = standaloneCommand && listening,
+            standaloneVoiceReady = standaloneVoiceReady,
+            colorTheme = copilotColorTheme,
             interactionPhase = TripTestState.interactionPhase,
             sessionProblem = TripTestState.sessionProblem,
             tripActive = TripTestState.running,
@@ -1004,6 +1010,20 @@ class MainActivity : ComponentActivity() {
                         getString(R.string.settings_basic_help), report))
                 },
                 onCancelStandaloneCommand = ::cancelVoiceTest,
+                onStartStandaloneCommand = {
+                    if (!audioBusy()) {
+                        voiceMessage = ""
+                        requestAudioPermissions {
+                            if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                                startAssistantCommand(fromPanel = true)
+                            }
+                        }
+                    }
+                },
+                onColorThemeChange = { theme ->
+                    copilotColorTheme = theme
+                    com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme.save(this, theme)
+                },
                 onToggleTrip = { if (TripTestState.running) stopTripTest() else requestTripPermissions() },
                 onManualTripCommand = ::requestManualTripCommand,
                 onCancelPendingApp = ::cancelPendingApp,
@@ -1705,6 +1725,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         if (buttonProbeActive) buttonProbe.stop("Prueba detenida al salir de APP; controles multimedia liberados.")
+        if (standaloneFromPanel) cancelVoiceTest()
         super.onStop()
     }
 
@@ -1976,9 +1997,11 @@ class MainActivity : ComponentActivity() {
         }
     }
 
-    private fun startAssistantCommand() {
+    private fun startAssistantCommand(fromPanel: Boolean = false) {
         if (audioBusy()) return
+        standaloneFromPanel = fromPanel
         standaloneCommand = true
+        standaloneVoiceReady = false
         startVoiceCommand(fromWake = false)
     }
 
@@ -1999,12 +2022,14 @@ class MainActivity : ComponentActivity() {
             speech.listenOnce(onState = { state ->
                 if (listening) when (state) {
                     SpeechCaptureState.READY -> {
+                        standaloneVoiceReady = standaloneCommand
                         voiceMessage = "Reconocedor listo. Decí una orden de música, volumen o abrir aplicación."
                         if (fromWake) wakeMessage = "Reconocedor listo: decí la orden ahora."
                     }
                     // El motor puede confundir música o ruido con voz: no es una orden reconocida.
                     SpeechCaptureState.SPEECH_ONSET -> Unit
                     SpeechCaptureState.RESTARTING -> {
+                        standaloneVoiceReady = false
                         voiceMessage = "Reabriendo confirmación tras silencio; esperá a que esté lista."
                     }
                 }
@@ -2019,6 +2044,8 @@ class MainActivity : ComponentActivity() {
                 testReadyCue.cancel()
                 listening = false
                 standaloneCommand = false
+                standaloneVoiceReady = false
+                standaloneFromPanel = false
                 val elapsed = SystemClock.elapsedRealtime() - start
                 val routed = outcome.getOrNull()?.let(MinimalIntentRouter::route)
                 lastTestCommand = routed?.toCommandUi()
@@ -2118,6 +2145,8 @@ class MainActivity : ComponentActivity() {
         speech.cancel()
         listening = false
         standaloneCommand = false
+        standaloneVoiceReady = false
+        standaloneFromPanel = false
         voiceMessage = "Escucha cancelada; no se ejecutó ninguna acción."
         if (wakeEnabled) scheduleWakeResume(2_000L)
     }

@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.gust4av033.appcopilotomoto.presentation.components.GlassIconButton
 import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
+import com.gust4av033.appcopilotomoto.presentation.components.HomeShortcutBar
 import com.gust4av033.appcopilotomoto.presentation.components.PageIndicator
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassMode
@@ -124,7 +125,7 @@ fun CopilotApp(
     if (!LocalInspectionMode.current) {
         BackHandler(enabled = visibleScreen != CopilotScreen.HOME, onBack = navigateBack)
     }
-    CopilotTheme {
+    CopilotTheme(colorTheme = state.colorTheme) {
         if (state.developerConfirmationRequested) AlertDialog(
             onDismissRequest = actions.onCancelDeveloper,
             title = { Text(stringResource(R.string.settings_developer_confirm_title)) },
@@ -171,7 +172,8 @@ fun CopilotApp(
                             }
                         }
                     }
-                    GlassPanel(modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(), mode = GlassMode.LITE,
+                    if (visibleScreen == CopilotScreen.HOME) HomeShortcutBar(navigate)
+                    else GlassPanel(modifier = Modifier.padding(horizontal = 12.dp).fillMaxWidth(), mode = GlassMode.LITE,
                         shape = MaterialTheme.shapes.large) {
                     val density = LocalDensity.current
                     CompositionLocalProvider(LocalDensity provides Density(density.density,

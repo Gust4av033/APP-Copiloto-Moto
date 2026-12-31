@@ -1,15 +1,20 @@
 package com.gust4av033.appcopilotomoto
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.unit.Density
 import com.gust4av033.appcopilotomoto.presentation.CopilotApp
 import com.gust4av033.appcopilotomoto.presentation.CopilotScreen
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.AudioDevicesUi
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
+import com.gust4av033.appcopilotomoto.presentation.SettingsSection
+import com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -17,6 +22,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowDialog
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk=[35], qualifiers="w360dp-h800dp-night")
@@ -36,6 +43,97 @@ class HomeDashboardUiTest {
             CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density, scale)) {
                 CopilotApp(state, screen, navigate, actions)
             }
+        }
+    }
+
+    @Test fun voicePanelOpensWithoutCaptureAndStartsOnlyOnExplicitTap() {
+        var requested = 0
+        var canceled = 0
+        val voice = mutableStateOf(CopilotUiState(colorTheme = CopilotColorTheme.RED))
+        compose.setContent {
+            CopilotApp(voice.value, CopilotScreen.HOME, {}, CopilotActions(
+                onStartStandaloneCommand = {
+                    requested++
+                    voice.value = voice.value.copy(standaloneListening = true, standaloneVoiceReady = true, listening = true)
+                },
+                onCancelStandaloneCommand = {
+                    canceled++
+                    voice.value = voice.value.copy(standaloneListening = false, standaloneVoiceReady = false, listening = false)
+                }
+            ))
+        }
+        compose.onNodeWithTag("home_voice_open").performClick()
+        compose.runOnIdle { assertEquals(0, requested) }
+        compose.onNodeWithTag("home_voice_start").performClick()
+        compose.runOnIdle { assertEquals(1, requested) }
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.settings_voice_listening))
+            .assertIsDisplayed()
+        saveAppearance("voice-red-night", dialog = true)
+        compose.onNodeWithContentDescription(RuntimeEnvironment.getApplication().getString(R.string.copilot_voice_close))
+            .performClick()
+        compose.runOnIdle { assertEquals(1, canceled) }
+    }
+
+    @Test fun voicePanelUsesExistingTripCommandOnlyWhenReady() {
+        var requests = 0
+        val trip = mutableStateOf(CopilotUiState(tripActive = true))
+        compose.setContent {
+            CopilotApp(trip.value, CopilotScreen.HOME, {}, CopilotActions(
+                onManualTripCommand = { requests++ },
+                onStartStandaloneCommand = { error("A trip must keep the existing audio session") }
+            ))
+        }
+        compose.onNodeWithTag("home_voice_open").performClick()
+        compose.onNodeWithTag("home_voice_start").assertIsNotEnabled()
+        compose.runOnIdle { assertEquals(0, requests); trip.value = trip.value.copy(commandReady = true) }
+        compose.onNodeWithTag("home_voice_start").performClick()
+        compose.runOnIdle { assertEquals(1, requests) }
+    }
+
+    @Test fun appearanceSelectsARealThemeAndHomeRendersEachPalette() {
+        val state = mutableStateOf(CopilotUiState())
+        val screen = mutableStateOf(CopilotScreen.SETTINGS)
+        compose.setContent {
+            CopilotApp(state.value, screen.value, { screen.value = it }, CopilotActions(
+                onColorThemeChange = { state.value = state.value.copy(colorTheme = it) }
+            ), initialSettingsSection = SettingsSection.APPEARANCE)
+        }
+        val context = RuntimeEnvironment.getApplication()
+        val orange = compose.onNodeWithText(context.getString(R.string.theme_orange))
+        orange.performClick().assertIsSelected()
+        compose.runOnIdle { assertEquals(CopilotColorTheme.ORANGE, state.value.colorTheme) }
+        saveAppearance("settings-orange-night")
+        compose.runOnIdle { screen.value = CopilotScreen.HOME }
+        CopilotColorTheme.entries.forEach { theme ->
+            compose.runOnIdle { state.value = state.value.copy(colorTheme = theme) }
+            compose.onNodeWithTag("nav_home").assertIsSelected()
+            saveAppearance("home-${theme.name.lowercase()}-night")
+        }
+    }
+
+    @Test fun compactHomeBarAndVoicePanelFitLargeText() {
+        RuntimeEnvironment.setQualifiers("w320dp-h740dp-notnight")
+        RuntimeEnvironment.setFontScale(2f)
+        app(state = CopilotUiState(colorTheme = CopilotColorTheme.GREEN), scale = 2f)
+        compose.onNodeWithTag("nav_home").assertIsDisplayed().assertIsSelected()
+        saveAppearance("home-green-day-200")
+        compose.onNodeWithTag("home_voice_open").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithTag("home_voice_open").performClick()
+        compose.onNodeWithTag("home_voice_start").assertIsDisplayed()
+        saveAppearance("voice-green-day-200", dialog = true)
+    }
+
+    private fun saveAppearance(name: String, dialog: Boolean = false) {
+        compose.runOnIdle {
+            val window = if (dialog) checkNotNull(ShadowDialog.getLatestDialog()).window
+                else (compose as AndroidComposeTestRule<*, *>).activity.window
+            val view = checkNotNull(window).decorView
+            val bitmap = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
+            view.draw(android.graphics.Canvas(bitmap))
+            val file = File("build/reports/copilot-appearance/$name.png")
+            file.parentFile?.mkdirs()
+            file.outputStream().use { bitmap.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+            bitmap.recycle()
         }
     }
 

@@ -678,7 +678,7 @@ private fun RideMapDockButton(
     val fill = when {
         !enabled -> Brush.verticalGradient(listOf(colors.surfaceVariant, colors.surfaceVariant))
         destructive -> Brush.verticalGradient(listOf(Glass.destructiveTop, Glass.destructiveBottom))
-        primary -> Brush.verticalGradient(listOf(Glass.primaryTop, Glass.primaryBottom))
+        primary -> Brush.verticalGradient(Glass.primaryGradient())
         else -> Brush.verticalGradient(listOf(Glass.surface(), colors.secondaryContainer))
     }
     val foreground = when {

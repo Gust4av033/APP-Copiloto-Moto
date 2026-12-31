@@ -47,7 +47,7 @@ internal fun CockpitButton(label: String, icon: Int?, modifier: Modifier = Modif
     val fill = when {
         !enabled -> listOf(colors.surfaceVariant, colors.surface)
         destructive -> listOf(Glass.destructiveTop, Glass.destructiveBottom)
-        primary -> listOf(Glass.primaryTop, Glass.primaryBottom)
+        primary -> Glass.primaryGradient()
         selected -> listOf(colors.secondaryContainer, colors.primaryContainer)
         else -> listOf(colors.surfaceVariant, colors.surface)
     }

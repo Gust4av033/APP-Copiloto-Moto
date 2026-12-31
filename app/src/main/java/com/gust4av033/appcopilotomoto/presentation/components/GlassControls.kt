@@ -90,7 +90,7 @@ fun PageIndicator(page: Int, count: Int, modifier: Modifier = Modifier) {
                         center = Offset(size.width / 2f, size.height / 2f), radius = size.width),
                         radius = size.width, center = Offset(size.width / 2f, size.height / 2f))
                 }.clip(CircleShape)
-                .background(if (active) Brush.horizontalGradient(listOf(Glass.primaryTop, Glass.accent()))
+                .background(if (active) Brush.horizontalGradient(listOf(Glass.primaryGradient().first(), Glass.accent()))
                     else Brush.linearGradient(listOf(MaterialTheme.colorScheme.outline,
                         MaterialTheme.colorScheme.outline))))
         }

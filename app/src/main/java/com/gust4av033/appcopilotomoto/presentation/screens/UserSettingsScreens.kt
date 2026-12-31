@@ -1,6 +1,13 @@
 package com.gust4av033.appcopilotomoto.presentation.screens
 
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -9,6 +16,7 @@ import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Slider
@@ -30,6 +38,8 @@ import com.gust4av033.appcopilotomoto.TripGreetingMode
 import com.gust4av033.appcopilotomoto.TripGreetingSettings
 import com.gust4av033.appcopilotomoto.presentation.*
 import com.gust4av033.appcopilotomoto.presentation.components.*
+import com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme
+import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 
 fun LazyListScope.SettingsScreen(
     state: CopilotUiState, actions: CopilotActions, section: SettingsSection,
@@ -352,6 +362,26 @@ fun LazyListScope.BasicDiagnosticsScreen(state: CopilotUiState, actions: Copilot
 }
 
 private fun LazyListScope.AppearanceSettings(state: CopilotUiState, actions: CopilotActions) {
+            item(key = "appearance_color") {
+                SectionCard(stringResource(R.string.theme_title)) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(Glass.sectionGap),
+                        verticalArrangement = Arrangement.spacedBy(Glass.sectionGap)
+                    ) {
+                        CopilotColorTheme.entries.forEach { theme ->
+                            FilterChip(
+                                selected = state.colorTheme == theme,
+                                onClick = { actions.onColorThemeChange(theme) },
+                                label = { Text(stringResource(theme.labelRes)) },
+                                leadingIcon = {
+                                    Box(Modifier.size(Glass.themeSwatchSize).background(theme.swatch, CircleShape))
+                                },
+                                modifier = Modifier.heightIn(min = Glass.minTouchTarget)
+                            )
+                        }
+                    }
+                }
+            }
 
             item(key = "SettingsScreen_2") {
                 SectionCard(stringResource(R.string.overlay_settings_title)) {

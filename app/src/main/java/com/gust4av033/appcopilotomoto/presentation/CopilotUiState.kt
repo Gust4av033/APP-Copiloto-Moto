@@ -8,6 +8,7 @@ import com.gust4av033.appcopilotomoto.NavigationDestination
 import com.gust4av033.appcopilotomoto.TargetDestination
 import com.gust4av033.appcopilotomoto.TripCallPhase
 import com.gust4av033.appcopilotomoto.parseCoordinates
+import com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme
 
 enum class CopilotScreen(val titleRes: Int, val iconRes: Int, val inMainNavigation: Boolean = true) {
     HOME(R.string.nav_home, R.drawable.ic_home),
@@ -113,6 +114,8 @@ data class CopilotUiState(
     val callsGranted: Boolean = false,
     val configurationNotice: String = "",
     val standaloneListening: Boolean = false,
+    val standaloneVoiceReady: Boolean = false,
+    val colorTheme: CopilotColorTheme = CopilotColorTheme.NEUTRAL,
     val interactionPhase: com.gust4av033.appcopilotomoto.TripInteractionPhase = com.gust4av033.appcopilotomoto.TripInteractionPhase.PREPARING,
     val sessionProblem: Boolean = false,
     val tripActive: Boolean = false,
@@ -290,6 +293,8 @@ data class CopilotActions(
     val onOpenAppPermissions: () -> Unit = {},
     val onCopyBasicDiagnostics: (String) -> Unit = {},
     val onCancelStandaloneCommand: () -> Unit = {},
+    val onStartStandaloneCommand: () -> Unit = {},
+    val onColorThemeChange: (CopilotColorTheme) -> Unit = {},
     val onToggleTrip: () -> Unit = {},
     val onForgetNavigationRequest: () -> Unit = {},
     val onNavigationProviderChange: (String) -> Unit = {},

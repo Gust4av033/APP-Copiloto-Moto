@@ -233,3 +233,28 @@ prueba identificado en pantalla.
 Prueba física pendiente en el S22+: girar el teléfono con la sesión activa,
 comprobar que el mapa y el navegador siguen accesibles, y verificar la parada
 intencionada y la recuperación del audio.
+
+## Prueba de temas y panel de voz en Inicio
+
+`test/ui-temas-copiloto` parte de `fix/prepare-trip-route-ui` en `7c3b2fb`
+e incorpora el ajuste horizontal de Detener. El flujo Preparar viaje,
+la ruta local y el ETA siguen usando el estado de esa base.
+
+| Capacidad | UI | Verificación |
+| --- | --- | --- |
+| Color de la app | Ajustes → Casco → Apariencia ofrece Neutro, Verde, Azul, Naranja, Rojo y Gris. Neutro es la opción inicial. El color se guarda en el teléfono y respeta el claro u oscuro del sistema. | `SettingsContrastTest` cubre las seis paletas y `HomeDashboardUiTest` comprueba la selección y el cambio de aspecto. |
+| Atajos | Inicio muestra la pestaña activa en una cápsula y conserva los cinco destinos. | `HomeDashboardUiTest` comprueba los destinos y la barra con fuente al 200 %. |
+| Hablar con el copiloto | Inicio abre un panel propio con halo estático y estado de voz. La orden corta usa los permisos por función. Durante el viaje, el panel envía la orden manual al servicio activo cuando está listo. | `HomeDashboardUiTest` cubre apertura sin captura, pulsación explícita, bloqueo con audio ocupado, cierre de la orden corta y vista al 200 %. |
+
+El tema colorea el vidrio LITE y la acción principal de la burbuja nativa.
+La burbuja y la notificación mantienen sus textos y estados, y el panel
+nuevo se presenta solo en Inicio. La orden corta iniciada desde el panel se
+cancela al cerrarlo o al salir de APP. Durante una sesión de viaje el
+servicio sigue gestionando la orden, el audio y el navegador.
+
+Full Debug compiló y pasaron las 61 pruebas de Inicio, contraste, Preparar
+viaje, Mapa y ruta local. Se revisaron las seis paletas en Inicio, el panel
+de voz oscuro y las vistas claras de Inicio y del panel con fuente al 200 %.
+
+Queda pendiente comprobar en el S22+ el permiso por función, la escucha con
+casco, la recuperación de música y el contraste de la burbuja sobre Waze.

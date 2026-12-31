@@ -138,7 +138,7 @@ fun ActionButton(label: String, enabled: Boolean = true, primary: Boolean = fals
         !active -> Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surfaceVariant,
             MaterialTheme.colorScheme.surfaceVariant))
         resolved == ActionTone.DESTRUCTIVE -> Brush.verticalGradient(listOf(Glass.destructiveTop, Glass.destructiveBottom))
-        resolved == ActionTone.PRIMARY -> Brush.verticalGradient(listOf(Glass.primaryTop, Glass.primaryBottom))
+        resolved == ActionTone.PRIMARY -> Brush.verticalGradient(Glass.primaryGradient())
         resolved == ActionTone.TERTIARY -> Brush.verticalGradient(listOf(
             Glass.surface().copy(alpha = Glass.secondaryButtonAlpha), Glass.surface()))
         else -> Brush.verticalGradient(listOf(Glass.surface(), MaterialTheme.colorScheme.secondaryContainer.copy(alpha = Glass.secondaryButtonAlpha)))

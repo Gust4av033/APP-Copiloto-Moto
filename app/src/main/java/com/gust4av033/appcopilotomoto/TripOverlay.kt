@@ -73,6 +73,7 @@ class TripOverlay(
     private var expanded = false
     private var draggingWindow = false
     private var lastConfiguration: Configuration? = null
+    private var colorTheme = com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme.NEUTRAL
     private var snapshot: TripOverlaySnapshot? = null
     private var failed = false
     private val margin get() = dp(8)
@@ -87,8 +88,11 @@ class TripOverlay(
         if (failed) return
         runCatching {
             snapshot = state
+            val selectedTheme = com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme.read(context)
+            val themeChanged = selectedTheme != colorTheme
+            colorTheme = selectedTheme
             if (view == null) attach()
-            else if (lastConfiguration != context.resources.configuration ||
+            else if (themeChanged || lastConfiguration != context.resources.configuration ||
                 (!expanded && (observerShown != observerVisible() || observerOnRight != anchor.right))) buildContent()
             updateState()
             if (!draggingWindow) position()
@@ -143,7 +147,7 @@ class TripOverlay(
         root.removeAllViews()
         lastConfiguration = Configuration(context.resources.configuration)
         val (_, contentColor) = colors()
-        root.background = if (expanded) OverlayGlassStyle.panel(context, night()) else null
+        root.background = if (expanded) OverlayGlassStyle.panel(context, night(), colorTheme) else null
         root.clipToOutline = expanded
         root.setPadding(if (expanded) dp(12) else 0, if (expanded) dp(8) else 0,
             if (expanded) dp(12) else 0, if (expanded) dp(10) else 0)
@@ -170,7 +174,7 @@ class TripOverlay(
                     ellipsize = TextUtils.TruncateAt.END
                     gravity = Gravity.CENTER_VERTICAL
                     setPadding(dp(10), dp(4), dp(10), dp(4))
-                    background = OverlayGlassStyle.panel(context, night())
+                    background = OverlayGlassStyle.panel(context, night(), colorTheme)
                     isClickable = true
                     isFocusable = true
                     setOnClickListener { expanded = true; buildContent(); updateState(); position() }
@@ -298,7 +302,7 @@ class TripOverlay(
             icon.setBounds(0, 0, dp(if (compact) 18 else 22), dp(if (compact) 18 else 22))
             setCompoundDrawablesRelative(icon, null, null, null)
         }
-        background = OverlayGlassStyle.button(context, night(), primary)
+        background = OverlayGlassStyle.button(context, night(), primary, colorTheme)
         minHeight = dp(if (compact) 48 else 52)
         minWidth = 0
         stateListAnimator = null

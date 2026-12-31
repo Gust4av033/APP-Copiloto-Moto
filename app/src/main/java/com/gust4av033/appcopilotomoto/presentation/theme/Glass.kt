@@ -211,6 +211,15 @@ object Glass {
     val emptyStateIconSize = 56.dp
     val minTouchTarget = 48.dp
     val panelPadding = 20.dp
+    val homeDockInset = 12.dp
+    val homeDockHeight = 56.dp
+    val voiceHaloSize = 144.dp
+    val voiceHaloCore = 40.dp
+    val themeSwatchSize = 16.dp
+    const val voiceHaloDots = 72
+    const val voiceHaloInnerRadius = .73f
+    const val voiceHaloMiddleRadius = .84f
+    const val voiceHaloOuterRadius = .95f
     const val selectedSurfaceAlpha = .72f
     const val chipUnselectedAlpha = .52f
     const val pageGlowAlpha = .30f
@@ -221,9 +230,15 @@ object Glass {
     val destructiveTop = Color(0xFF81394F)
     val destructiveBottom = Color(0xFF4E203A)
 
-    @Composable fun surface(strong: Boolean = false): Color = if (LocalGlassDark.current)
-        StormGlass.NightTint.copy(alpha = if (strong) StormGlass.NightStrongAlpha else StormGlass.NightAlpha)
-    else StormGlass.DayTint.copy(alpha = if (strong) StormGlass.DayStrongAlpha else StormGlass.DayAlpha)
+    @Composable fun primaryGradient(): List<Color> = LocalCopilotColorTheme.current.actionColors
+
+    @Composable fun surface(strong: Boolean = false): Color {
+        val dark = LocalGlassDark.current
+        val alpha = if (dark) {
+            if (strong) StormGlass.NightStrongAlpha else StormGlass.NightAlpha
+        } else if (strong) StormGlass.DayStrongAlpha else StormGlass.DayAlpha
+        return LocalCopilotColorTheme.current.tint(dark).copy(alpha = alpha)
+    }
 
     const val heroGlowAlpha = .10f
     const val nightReflectionAlpha = .07f
@@ -233,13 +248,13 @@ object Glass {
     const val iconTintAlpha = .18f
 
     @Composable fun outline(): Color = if (LocalGlassDark.current)
-        Color(CopilotPalette.Lightning).copy(alpha = .18f) else Color.White.copy(alpha = .62f)
+        accent().copy(alpha = .24f) else Color.White.copy(alpha = .62f)
 
     @Composable fun rim(): Brush = Brush.linearGradient(if (LocalGlassDark.current) listOf(
-        Color(0xFFB1D8FF).copy(alpha = .28f), Color(0xFFB1D8FF).copy(alpha = .055f),
-        Color(CopilotPalette.Lightning).copy(alpha = .14f)
+        accent().copy(alpha = .28f), Color.White.copy(alpha = .055f),
+        accent().copy(alpha = .14f)
     ) else listOf(Color.White.copy(alpha = .85f), Color.White.copy(alpha = .22f),
-        Color(0xFF5786BA).copy(alpha = .18f)))
+        accent().copy(alpha = .18f)))
 
     @Composable fun iconTint(): Color = MaterialTheme.colorScheme.primary.copy(alpha = iconTintAlpha)
 
@@ -254,21 +269,22 @@ internal val LocalGlassBackdrop = staticCompositionLocalOf<GlassBackdrop?> { nul
 @Composable
 fun CopilotBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Unit = {}) {
     val dark = LocalGlassDark.current
+    val theme = LocalCopilotColorTheme.current
     val travel = LocalCockpitTravel.current
     var sceneSize by remember { mutableStateOf(IntSize.Zero) }
     var sceneOrigin by remember { mutableStateOf(Offset.Zero) }
-    val sharp = remember(sceneSize, dark, travel) {
+    val sharp = remember(sceneSize, dark, travel, theme) {
         if (travel || sceneSize.width == 0 || sceneSize.height == 0) null else {
             val bitmap = Bitmap.createBitmap(sceneSize.width, sceneSize.height, Bitmap.Config.ARGB_8888)
-            paintScene(AndroidCanvas(bitmap), bitmap.width.toFloat(), bitmap.height.toFloat(), dark)
+            paintScene(AndroidCanvas(bitmap), bitmap.width.toFloat(), bitmap.height.toFloat(), dark, theme)
             bitmap.asImageBitmap()
         }
     }
-    val small = remember(sceneSize, dark, travel) {
+    val small = remember(sceneSize, dark, travel, theme) {
         if (travel || sceneSize.width == 0 || sceneSize.height == 0) null else {
             val bitmap = Bitmap.createBitmap((sceneSize.width / 8).coerceAtLeast(1),
                 (sceneSize.height / 8).coerceAtLeast(1), Bitmap.Config.ARGB_8888)
-            paintScene(AndroidCanvas(bitmap), bitmap.width.toFloat(), bitmap.height.toFloat(), dark)
+            paintScene(AndroidCanvas(bitmap), bitmap.width.toFloat(), bitmap.height.toFloat(), dark, theme)
             bitmap.asImageBitmap()
         }
     }
@@ -276,7 +292,7 @@ fun CopilotBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Un
         .onGloballyPositioned { sceneOrigin = it.positionInWindow() }) {
         Canvas(Modifier.fillMaxSize()) {
             if (sharp != null) drawImage(sharp)
-            else drawRect(if (dark) StormGlass.NightBackdrop else StormGlass.DayBackdrop)
+            else drawRect(theme.backdrop(dark))
         }
         CompositionLocalProvider(LocalGlassBackdrop provides small?.let { GlassBackdrop(it, sceneSize, sceneOrigin) }) {
             content()
@@ -284,10 +300,10 @@ fun CopilotBackdrop(modifier: Modifier = Modifier, content: @Composable () -> Un
     }
 }
 
-private fun paintScene(canvas: AndroidCanvas, w: Float, h: Float, dark: Boolean) {
+private fun paintScene(canvas: AndroidCanvas, w: Float, h: Float, dark: Boolean, theme: CopilotColorTheme) {
     val p = Paint(Paint.ANTI_ALIAS_FLAG)
-    canvas.drawColor((if (dark) StormGlass.NightBackdrop else StormGlass.DayBackdrop).toArgb())
-    val colors = if (dark) StormGlass.NightGlows else StormGlass.DayGlows
+    canvas.drawColor(theme.backdrop(dark).toArgb())
+    val colors = theme.glows(dark)
     val glows = listOf(
         Triple(Offset(w * .82f, h * .12f), w * 1.22f, colors[0]),
         Triple(Offset(w * -.20f, h * .48f), w * .96f, colors[1]),
@@ -301,7 +317,7 @@ private fun paintScene(canvas: AndroidCanvas, w: Float, h: Float, dark: Boolean)
     }
     // A quiet vertical light falloff gives the scene depth without a decorative shape.
     p.shader = AndroidLinearGradient(0f, 0f, 0f, h, intArrayOf(
-        Color.Transparent.toArgb(), (if (dark) Color(CopilotPalette.Midnight).copy(alpha = .36f)
+        Color.Transparent.toArgb(), (if (dark) theme.backdrop(true).copy(alpha = .36f)
             else Color.White.copy(alpha = .16f)).toArgb(), Color.Transparent.toArgb()
     ), floatArrayOf(0f, .64f, 1f), Shader.TileMode.CLAMP)
     canvas.drawRect(0f, 0f, w, h, p)
@@ -317,6 +333,8 @@ fun GlassPanel(modifier: Modifier = Modifier, strong: Boolean = false,
     val travel = LocalCockpitTravel.current
     val backdrop = LocalGlassBackdrop.current
     val rim = Glass.rim()
+    val tint = Glass.surface(strong)
+    val accent = Glass.accent()
     var panelPosition by remember { mutableStateOf(Offset.Zero) }
     val decorated = modifier
         .onGloballyPositioned { panelPosition = it.positionInWindow() }
@@ -331,20 +349,18 @@ fun GlassPanel(modifier: Modifier = Modifier, strong: Boolean = false,
                 drawImage(backdrop.bitmap, srcOffset = IntOffset(sourceX, sourceY), srcSize = IntSize(sourceW, sourceH),
                     dstSize = IntSize(size.width.roundToInt(), size.height.roundToInt()), filterQuality = FilterQuality.Medium)
             }
-            drawRect(if (dark) StormGlass.NightTint.copy(alpha = if (strong)
-                StormGlass.NightStrongAlpha else StormGlass.NightAlpha) else StormGlass.DayTint.copy(alpha = if (strong)
-                StormGlass.DayStrongAlpha else StormGlass.DayAlpha))
+            drawRect(tint)
             if (strong && !travel) {
                 val anchor = Offset(size.width * .84f, size.height * .12f)
                 drawRect(Brush.radialGradient(
-                    listOf(Color(CopilotPalette.Electric).copy(alpha = Glass.heroGlowAlpha), Color.Transparent),
+                    listOf(accent.copy(alpha = Glass.heroGlowAlpha), Color.Transparent),
                     center = anchor, radius = size.width.coerceAtLeast(1f)))
             }
             // Edge light, rather than a white oval reflected across the labels.
             drawRect(Brush.verticalGradient(
                 0f to Color.White.copy(alpha = if (dark) Glass.nightReflectionAlpha else Glass.dayReflectionAlpha),
                 Glass.reflectionFalloff to Color.Transparent,
-                1f to Color(CopilotPalette.Electric).copy(alpha = Glass.nightLowerReflectionAlpha)))
+                1f to accent.copy(alpha = Glass.nightLowerReflectionAlpha)))
             drawContent()
         }
         .border(BorderStroke(Glass.rimWidth, rim), shape)

@@ -1,0 +1,16 @@
+<resources>
+    <string name="theme_title">Color de la app</string>
+    <string name="theme_neutral">Neutro</string>
+    <string name="theme_green">Verde</string>
+    <string name="theme_blue">Azul</string>
+    <string name="theme_orange">Naranja</string>
+    <string name="theme_red">Rojo</string>
+    <string name="theme_gray">Gris</string>
+    <string name="copilot_voice_title">Copiloto</string>
+    <string name="copilot_voice_open">Hablar con el copiloto</string>
+    <string name="copilot_voice_start">Tocar para hablar</string>
+    <string name="copilot_voice_preparing">Preparando el micrófono…</string>
+    <string name="copilot_voice_busy">El audio está en uso.</string>
+    <string name="copilot_voice_close">Cerrar panel de voz</string>
+    <string name="copilot_voice_microphone">Se solicitará acceso al micrófono al tocar Hablar.</string>
+</resources>

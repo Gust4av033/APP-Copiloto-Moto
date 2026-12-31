@@ -430,7 +430,7 @@
     <string name="settings_category_audio">Audio y dispositivos</string>
     <string name="settings_category_audio_hint">Casco, reproductor y conexión</string>
     <string name="settings_category_appearance">Apariencia</string>
-    <string name="settings_category_appearance_hint">Burbuja y pantalla durante el viaje</string>
+    <string name="settings_category_appearance_hint">Color de la app, burbuja y pantalla</string>
     <string name="settings_category_integrations">Integraciones</string>
     <string name="settings_category_integrations_hint">Mensajería, llamadas y aplicaciones</string>
     <string name="settings_category_navigation">Navegación</string>

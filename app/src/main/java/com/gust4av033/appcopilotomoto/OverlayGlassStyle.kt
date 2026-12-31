@@ -7,17 +7,22 @@ import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.graphics.drawable.RippleDrawable
 import android.graphics.drawable.StateListDrawable
+import androidx.compose.ui.graphics.toArgb
 import com.gust4av033.appcopilotomoto.presentation.theme.CopilotPalette
+import com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme
 
 /** Vidrio pintado: no captura ni desenfoca el contenido de otras aplicaciones. */
 internal object OverlayGlassStyle {
     private fun dp(context: Context, value: Int) = value * context.resources.displayMetrics.density
 
-    fun panel(context: Context, night: Boolean): LayerDrawable {
+    fun panel(context: Context, night: Boolean, theme: CopilotColorTheme): LayerDrawable {
+        val fill = if (theme == CopilotColorTheme.BLUE) {
+            if (night) CopilotPalette.OverlayNight else CopilotPalette.OverlayDay
+        } else intArrayOf(theme.tint(night).copy(alpha = .96f).toArgb(), theme.backdrop(night).copy(alpha = .95f).toArgb())
         val base = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            if (night) CopilotPalette.OverlayNight else CopilotPalette.OverlayDay).apply {
+            fill).apply {
             cornerRadius = dp(context, 24)
-            setStroke(dp(context, 1).toInt().coerceAtLeast(1), if (night) 0x4079DDFF else 0xA6FFFFFF.toInt())
+            setStroke(dp(context, 1).toInt().coerceAtLeast(1), if (night) theme.swatch.copy(alpha = .44f).toArgb() else 0xA6FFFFFF.toInt())
         }
         val reflection = GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
             CopilotPalette.OverlayReflection).apply { cornerRadius = dp(context, 23) }
@@ -27,12 +32,16 @@ internal object OverlayGlassStyle {
         }
     }
 
-    fun button(context: Context, night: Boolean, primary: Boolean): RippleDrawable {
+    fun button(context: Context, night: Boolean, primary: Boolean, theme: CopilotColorTheme): RippleDrawable {
+        val fill = when {
+            primary -> theme.actionColors.map { it.toArgb() }.toIntArray()
+            theme == CopilotColorTheme.BLUE -> if (night) CopilotPalette.OverlaySecondaryNight else CopilotPalette.OverlaySecondaryDay
+            else -> intArrayOf(theme.tint(night).toArgb(), theme.backdrop(night).toArgb())
+        }
         val normal = GradientDrawable(GradientDrawable.Orientation.TL_BR,
-            if (primary) CopilotPalette.OverlayPrimary
-            else if (night) CopilotPalette.OverlaySecondaryNight else CopilotPalette.OverlaySecondaryDay).apply {
+            fill).apply {
             cornerRadius = dp(context, 16)
-            setStroke(dp(context, 1).toInt().coerceAtLeast(1), if (primary) 0x8079DDFF.toInt() else 0x4579DDFF)
+            setStroke(dp(context, 1).toInt().coerceAtLeast(1), theme.swatch.copy(alpha = if (primary) .58f else .30f).toArgb())
         }
         val disabled = GradientDrawable().apply {
             cornerRadius = dp(context, 16)
