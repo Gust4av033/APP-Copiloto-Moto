@@ -194,3 +194,10 @@ prueba física están en [el plan de navegación](NAVEGACION_PROPIA_PLAN.md#eta-
 El mapa mantiene el dibujo de la ruta local durante la sesión y retira la ETA
 si el GPS pierde calidad. Inicio y Preparar viaje presentan estimaciones viales.
 La llegada confirmada usa el mismo cierre visible que la cancelación manual.
+
+
+Campo muestra el modelo experimental en Ajustes, Navegación y Destinos,
+Integraciones. La tarjeta usa los controles del tema para descargar,
+pausar y retomar. El estado de instalación diferencia descargas
+incompletas, verificación, falta de espacio y errores de conexión.
+Iniciar viaje pausa la descarga y evita competir con mapa y audio.

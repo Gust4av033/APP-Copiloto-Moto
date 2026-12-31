@@ -93,3 +93,62 @@ vuelve por el casco. Activar de nuevo y probar «¿Y ahora?» dentro y fuera de 
 ventana de 30 segundos. Repetir después de «Cancelar», después de otra orden y
 en un viaje nuevo. Revisar la misma fase de voz en Viaje, burbuja y notificación
 con Waze al frente.
+
+
+## Piloto de contexto vial en Campo
+
+Con un viaje activo y el modelo preparado, activá el micrófono habitual
+y decí «Copiloto, ¿cómo va mi ruta?», «Copiloto, ¿cuánto falta para llegar?»
+o «Copiloto, ¿me desvié?». El prefijo activa consultas de solo lectura.
+Las órdenes reconocidas por APP conservan su prioridad.
+
+El prompt vial v1 entrega el estado y las cifras actuales a Gemma 4 E2B
+mediante LiteRT-LM 0.21.0, con CPU, contexto de 4 096 tokens, razonamiento
+desactivado y hasta 16 tokens de respuesta. Gemma elige ETA, RUTA, DESVIO
+o RESUMEN. APP valida esa etiqueta y relee el estado antes de hablar. La
+entrada lleva una pregunta de texto y un resumen sin coordenadas,
+trazado, historial o identificador de viaje. Las ETA vencidas y simuladas
+quedan sin cifras. Las respuestas usan el ciclo de audio existente. Silencio
+cancela la consulta. Tras 15 segundos, error o ausencia del archivo, APP
+informa el estado y usa una respuesta vial determinista. Viaje, burbuja
+y notificación conservan la fase compartida de procesamiento.
+
+En Campo, abrí **Ajustes → Navegación y Destinos → Integraciones →
+Gemma 4 E2B** y pulsá **Descargar Gemma**. La descarga usa HTTPS y la
+revisión indicada arriba. APP muestra progreso, permite pausar y
+reanudar, y pausa al iniciar un viaje. Si Android cierra el proceso,
+el próximo inicio permite reanudar desde el archivo parcial. El modelo
+ocupa 2,48 GB y APP reserva espacio adicional para la caché del motor.
+Se verifica tamaño y SHA-256 antes de publicar el archivo en el
+almacenamiento privado. El modelo instalado se conserva al actualizar
+el APK con la misma variante y firma. La distribución Playstore conserva
+sus comandos habituales.
+
+Para la prueba física, iniciar detenido y probar con y sin el modelo.
+Consultar al seguir la ruta y repetir con GPS perdido o durante un
+recálculo. Pulsar Silencio durante inferencia. Con música y casco,
+verificar una sola recuperación de audio y que el navegador externo siga
+al frente. Medir arranque en frío, consultas repetidas y memoria antes de
+ampliar a otras variantes.
+
+
+Verificación del piloto. Compilaron Full FieldTest y Playstore Debug.
+Pasaron 41 pruebas focalizadas, incluidas ETA caducada y simulada, desvío,
+recálculo y rechazo de salida fuera del contrato. Se verificó que el JNI
+de LiteRT-LM está en Campo para ARM64 y x86-64. El primer intento falló
+por un corte al descargar desde Google Maven. El reintento usó los AAR
+oficiales de la misma versión en un repositorio local temporal para la
+verificación, sin cambios de repositorios en el proyecto.
+
+En Windows, Gemma 4 E2B con LiteRT-LM 0.21.0 y el mismo prompt acertó tres
+consultas sintéticas: ETA con ruta, desvío durante recálculo y ETA sin GPS.
+La validación de respuestas y cifras pertenece a APP. La inferencia
+Android y el ciclo de voz con casco quedan pendientes de prueba física.
+
+
+Verificación del instalador. Compilaron Full FieldTest y Playstore Debug
+y pasaron 12 pruebas focalizadas. La descarga publicada respondió por
+rangos desde el comienzo y un desplazamiento de reanudación. El tamaño
+y SHA-256 coinciden con el artefacto de laboratorio. Se revisaron las
+capturas del control en oscuro al 100 % y claro al 200 %. La instalación
+completa y la inferencia con casco requieren prueba en el S22.

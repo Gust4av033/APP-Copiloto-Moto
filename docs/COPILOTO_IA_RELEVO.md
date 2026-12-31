@@ -9,11 +9,11 @@ Implementar la fase de copiloto IA descrita en el
 un seguimiento de batería con el servicio de voz. La primera prueba de modelo
 usa Gemma 4 E2B con LiteRT-LM.
 
-Prioridad actual del propietario: implementar navegación propia antes de
-conectar Gemma al viaje. Mantener el seguimiento de batería y la evaluación
-de Gemma ya realizados. El trabajo inmediato es el motor vial con OSM y su
-contexto de progreso, maniobras, estimaciones y desvío.
-[Plan de navegación propia](NAVEGACION_PROPIA_PLAN.md#prioridad-vigente-para-el-copiloto-ia)
+El propietario confirmó en el S22 la navegación local y el cierre por
+llegada. El incremento actual conecta el resumen vial al piloto de Gemma
+local de Campo. La inferencia integrada con el casco requiere validación
+física nueva.
+[Plan de navegación propia](NAVEGACION_PROPIA_PLAN.md)
 
 Aclaración del usuario: este prompt cubre solo esta fase y su continuidad.
 Las reglas generales se revisarán en otra ocasión; se consultan en AGENTS.md
@@ -40,7 +40,7 @@ a otros módulos o fases.
 | B. Herramientas | Primer caso de lectura | Batería de Android con fuente y vigencia. Faltan herramientas para el modelo |
 | Navegación propia | Cálculo integrado en Android | Valhalla local con ETA en vivo, recálculo y recepción de destinos compartidos. Pendiente validación física |
 | Servidor opcional | API probada en loopback | Ambas rutas coinciden con el grafo local. Pendiente un endpoint HTTPS para el teléfono |
-| C. Modelo local | Primera prueba en Windows | Gemma 4 E2B real respondió en cuatro casos. Pendiente integración Android y medición con casco |
+| C. Modelo local | Piloto en Campo | Gemma elige la consulta vial. APP relee y expresa el dato. Prueba física pendiente |
 | D. Diálogo/audio integrado | Pendiente | Reutilizar ConversationAudioCycle y TripVoiceService |
 | E. Personalidad básica | Pendiente | Memoria temporal; adaptación persistente fuera de esta fase |
 | F. Validación integral | Pendiente | Requiere implementación y evidencia nueva |
@@ -57,16 +57,12 @@ a otros módulos o fases.
 
 ## Próximo paso ejecutable
 
-1. Ejecutar `probeLocalRoad` en el S22+ y probar el flujo de cálculo y dibujo
-   con sesión real, sin red. Ver el [procedimiento](NAVEGACION_PROPIA_PLAN.md#motor-local-integrado-en-android).
-2. Verificar ETA, recálculo y destinos compartidos en el S22+. El progreso y
-   desvío ya llegan al Context Engine. La ruta local se conserva durante
-   la sesión y el viaje se cierra tras confirmar la llegada detenida.
-   Atributos de la calle y próxima
-   maniobra quedan pendientes.
-3. Retomar la integración del proveedor Gemma con ese contexto validado.
-   La [primera entrega](COPILOTO_IA_PRIMER_INCREMENTO.md) conserva los datos
-   medidos en Windows y el guion pendiente para el S22+.
+1. Descargar el modelo desde Ajustes de Campo según el
+   [procedimiento del piloto](COPILOTO_IA_PRIMER_INCREMENTO.md#piloto-de-contexto-vial-en-campo).
+2. En el S22 con casco, medir primera respuesta y consultas repetidas,
+   confirmar los casos sin GPS y durante recálculo, y probar Silencio.
+3. Continuar con referencias conversacionales de ruta y fuentes confiables
+   de maniobra y calle dentro de la misma fase.
 
 ## Evidencia y pendientes
 
@@ -98,3 +94,16 @@ usa HTTP en loopback. El endpoint HTTPS para el S22+ requiere un host accesible.
 Pendiente físico: regresión S22+/casco de la versión actual; cuando exista LLM,
 mediciones de rendimiento y convivencia con navegación/audio. No se declararon
 bloqueos técnicos nuevos durante la preparación documental.
+
+
+El piloto vial de Campo compiló junto con Playstore Debug. Pasaron 41
+pruebas focalizadas. En Windows se verificó el prompt de ruta con Gemma
+real en tres consultas sintéticas. ADB no mostró un dispositivo conectado
+para validar el piloto de voz. Ver el procedimiento del piloto para el
+modelo y los casos físicos pendientes.
+
+Campo instala Gemma desde Ajustes. GemmaModelDownload guarda el avance
+privado, reanuda por rango y verifica la huella del archivo antes de
+habilitar inferencia. Iniciar viaje pausa la instalación. El S22 deberá
+probar descarga completa, pausa y reanudación, persistencia tras
+actualizar el APK, e inferencia con casco.

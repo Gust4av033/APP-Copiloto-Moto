@@ -1,5 +1,13 @@
 package com.gust4av033.appcopilotomoto
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Notification
@@ -58,6 +66,9 @@ class TripVoiceService : Service() {
         private const val TRIP_END_NOTIFICATION_ID = 106
     }
 
+    private val routeCopilotScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var routeCopilotJob: Job? = null
+    private var routeCopilotDeadline: Runnable? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
     private val followUpGate = FollowUpCaptureGate(
@@ -298,6 +309,19 @@ class TripVoiceService : Service() {
         }
         if (intent?.action == ACTION_SILENCE) {
             conversationContext.clear()
+            if (routeCopilotDeadline != null) {
+                cancelRouteCopilot()
+                val cycle = ++generation
+                conversationEndCause = ConversationAudioCycle.End.CANCELLED
+                TripTestState.status = getString(R.string.route_copilot_cancelled)
+                updateNotification(TripTestState.status)
+                detector?.let { provider ->
+                    schedule(VoiceInteractionTiming.RECOVERY_MS) {
+                        if (active && detector === provider && generation == cycle) startDetector(provider)
+                    }
+                }
+                return START_NOT_STICKY
+            }
             if (callConfirmation.pending) {
                 callConfirmation.cancel()
                 val cycle = ++generation
@@ -418,6 +442,7 @@ class TripVoiceService : Service() {
         mainHandler.removeCallbacks(overlayTick)
         mainHandler.post(overlayTick)
         TripTestState.running = true
+        GemmaModelDownload.pause()
         TripNavigationState.beginSession(NavigationPreferences.consumeNextTripDestination(this))
         conversationContext.clear()
         greetingPendingSessionId = TripNavigationState.context.sessionId
@@ -621,6 +646,7 @@ class TripVoiceService : Service() {
             conversationEndCause = ConversationAudioCycle.End.TIMED_OUT
             conversationContext.clear()
             val cycle = ++generation
+            cancelRouteCopilot()
             callConfirmation.cancel()
             followUpGate.cancel()
             songCaptureToken = null
@@ -692,6 +718,7 @@ class TripVoiceService : Service() {
     }
 
     private fun startDetector(provider: WakeWordProvider) {
+        cancelRouteCopilot()
         buttonCoordinator?.beforeCapture()
         if (greetingPendingSessionId != null && TripGreetingSettings.selected(this) == TripGreetingMode.SILENT) {
             greetingOnce.claim(greetingPendingSessionId)
@@ -1074,13 +1101,20 @@ class TripVoiceService : Service() {
             if (outcome.isFailure) conversationEndCause = ConversationAudioCycle.End.ERROR
             TripTestState.lastRoutedCommand = if (heard != null) command else null
             val intent = command.intent
+            val routeQuestion = if (BuildConfig.BUILD_TYPE == "fieldTest" && intent == TestIntent.UNKNOWN)
+                TripRouteCopilot.question(heard) else null
             if (intent == TestIntent.CANCEL) conversationEndCause = ConversationAudioCycle.End.CANCELLED
             if (heard != null) TripTestState.record(this,
-                if (intent == TestIntent.UNKNOWN) PipelineEvent.INTENT_UNKNOWN else PipelineEvent.INTENT_RESOLVED)
+                if (intent == TestIntent.UNKNOWN && routeQuestion == null) PipelineEvent.INTENT_UNKNOWN else PipelineEvent.INTENT_RESOLVED)
             val cancelledApp = intent == TestIntent.CANCEL && pendingApp != null
             // Una orden nueva reemplaza cualquier apertura que aún estaba pendiente.
             if (intent != TestIntent.OPEN_APP && intent != TestIntent.NAVIGATE && intent != TestIntent.SEARCH_PLACE && intent != TestIntent.OPEN_CONTACT_CHAT && intent != TestIntent.DRAFT_CONTACT_MESSAGE) {
                 clearPendingApp()
+            }
+            if (routeQuestion != null) {
+                conversationContext.clear()
+                answerRouteCopilot(provider, cycle, routeQuestion)
+                return@listenOnce
             }
             if (followUp == TripConversationContext.FollowUp.ASK_BATTERY) {
                 explainResolutionProblem(provider, cycle, getString(R.string.trip_follow_up_clarify))
@@ -1311,6 +1345,69 @@ class TripVoiceService : Service() {
     private fun isCurrentAppChoice(provider: WakeWordProvider, cycle: Int, token: String): Boolean =
         active && detector === provider && generation == cycle && appChoiceToken == token &&
             appRequests.current?.let { it.token == token && SystemClock.elapsedRealtime() < it.expiresAtMs } == true
+
+    private fun cancelRouteCopilot() {
+        routeCopilotDeadline?.let(mainHandler::removeCallbacks)
+        routeCopilotDeadline = null
+        routeCopilotJob?.cancel()
+        routeCopilotJob = null
+    }
+
+    private fun answerRouteCopilot(provider: WakeWordProvider, cycle: Int, question: String) {
+        val session = TripNavigationState.context.sessionId ?: return
+        fun brief(): TripRouteBrief {
+            val now = SystemClock.elapsedRealtime()
+            return TripRouteBrief.from(TripNavigationState.context.roadRouting,
+                TripContextCollector.routeCardSnapshot(this, nowElapsed = now), now)
+        }
+        fun deliver(selected: RouteTopic?, modelStatus: Int?) {
+            if (!active || detector !== provider || generation != cycle ||
+                TripNavigationState.context.sessionId != session) return
+            val answer = brief().answer(selected ?: TripRouteCopilot.fallbackTopic(question))
+            val message = modelStatus?.let { getString(it) + " " + answer } ?: answer
+            explainResolutionProblem(provider, cycle, message,
+                announcementStatus = getString(R.string.trip_context_speaking))
+        }
+
+        TripTestState.recognized++
+        TripTestState.save(this)
+        if (!TripRouteCopilot.installed(this) || !android.os.Process.is64Bit()) {
+            deliver(null, R.string.route_copilot_model_missing)
+            return
+        }
+        cancelRouteCopilot()
+        touchConversation()
+        TripTestState.status = getString(R.string.route_copilot_processing)
+        updateNotification(TripTestState.status)
+        val captured = brief()
+        val deadline = Runnable {
+            cancelRouteCopilot()
+            deliver(null, R.string.route_copilot_model_unavailable)
+        }
+        routeCopilotDeadline = deadline
+        mainHandler.postDelayed(deadline, TripRouteCopilot.TIMEOUT_MS)
+        routeCopilotJob = routeCopilotScope.launch {
+            val selected = withContext(Dispatchers.IO) {
+                try {
+                    TripRouteCopilot.provider(this@TripVoiceService)
+                        ?.selectTopic(TripRouteCopilot.prompt(question, captured))
+                        ?.let(TripRouteCopilot::topic)
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                } catch (_: LinkageError) {
+                    null
+                }
+            }
+            if (routeCopilotDeadline === deadline) {
+                mainHandler.removeCallbacks(deadline)
+                routeCopilotDeadline = null
+                routeCopilotJob = null
+                deliver(selected, R.string.route_copilot_model_unavailable.takeIf { selected == null })
+            }
+        }
+    }
 
     private fun explainResolutionProblem(provider: WakeWordProvider, cycle: Int, message: String,
         announcementStatus: String = "Escuchá la aclaración · Silencio disponible") {
@@ -1944,6 +2041,7 @@ class TripVoiceService : Service() {
 
     private fun stopSession(reason: String, expected: Boolean = false) {
         if (closing) return
+        cancelRouteCopilot()
         conversationContext.clear()
         val callWasDispatched = callPending
         val cycleWasActive = conversationCycle.current != null
@@ -2272,7 +2370,7 @@ class TripVoiceService : Service() {
                 notice.addAction(android.R.drawable.ic_menu_view, "Abrir ${target.label}", launch)
             }
         }
-        if (draftCaptureToken != null || appChoiceToken != null || callConfirmation.pending || (callPromptLazy.isInitialized() && callPrompt.isAnnouncing())) {
+        if (routeCopilotDeadline != null || draftCaptureToken != null || appChoiceToken != null || callConfirmation.pending || (callPromptLazy.isInitialized() && callPrompt.isAnnouncing())) {
             val silence = PendingIntent.getService(this, 4,
                 Intent(this, TripVoiceService::class.java).setAction(ACTION_SILENCE),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
@@ -2288,6 +2386,8 @@ class TripVoiceService : Service() {
     }
 
     override fun onDestroy() {
+        cancelRouteCopilot()
+        routeCopilotScope.cancel()
         followUpGate.cancel()
         greetingTask?.let(mainHandler::removeCallbacks)
         greetingTask = null

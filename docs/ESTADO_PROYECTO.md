@@ -16,7 +16,7 @@ APP es un asistente conversacional manos libres para motociclistas. Los módulos
 | Mantenimiento | Planes configurables, vencimientos visuales, historial y costos; sin intervalos inventados ni avisos de voz espontáneos. |
 | Bitácora | Gastos, anotaciones, filtros y estadísticas por moto. |
 | OBD-II | Experimental, opcional, solo lectura, Bluetooth Classic/SPP con adaptador emparejado, sin conexión durante viaje. Compatibilidad física no acreditada aquí. |
-| Conversación abierta | Pendiente como experiencia completa: diálogo contextual, memoria temporal, herramientas y aclaraciones. |
+| Copiloto IA | Piloto de Campo con consulta vial local y descarga de Gemma desde Ajustes. Diálogo abierto y validación física del piloto pendientes. |
 | Seguimiento por voz | Primer caso de lectura de batería con referencia temporal por viaje. Ver [alcance y comprobaciones](COPILOTO_IA_PRIMER_INCREMENTO.md). |
 | Personalización | Pendientes voz natural avanzada, aprendizaje individual de expresiones y wake word arbitrario validado. |
 

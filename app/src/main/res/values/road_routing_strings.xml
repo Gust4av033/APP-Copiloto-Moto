@@ -54,4 +54,26 @@
     <string name="shared_destination_expanding">Resolviendo enlace…</string>
     <string name="shared_destination_expand_failed">No se pudo obtener el destino. Revisá la conexión o compartí la dirección o coordenadas.</string>
     <string name="road_route_arrived">Llegaste al destino.</string>
+    <string name="route_copilot_command">Copiloto local experimental · Decí «Copiloto, ¿cómo va mi ruta?» o preguntá por la llegada o el desvío.</string>
+    <string name="route_copilot_model_missing">El modelo local no está disponible en este teléfono.</string>
+    <string name="route_copilot_model_unavailable">El modelo local no respondió a tiempo o no pudo interpretar la pregunta.</string>
+    <string name="route_copilot_processing">Copiloto local · consultando el viaje…</string>
+    <string name="route_copilot_cancelled">Consulta del copiloto cancelada. El viaje sigue activo.</string>
+    <string name="gemma_title">Gemma 4 E2B · copiloto local</string>
+    <string name="gemma_unsupported">Esta configuración del teléfono no admite el modelo de Campo.</string>
+    <string name="gemma_install_help">Instalalo una vez para usar el copiloto experimental en el teléfono.</string>
+    <string name="gemma_downloading">Descargando Gemma · %1$d %%</string>
+    <string name="gemma_verifying">Verificando el archivo de Gemma…</string>
+    <string name="gemma_pausing">Pausando y guardando el avance…</string>
+    <string name="gemma_paused">Descarga pausada · %1$d %% guardado</string>
+    <string name="gemma_installed">Instalado. Activá la escucha durante un viaje y decí «Copiloto, ¿cómo va mi ruta?».</string>
+    <string name="gemma_storage">Falta espacio. Liberá almacenamiento para el modelo y su caché y volvé a intentar.</string>
+    <string name="gemma_network">No se pudo completar la descarga. Revisá la conexión y volvé a intentar.</string>
+    <string name="gemma_invalid">Falló la verificación del archivo. Volvé a descargarlo.</string>
+    <string name="gemma_download_source">Descarga de 2,48 GB desde Hugging Face. Usá Wi-Fi si querés evitar el consumo de datos móviles.</string>
+    <string name="gemma_parked">Terminá el viaje para instalar el modelo.</string>
+    <string name="gemma_download">Descargar Gemma</string>
+    <string name="gemma_pause">Pausar descarga</string>
+    <string name="gemma_resume">Reanudar descarga</string>
+    <string name="gemma_retry">Volver a intentar</string>
 </resources>

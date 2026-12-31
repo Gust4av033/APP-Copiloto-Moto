@@ -28,6 +28,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -647,6 +648,7 @@ class MainActivity : ComponentActivity() {
     /** Único puente entre el runtime de fase 1 y las pantallas Compose. */
     @Composable
     private fun AppUi() {
+        val gemmaDownload by GemmaModelDownload.state.collectAsState()
         LaunchedEffect(selectedScreen, tripLocationEnabled, tripLocationAvailable, TripRecordingState.mapSession.lastFix,
             nextTripDestination, nextTripTarget, TripNavigationState.context.ownDestination) {
             updateWeather()
@@ -779,6 +781,7 @@ class MainActivity : ComponentActivity() {
             wazeScreenGranted = wazeScreenGranted,
             wazeScreen = WazeScreenState.snapshot,
             navigationContext = TripNavigationState.context,
+            gemmaDownload = gemmaDownload,
             roadRoutingConfiguration = roadRoutingConfiguration,
             roadRoutingConsented = roadRoutingConsented,
             roadRoutingLocalAvailable = roadRoutingLocalAvailable,
@@ -847,6 +850,8 @@ class MainActivity : ComponentActivity() {
                 selectedScreen = if (it == CopilotScreen.TESTS && !developerEnabled) CopilotScreen.DIAGNOSTICS else it
             },
             actions = CopilotActions(
+                onDownloadGemma = { if (!audioBusy()) GemmaModelDownload.start(this@MainActivity) },
+                onPauseGemma = { GemmaModelDownload.pause() },
                 onWeatherEnabled = { enabled ->
                     if (!enabled) weatherController.enabled(false)
                     else if (!audioBusy()) disclose(DisclosureKind.WEATHER) {
@@ -1559,6 +1564,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onResume() {
+        GemmaModelDownload.refresh(this)
         super.onResume()
         roadRoutingConfiguration = RoadRoutingPreferences(this).configuration()
         roadRoutingConsented = RoadRoutingPreferences(this).consented()

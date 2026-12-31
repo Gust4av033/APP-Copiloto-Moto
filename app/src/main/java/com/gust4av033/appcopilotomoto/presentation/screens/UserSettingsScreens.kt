@@ -127,6 +127,10 @@ fun LazyListScope.SettingsScreen(
             }
         }
         SettingsSection.INTEGRATIONS -> {
+            if (com.gust4av033.appcopilotomoto.BuildConfig.BUILD_TYPE == "fieldTest") {
+                item("gemma_model") { GemmaDownloadCard(state.gemmaDownload, state.tripActive || state.busy,
+                    actions.onDownloadGemma, actions.onPauseGemma) }
+            }
             item("integrations") { IntegrationsCard(state, actions, includeNavigation = false) }
             item("calls_entry") { SettingsMenuRow(SettingsSection.CALLS, null) { onOpenSection(SettingsSection.CALLS) } }
             item("music_entry") { SettingsMenuRow(SettingsSection.AUDIO, null) { onOpenSection(SettingsSection.AUDIO) } }

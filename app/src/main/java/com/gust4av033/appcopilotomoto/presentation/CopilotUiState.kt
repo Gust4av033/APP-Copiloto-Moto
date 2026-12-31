@@ -183,6 +183,7 @@ data class CopilotUiState(
     val tripMap: com.gust4av033.appcopilotomoto.TripMapSession = com.gust4av033.appcopilotomoto.TripMapSession(),
     val tripHistory: TripHistoryUi = TripHistoryUi(),
     val mapOnlineEnabled: Boolean = false,
+    val gemmaDownload: com.gust4av033.appcopilotomoto.GemmaDownloadState = com.gust4av033.appcopilotomoto.GemmaDownloadState(),
     val roadRoutingConfiguration: com.gust4av033.appcopilotomoto.ValhallaConfiguration = com.gust4av033.appcopilotomoto.ValhallaConfiguration("", "", false),
     val roadRoutingConsented: Boolean = false,
     val roadRoutingLocalAvailable: Boolean = false,
@@ -251,6 +252,8 @@ fun CopilotUiState.preparedDestination(): TargetDestination? =
 
 /** La Activity adapta estas acciones al runtime existente. Los previews usan callbacks vacíos. */
 data class CopilotActions(
+    val onDownloadGemma: () -> Unit = {},
+    val onPauseGemma: () -> Unit = {},
     val onMapOnlineChange: (Boolean) -> Unit = {},
     val onOpenTripNavigator: () -> Unit = {},
     val onWeatherEnabled: (Boolean) -> Unit = {},
