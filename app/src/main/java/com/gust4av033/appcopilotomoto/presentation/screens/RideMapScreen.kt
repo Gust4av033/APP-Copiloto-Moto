@@ -99,8 +99,9 @@ internal fun RideMapScreen(
 
     BoxWithConstraints(modifier) {
         val landscape = maxWidth > maxHeight && maxWidth >= 520.dp
+        val sideDock = landscape && !state.tripActive
         val bottomMax = maxHeight * .44f
-        val statusMaxWidth = maxWidth - (if (landscape) Glass.mapLandscapeDockWidth else 0.dp) -
+        val statusMaxWidth = maxWidth - (if (sideDock) Glass.mapLandscapeDockWidth else 0.dp) -
             Glass.mapScreenInset * 2
         val mapArea: @Composable (Modifier, Boolean) -> Unit = { area, withDockInset ->
             Box(area.testTag("ride_map_viewport")) {
@@ -167,24 +168,29 @@ internal fun RideMapScreen(
             }
         }
         val dock: @Composable (Modifier) -> Unit = { area ->
-            RideDock(state, actions, mappedSession, now, navigate, stopped, area)
+            RideDock(state, actions, mappedSession, now, navigate, stopped, landscape, area)
         }
-        if (landscape) {
-            Row(Modifier.fillMaxSize()) {
-                mapArea(Modifier.weight(1f).fillMaxHeight(), false)
+        Row(Modifier.fillMaxSize()) {
+            Box(Modifier.weight(1f).fillMaxHeight()) {
+                mapArea(Modifier.fillMaxSize(), !sideDock)
+                if (!sideDock) {
+                    val dockWidth = if (landscape) Modifier.widthIn(max = Glass.mapActiveLandscapeDockMaxWidth)
+                        else Modifier
+                    dock(
+                        Modifier.align(if (landscape) Alignment.BottomEnd else Alignment.BottomCenter)
+                            .padding(horizontal = Glass.mapScreenInset, vertical = Glass.mapDockOuterInset)
+                            .then(dockWidth)
+                            .fillMaxWidth()
+                            .heightIn(max = bottomMax)
+                            .onSizeChanged { dockHeight = with(density) { it.height.toDp() } }
+                            .verticalScroll(rememberScrollState())
+                    )
+                }
+            }
+            if (sideDock) {
                 dock(Modifier.width(Glass.mapLandscapeDockWidth).fillMaxHeight()
                     .padding(Glass.mapScreenInset).verticalScroll(rememberScrollState()))
             }
-        } else {
-            mapArea(Modifier.fillMaxSize(), true)
-            dock(
-                Modifier.align(Alignment.BottomCenter)
-                    .padding(horizontal = Glass.mapScreenInset, vertical = Glass.mapDockOuterInset)
-                    .fillMaxWidth()
-                    .heightIn(max = bottomMax)
-                    .onSizeChanged { dockHeight = with(density) { it.height.toDp() } }
-                    .verticalScroll(rememberScrollState())
-            )
         }
     }
 
@@ -422,12 +428,15 @@ private fun RideDock(
     now: Long,
     navigate: (CopilotScreen) -> Unit,
     stopped: Boolean,
+    landscape: Boolean,
     modifier: Modifier
 ) {
     val largeFont = LocalDensity.current.fontScale >= 1.5f
     if (state.tripActive && !stopped) {
         Box(modifier.testTag("map_dock").clip(RoundedCornerShape(Glass.mapDockRadius))
-            .background(Brush.verticalGradient(listOf(Glass.rideSurface.copy(alpha = Glass.rideSurfaceAlpha), Glass.rideSurface)))) { ActiveDockContent(actions, mapped, now, largeFont) }
+            .background(Brush.verticalGradient(listOf(Glass.rideSurface.copy(alpha = Glass.rideSurfaceAlpha), Glass.rideSurface)))) {
+            ActiveDockContent(actions, mapped, now, largeFont, landscape)
+        }
         return
     }
     GlassPanel(
@@ -440,7 +449,7 @@ private fun RideDock(
                 Modifier.fillMaxWidth().padding(horizontal = Glass.mapDockPadding, vertical = Glass.mapDockVerticalPadding),
                 verticalArrangement = Arrangement.spacedBy(Glass.mapDockGap)
             ) {
-                if (state.tripActive) HoldToStopButton(Modifier.fillMaxWidth(), "map_stop", actions.onToggleTrip)
+                if (state.tripActive) HoldToStopButton(Modifier.fillMaxWidth(), "map_stop", onStop = actions.onToggleTrip)
                 else RideMapDockButton(
                     label = stringResource(R.string.map_start_short),
                     icon = R.drawable.ic_play,
@@ -484,7 +493,7 @@ private fun RideDock(
                     onClick = { navigate(CopilotScreen.MOTORCYCLE) },
                     modifier = Modifier.weight(1f).testTag("map_motorcycle")
                 )
-                if (state.tripActive) HoldToStopButton(Modifier.weight(2f), "map_stop", actions.onToggleTrip)
+                if (state.tripActive) HoldToStopButton(Modifier.weight(2f), "map_stop", onStop = actions.onToggleTrip)
                 else RideMapDockButton(
                     label = stringResource(R.string.map_start_short),
                     icon = R.drawable.ic_play,
@@ -510,12 +519,13 @@ private fun ActiveDockContent(
     actions: CopilotActions,
     mapped: TripMapSession,
     now: Long,
-    largeFont: Boolean
+    largeFont: Boolean,
+    landscape: Boolean
 ) {
     val speed = mapped.speedKmh(now)
     val speedText = speed?.let { String.format(Locale.getDefault(), "%.0f", it) }
         ?: stringResource(R.string.trip_map_no_value)
-    if (largeFont) {
+    if (largeFont && !landscape) {
         Column(
             Modifier.fillMaxWidth().padding(horizontal = Glass.mapDockPadding, vertical = Glass.mapDockVerticalPadding),
             verticalArrangement = Arrangement.spacedBy(Glass.mapDockGap)
@@ -530,8 +540,11 @@ private fun ActiveDockContent(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(Glass.mapDockGap)
         ) {
-            TripSpeedAction(speedText, Modifier.weight(1f))
-            HoldToStopButton(modifier = Modifier.weight(1f).testTag("map_stop"), testTagName = "map_stop", onStop = actions.onToggleTrip)
+            TripSpeedAction(speedText, Modifier.weight(if (landscape) .55f else 1f), unitBesideValue = landscape)
+            HoldToStopButton(
+                modifier = Modifier.weight(1f), testTagName = "map_stop",
+                compactIcon = landscape, onStop = actions.onToggleTrip
+            )
         }
     }
 }
@@ -539,8 +552,17 @@ private fun ActiveDockContent(
 @Composable
 private fun TripSpeedAction(
     speed: String,
-    modifier: Modifier
+    modifier: Modifier,
+    unitBesideValue: Boolean = false
 ) {
+    val speedValue: @Composable () -> Unit = {
+        Text(speed,
+            style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
+            color = Glass.rideInk, maxLines = 1)
+    }
+    val speedUnit: @Composable () -> Unit = {
+        Text(stringResource(R.string.map_speed_short), style = MaterialTheme.typography.labelSmall, color = Glass.rideMuted)
+    }
     Row(
         modifier.heightIn(min = Glass.mapDockButtonHeight)
             .testTag("map_speed"),
@@ -549,14 +571,17 @@ private fun TripSpeedAction(
     ) {
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Glass.mapStatusIconGap)) {
             Text(stringResource(R.string.map_speed_label), style = MaterialTheme.typography.labelMedium, color = Glass.rideMuted, maxLines = 1)
-            Text(
-                speed,
-                style = MaterialTheme.typography.displaySmall.copy(fontFeatureSettings = "tnum", fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
-                color = Glass.rideInk,
-                maxLines = 1
-            )
+            if (unitBesideValue) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Glass.mapStatusIconGap),
+                    itemVerticalAlignment = Alignment.CenterVertically
+                ) {
+                    speedValue()
+                    speedUnit()
+                }
+            } else speedValue()
         }
-        Text(stringResource(R.string.map_speed_short), style = MaterialTheme.typography.labelSmall, color = Glass.rideMuted)
+        if (!unitBesideValue) speedUnit()
     }
 }
 

@@ -208,3 +208,28 @@ presenta minutos y distancia vial en una segunda línea. El mismo panel
 presenta cálculo, pérdida de certeza GPS y recálculo con texto. Conserva
 la geometría y usa el vidrio LITE sin animaciones continuas ni controles
 que distraigan durante la marcha.
+
+## Prueba de Detener en horizontal
+
+La rama `test/ui-viaje-material3` aplica el patrón de diseño adaptable de
+Material 3 a los controles de sesión. El ancho disponible determina cuándo
+agrupar acciones y estado. Se reutilizan el tema Tormenta, los controles de
+sesión y sus áreas táctiles. [Guía de diseño adaptable](https://developer.android.com/develop/adaptive-apps/guides/use-window-size-classes).
+
+| Capacidad | UI | Prueba |
+| --- | --- | --- |
+| Detener desde Mapa | Durante una sesión, el mapa ocupa toda la ventana horizontal. Velocidad y Detener flotan abajo con un ancho de hasta 336 dp. La atribución y los controles se mantienen por encima del panel. | `TripMapUiTest` comprueba tamaño, posición y acceso al navegador en claro y oscuro con fuente al 100 % y 200 %. |
+| Detener desde Viaje | En una tarjeta ancha, el botón destructivo se coloca junto al estado de sesión y se ajusta al texto hasta 208 dp. | `TripMapUiTest.wideTripPlacesStopBesideSessionStatusAtLargeTextSize` verifica el botón y el evento de parada al 200 %. |
+
+Los controles siguen enviando los mismos eventos del estado compartido.
+El ajuste de tamaño se limita a Mapa y Viaje, así que burbuja, notificación,
+permisos, comandos y feedback de voz conservan su comportamiento.
+
+Full Debug compila y supera 43 pruebas focalizadas, incluido
+`SettingsContrastTest`. Se revisaron capturas de Compose en horizontal, en
+claro y oscuro al 100 % y 200 %. Las capturas de Mapa usan el renderizador de
+prueba identificado en pantalla.
+
+Prueba física pendiente en el S22+: girar el teléfono con la sesión activa,
+comprobar que el mapa y el navegador siguen accesibles, y verificar la parada
+intencionada y la recuperación del audio.
