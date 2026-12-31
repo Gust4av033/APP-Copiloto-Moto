@@ -58,6 +58,21 @@ class RoadProgressTest {
         }
     }
 
+    @Test fun arrivalRequiresSeveralStoppedFixesAtTheSelectedPin() {
+        val tracker = RoadArrivalTracker(plan.destination)
+        fun at(time: Long, speed: Float = 0f, latitude: Double = end.latitude): ContextValue<LocationSample> {
+            val reading = gps(latitude, end.longitude, time)
+            return reading.copy(value = reading.value.copy(speedMetersPerSec = speed))
+        }
+        assertFalse(tracker.arrived(at(2_000, speed = 6f), 2_000))
+        assertFalse(tracker.arrived(at(4_000), 4_000))
+        assertFalse(tracker.arrived(at(6_000, latitude = end.latitude + .001), 6_000))
+        assertFalse(tracker.arrived(at(8_000), 8_000))
+        assertFalse(tracker.arrived(at(8_000), 9_000))
+        assertFalse(tracker.arrived(at(10_000), 10_000))
+        assertTrue(tracker.arrived(at(12_000), 12_000))
+    }
+
     private fun gps(lat: Double, lon: Double, elapsed: Long, accuracy: Float = 5f, simulated: Boolean = false):
         ContextValue<LocationSample> {
         val fix = LocationSample(1_700_000_000_000 + elapsed, elapsed, lat, lon, null,

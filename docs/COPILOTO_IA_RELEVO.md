@@ -1,6 +1,6 @@
 # Copiloto IA — checkpoint operativo
 
-Última actualización: 30-12-2026. Actualizar en cada incremento significativo.
+Última actualización: 31-12-2026. Actualizar en cada incremento significativo.
 
 ## Objetivo activo
 
@@ -60,7 +60,9 @@ a otros módulos o fases.
 1. Ejecutar `probeLocalRoad` en el S22+ y probar el flujo de cálculo y dibujo
    con sesión real, sin red. Ver el [procedimiento](NAVEGACION_PROPIA_PLAN.md#motor-local-integrado-en-android).
 2. Verificar ETA, recálculo y destinos compartidos en el S22+. El progreso y
-   desvío ya llegan al Context Engine. Atributos de la calle y próxima
+   desvío ya llegan al Context Engine. La ruta local se conserva durante
+   la sesión y el viaje se cierra tras confirmar la llegada detenida.
+   Atributos de la calle y próxima
    maniobra quedan pendientes.
 3. Retomar la integración del proveedor Gemma con ese contexto validado.
    La [primera entrega](COPILOTO_IA_PRIMER_INCREMENTO.md) conserva los datos

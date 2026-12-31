@@ -190,3 +190,7 @@ usan el estado breve, con degradación cuando vence el GPS. El diálogo de
 destino compartido usa los controles del tema. Una dirección abre la hoja
 existente con el campo editable y exige búsqueda manual. Los estados y la
 prueba física están en [el plan de navegación](NAVEGACION_PROPIA_PLAN.md#eta-local-en-vivo-y-destinos-recibidos).
+
+El mapa mantiene el dibujo de la ruta local durante la sesión y retira la ETA
+si el GPS pierde calidad. Inicio y Preparar viaje presentan estimaciones viales.
+La llegada confirmada usa el mismo cierre visible que la cancelación manual.

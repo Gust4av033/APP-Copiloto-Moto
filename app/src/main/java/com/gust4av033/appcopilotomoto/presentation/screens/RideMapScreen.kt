@@ -116,7 +116,7 @@ internal fun RideMapScreen(
                         end = Glass.iconButtonSize + Glass.mapScreenInset * 2,
                         bottom = (if (withDockInset) dockHeight + Glass.mapDockOuterInset else 0.dp) + Glass.iconButtonSize + Glass.mapScreenInset),
                     LocalTripMapActive provides state.tripActive,
-                    LocalOwnRoadRoute provides if (gps && state.tripActive) validPlan else null,
+                    LocalOwnRoadRoute provides if (state.tripActive) validPlan else null,
                     LocalTripMapDestination provides state.preparedDestination(),
                     LocalTripMapPendingPoint provides pendingPoint,
                     LocalTripMapLongPress provides if (manualAllowed) ({ latitude, longitude ->
@@ -143,7 +143,7 @@ internal fun RideMapScreen(
                         modifier = Modifier.weight(1f).testTag("map_search")
                     )
                 }
-                validPlan?.takeIf { gps && state.tripActive }?.let {
+                validPlan?.takeIf { state.tripActive }?.let {
                     GlassPanel(Modifier.align(Alignment.TopStart).padding(start = Glass.mapScreenInset,
                         top = Glass.iconButtonSize + Glass.mapScreenInset * 2).widthIn(max = statusMaxWidth),
                         mode = GlassMode.LITE) {

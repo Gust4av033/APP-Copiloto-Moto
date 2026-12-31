@@ -104,7 +104,8 @@ internal object RoadRoutingRuntime {
             val live = TripNavigationState.context
             return live.sessionId == trip.sessionId && live.ownDestination == trip.ownDestination &&
                 live.ownDestinationSetAtElapsedMs == trip.ownDestinationSetAtElapsedMs &&
-                TripLocationAccess.available(app) && prefs.consented() == remote &&
+                TripLocationAccess.permission(app) && UserSettingsStore(app).tripLocationEnabled() &&
+                (!remote || TripLocationAccess.available(app)) && prefs.consented() == remote &&
                 (!remote || prefs.configuration() == config)
         }
         val engine = if (remote) ValhallaRoadRouteEngine(config, ::current) else LocalValhallaRoadRouteEngine(app)

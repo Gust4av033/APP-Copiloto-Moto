@@ -59,7 +59,7 @@ class PrepareTripUiTest {
             ContextSource.ANDROID_GPS, 1_000, now, 1f, 30_000))
     )
 
-    @Test fun previewShowsDestinationLinearDistanceAndNoInventedRoute() {
+    @Test fun previewShowsDestinationAndWaitsForRoadRoute() {
         var callbacks = 0
         app(prepared(), CopilotActions(
             onToggleTrip = { callbacks++ },
@@ -69,8 +69,7 @@ class PrepareTripUiTest {
 
         compose.onNodeWithTag("prepare_trip_destination").assertExists()
         compose.onNodeWithText("Plaza Central").assertExists()
-        compose.onNodeWithText("Distancia en línea recta", substring = true).assertExists()
-        compose.onNodeWithText("Es una distancia en línea recta, no una ruta vial.").assertExists()
+        compose.onNodeWithText("Distancia en línea recta", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Sin ruta vial calculada.").assertExists()
         compose.onNodeWithText("Estimación inicial", substring = true).assertDoesNotExist()
         compose.onNodeWithTag("prepare_trip_map").assertExists()

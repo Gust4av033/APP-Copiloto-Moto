@@ -122,7 +122,8 @@ internal object TripContextCollector {
                 nowEpoch, nowElapsed, 1f, 5_000)
         }
         return observedRoute.copy(location = gps, target = target, sessionDurationMs = session,
-            ownRoadProgress = gps?.let { trip.roadRouting.liveProgress(nowElapsed) })
+            ownRoadProgress = gps?.let { trip.roadRouting.liveProgress(nowElapsed) },
+            hasOwnDestination = trip.ownDestination != null)
     }
 
     internal fun locationSnapshot(context: Context, nowElapsed: Long): ContextValue<LocationSample>? =

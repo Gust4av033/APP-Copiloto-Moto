@@ -69,7 +69,7 @@ fun TripNavigationCard(context: TripNavigationContext, observed: TripContextSnap
         observed.sessionDurationMs.recent()?.value?.takeIf { it >= 60_000 }?.let {
             SupportingText(stringResource(R.string.trip_navigation_app_duration, it / 60_000))
         }
-        if (distance == null) {
+        if (distance == null && context.ownDestination == null) {
             val target = observed.target.recent()?.value
             if (target != null) {
                 val meters = observed.straightLineMeters(nowElapsed)

@@ -33,7 +33,6 @@ import com.gust4av033.appcopilotomoto.RoadRoutePlan
 import com.gust4av033.appcopilotomoto.RoadRouteStatus
 import com.gust4av033.appcopilotomoto.TargetDestination
 import com.gust4av033.appcopilotomoto.WeatherArea
-import com.gust4av033.appcopilotomoto.distanceMeters
 import com.gust4av033.appcopilotomoto.messageResource
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
 import com.gust4av033.appcopilotomoto.presentation.CopilotScreen
@@ -100,11 +99,6 @@ private fun PrepareTripBody(
     }
 
     val now = state.observedRouteAtElapsedMs
-    val gpsAllowed = state.tripLocationEnabled && state.tripLocationAvailable
-    val liveFix = state.tripMap.currentFix(now).takeIf { gpsAllowed }
-    val distance = liveFix?.let {
-        distanceMeters(it.latitude, it.longitude, target.latitude, target.longitude)
-    }
     val activeDestination = state.tripActive &&
         state.navigationContext.ownDestination == target
     val favorite = FavoriteDestinations.contains(state.placeSearchFavorites, target)
@@ -121,9 +115,6 @@ private fun PrepareTripBody(
             navigationAvailable = state.navigationAvailable,
             navigationProvider = state.navigationProvider.label,
             localRouteAvailable = state.roadEngineAvailable(),
-            distance = distance,
-            distanceAvailable = liveFix != null,
-            gpsAllowed = gpsAllowed,
             actions = actions
         )
         RouteSection(
@@ -176,9 +167,6 @@ private fun DestinationHero(
     navigationAvailable: Boolean,
     navigationProvider: String,
     localRouteAvailable: Boolean,
-    distance: Double?,
-    distanceAvailable: Boolean,
-    gpsAllowed: Boolean,
     actions: CopilotActions
 ) {
     GlassPanel(modifier = Modifier.fillMaxWidth().testTag("prepare_trip_destination"), strong = true) {
@@ -200,16 +188,6 @@ private fun DestinationHero(
             }
             SupportingText(stringResource(R.string.prepare_destination_coordinates,
                 String.format(Locale.US, "%.5f, %.5f", target.latitude, target.longitude)))
-            HorizontalDivider()
-            Text(stringResource(R.string.home_dashboard_destination_linear,
-                distance?.takeIf { it.isFinite() }?.let(::formatDistance) ?: "—"),
-                style = MaterialTheme.typography.titleMedium,
-                modifier = Modifier.testTag("prepare_trip_distance"))
-            SupportingText(when {
-                !gpsAllowed -> stringResource(R.string.prepare_distance_gps_off)
-                !distanceAvailable -> stringResource(R.string.prepare_distance_no_fix)
-                else -> stringResource(R.string.prepare_distance_scope)
-            })
             HorizontalDivider()
             ActionButton(
                 label = stringResource(R.string.prepare_external_open, navigationProvider),

@@ -29,7 +29,8 @@ import org.robolectric.annotation.GraphicsMode
 class SettingsNavigationUiTest {
     private val compose=createComposeRule()
     // The Compose test-host manifest exists only in debug. Skip before its Activity rule launches.
-    @get:Rule val runtimeHost = org.junit.rules.TestRule { base, description ->
+    @get:Rule(order = 0) val composeHost = RobolectricComposeHostRule()
+    @get:Rule(order = 1) val runtimeHost = org.junit.rules.TestRule { base, description ->
         object : org.junit.runners.model.Statement() {
             override fun evaluate() {
                 assumeTrue(BuildConfig.DEBUG)

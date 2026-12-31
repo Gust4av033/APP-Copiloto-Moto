@@ -53,4 +53,5 @@
     <string name="shared_destination_short">Para recuperar el destino, APP abrirá este enlace corto con Google. Se requiere conexión.</string>
     <string name="shared_destination_expanding">Resolviendo enlace…</string>
     <string name="shared_destination_expand_failed">No se pudo obtener el destino. Revisá la conexión o compartí la dirección o coordenadas.</string>
+    <string name="road_route_arrived">Llegaste al destino.</string>
 </resources>

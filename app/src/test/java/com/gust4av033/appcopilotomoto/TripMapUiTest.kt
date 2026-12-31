@@ -308,6 +308,30 @@ class TripMapUiTest {
         assertEquals(0, starts)
     }
 
+    @Test fun localRouteReachesRendererAfterPlanTtlAndDuringSignalLoss() {
+        val goal = TargetDestination("Destino", 13.7, -89.2)
+        val plan = RoadRoutePlan("fixture", goal, LocalValhallaRoadRouteEngine.ENGINE_ID, "test",
+            listOf(RoutePoint(13.69, -89.2), RoutePoint(goal.latitude, goal.longitude)),
+            1_100, 120, emptyList(), 1_000, 1_000, .9f, 300_000)
+        val running = mutableStateOf(true)
+        var presented: RoadRoutePlan? = null
+        compose.setContent {
+            CompositionLocalProvider(LocalTripMapRenderer provides TripMapRenderer { _, _, _ ->
+                val route = LocalOwnRoadRoute.current
+                SideEffect { presented = route }
+            }) {
+                CopilotApp(CopilotUiState(tripActive = running.value,
+                    tripLocationEnabled = true, tripLocationAvailable = false,
+                    observedRouteAtElapsedMs = 400_000,
+                    navigationContext = TripNavigationContext(sessionId = "fixture", ownDestination = goal,
+                        roadRouting = RoadRoutingState(RoadRouteStatus.READY, plan))),
+                    CopilotScreen.MAP, {}, CopilotActions())
+            }
+        }
+        compose.runOnIdle { assertSame(plan, presented); running.value = false }
+        compose.runOnIdle { assertNull(presented) }
+    }
+
     @Test fun revokingGpsRemovesPreviousTraceAndMarkerFromMainMap() {
         val recording = session()
         val permitted = mutableStateOf(true)

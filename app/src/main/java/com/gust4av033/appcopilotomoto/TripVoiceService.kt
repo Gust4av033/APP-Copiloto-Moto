@@ -216,11 +216,22 @@ class TripVoiceService : Service() {
             mainHandler.postDelayed(this, 400L)
         }
     }
+    private var arrivalTracker: RoadArrivalTracker? = null
     private val contextTick = object : Runnable {
         override fun run() {
             if (!active || tripRepository == null) return
             val now = SystemClock.elapsedRealtime()
             val snapshot = TripContextCollector.snapshot(this@TripVoiceService)
+            val plan = TripNavigationState.context.roadRouting.takeIf { it.local }?.plan
+            val destination = plan?.destination
+            if (destination != null) {
+                val tracker = arrivalTracker?.takeIf { it.destination == destination }
+                    ?: RoadArrivalTracker(destination).also { arrivalTracker = it }
+                if (tracker.arrived(snapshot.location, now)) {
+                    stopSession(getString(R.string.road_route_arrived), expected = true)
+                    return
+                }
+            } else arrivalTracker = null
             val eta = snapshot.navigation.etaObservation
             if (eta != null && eta.valid(SystemClock.elapsedRealtime())) {
                 val key = eta.source to eta.capturedAtElapsedRealtimeMs
@@ -2002,6 +2013,7 @@ class TripVoiceService : Service() {
         movementDetector = null
         lastEtaKey = null
         TripContextCollector.clear()
+        arrivalTracker = null
         TripNavigationState.endSession()
         TripMusicState.endSession()
         TripTestState.markRunning(this, false)

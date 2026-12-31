@@ -160,7 +160,15 @@ seguimiento de la geometría de Valhalla. En ruta, APP proyecta cada lectura
 GPS nueva y precisa sobre esa geometría y estima distancia vial, minutos y
 hora de llegada. Usa el tiempo de las maniobras cuando el plan lo permite.
 Si el GPS caduca, es impreciso o encaja en segmentos ambiguos, la ETA se
-pausa. La geometría local acompaña a la sesión. El recálculo detecta al
+pausa. La geometría local acompaña a la sesión sin caducidad en el
+renderizador, incluso durante una interrupción de señal GPS. Revocar el
+permiso o apagar la función GPS de APP invalida el cálculo. El viaje
+termina por cancelación manual o al confirmar la llegada al punto elegido
+con tres lecturas distintas en al menos cuatro segundos, precisión de
+hasta 12 m y velocidad fiable de moto detenida. La distancia medida más
+el margen GPS debe quedar dentro de 30 m del punto. El cierre por llegada
+reutiliza el guardado del viaje y la restauración de audio.
+El recálculo detecta al
 menos tres lecturas fuera del corredor y cinco segundos de evidencia
 continua. Conserva el dibujo anterior mientras trabaja, retira su ETA y
 limita los intentos a uno cada 30 segundos. Todo el cálculo vial usa el
@@ -171,7 +179,7 @@ El Context Engine recibe un resumen con posición respecto de la ruta,
 distancia, tiempo y hora de llegada cuando están disponibles. Conserva
 fuente APP_ROAD_ROUTE, captura monotónica, confianza, vigencia de hasta
 ocho segundos y marca de simulación. Waze y Maps mantienen procedencia
-propia. La respuesta por voz a «¿Cuánto falta?» usa la ETA local cuando
+propia. Inicio, Preparar viaje y Viaje muestran las estimaciones de la ruta vial cuando están disponibles. La respuesta por voz a «¿Cuánto falta?» usa la ETA local cuando
 falta una ETA reciente del navegador externo. El seguimiento aparece en
 Preparar viaje, Mapa y el panel de ruta compartido. Burbuja y notificación
 muestran minutos o un estado corto. No se anuncian desvíos, no se toma
@@ -199,6 +207,8 @@ Verificación física en el S22+ con Campo. Con GPS preciso y sin datos,
 iniciar viaje y calcular, seguir parte de la ruta, desviar por una calle
 distinta y comprobar cambio de geometría y recuperación de la ETA. Repetir
 con pérdida y revocación de GPS, giro en un cruce y regreso a la ruta.
+Mantener un viaje más de cinco minutos, pasar junto al destino en marcha,
+detenerse en el punto y verificar el cierre y la retirada de la ruta.
 Comprobar burbuja y notificación con navegador externo al frente. En
 reposo, compartir coordenadas, dirección y enlace corto desde otra app,
 tanto con APP cerrada como abierta.

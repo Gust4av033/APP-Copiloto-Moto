@@ -117,7 +117,8 @@ data class TripContextSnapshot(val navigation: NavigationContext = NavigationCon
     val audioCycle: ContextValue<AudioCycleContext>? = null,
     val sessionDurationMs: ContextValue<Long>? = null,
     val lastObservedEta: LastObservedEta? = null,
-    val ownRoadProgress: ContextValue<RoadProgress>? = null) {
+    val ownRoadProgress: ContextValue<RoadProgress>? = null,
+    val hasOwnDestination: Boolean = false) {
     fun currentRoadProgress(now: Long): RoadProgress? = ownRoadProgress?.takeIf {
         it.source == ContextSource.APP_ROAD_ROUTE && !it.isSimulated && it.freshness(now) != Freshness.EXPIRED
     }?.value

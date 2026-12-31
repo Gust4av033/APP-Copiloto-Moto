@@ -272,7 +272,7 @@ internal class NativeTripMapController(context: Context, first: TripMapSession, 
     }
     fun update(session: TripMapSession, elapsedMs: Long, plan: com.gust4av033.appcopilotomoto.RoadRoutePlan? = null) {
         data = session; now = elapsedMs
-        val nextRoute = plan?.takeIf { !it.isSimulated && it.observation().freshness(elapsedMs) != com.gust4av033.appcopilotomoto.Freshness.EXPIRED }
+        val nextRoute = plan // Display eligibility is decided by the session, before rendering.
         if (nextRoute != null && lastOwnRoute == null) pendingRouteFit = true
         ownRoute = nextRoute
         applyData()

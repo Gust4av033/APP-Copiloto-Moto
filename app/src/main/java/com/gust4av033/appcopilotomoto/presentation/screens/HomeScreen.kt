@@ -34,7 +34,7 @@ import com.gust4av033.appcopilotomoto.LocationSample
 import com.gust4av033.appcopilotomoto.NavigationDestination
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.TargetDestination
-import com.gust4av033.appcopilotomoto.distanceMeters
+import com.gust4av033.appcopilotomoto.presentation.components.roadEstimateText
 import com.gust4av033.appcopilotomoto.parseCoordinates
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
 import com.gust4av033.appcopilotomoto.presentation.CopilotScreen
@@ -117,7 +117,7 @@ fun HomeScreen(state: CopilotUiState, actions: CopilotActions, onNavigate: (Copi
         }
 
         state.preparedDestination()?.let { target ->
-            DestinationPreview(target, liveFix, actions, manualAllowed,
+            DestinationPreview(target, state, actions, manualAllowed,
                 onPrepare = { onNavigate(CopilotScreen.PREPARE_TRIP) },
                 onOpenMap = { onNavigate(CopilotScreen.MAP) })
         }
@@ -250,13 +250,15 @@ private fun HomeSession(
 @Composable
 private fun DestinationPreview(
     target: TargetDestination,
-    fix: LocationSample?,
+    state: CopilotUiState,
     actions: CopilotActions,
     allowed: Boolean,
     onPrepare: () -> Unit,
     onOpenMap: () -> Unit
 ) {
-    val distance = fix?.let { distanceMeters(it.latitude, it.longitude, target.latitude, target.longitude) }
+    val route = state.navigationContext.roadRouting
+    val estimate = roadEstimateText(route, state.observedRouteAtElapsedMs)
+        .takeIf { state.tripActive && route.plan?.destination == target }
     GlassPanel(modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(Glass.panelPadding), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically,
@@ -269,9 +271,7 @@ private fun DestinationPreview(
                         maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
-            SupportingText(if (distance != null && distance.isFinite())
-                stringResource(R.string.home_dashboard_destination_linear, formatDistance(distance))
-            else stringResource(R.string.map_search_distance_unknown))
+            estimate?.let { SupportingText(it) }
             Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 ActionButton(stringResource(R.string.module_prepare_trip), tone = ActionTone.PRIMARY,
                     iconRes = R.drawable.ic_trip,

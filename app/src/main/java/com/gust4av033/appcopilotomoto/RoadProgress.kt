@@ -120,3 +120,35 @@ internal class RoadProgressTracker(private val plan: RoadRoutePlan) {
         }.roundToInt()
     }
 }
+
+/** Arrival uses the selected pin and multiple fresh fixes at a stop. */
+internal class RoadArrivalTracker(val destination: TargetDestination) {
+    private var lastFix = 0L
+    private var nearSince = 0L
+    private var count = 0
+
+    fun arrived(gps: ContextValue<LocationSample>?, now: Long): Boolean {
+        if (gps == null || gps.source != ContextSource.ANDROID_GPS || gps.isSimulated ||
+            gps.freshness(now) == Freshness.EXPIRED || !gps.value.usableForTripContext(now)) {
+            reset()
+            return false
+        }
+        val fix = gps.value
+        if (fix.elapsedRealtimeMs <= lastFix) return false
+        if (fix.elapsedRealtimeMs - lastFix > 5_000) reset()
+        lastFix = fix.elapsedRealtimeMs
+        val accuracy = fix.horizontalAccuracyMeters ?: return false
+        val distance = distanceMeters(fix.latitude, fix.longitude, destination.latitude, destination.longitude)
+        val stopped = fix.speedMetersPerSec?.let { it in 0f..0.5f } == true &&
+            fix.speedAccuracyMetersPerSec?.let { it in 0f..1f } == true
+        if (!stopped || accuracy > 12f || distance + accuracy > 30.0) {
+            reset()
+            return false
+        }
+        if (count == 0) nearSince = lastFix
+        count++
+        return count >= 3 && lastFix - nearSince >= 4_000
+    }
+
+    private fun reset() { count = 0; nearSince = 0 }
+}

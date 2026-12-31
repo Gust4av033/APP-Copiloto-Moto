@@ -31,7 +31,7 @@ internal fun overlayRouteSummary(snapshot: TripContextSnapshot, nowElapsed: Long
             arrival?.takeIf { it.source == lead.source }?.value?.let { "Llegada $it" }).joinToString(" · ")
         if (detail.isNotBlank()) return OverlayRouteSummary(provider, detail)
     }
-    if (snapshot.location.current() == null) return null
+    if (snapshot.hasOwnDestination || snapshot.location.current() == null) return null
     val goal = snapshot.target.current()?.value ?: return null
     val meters = snapshot.straightLineMeters(nowElapsed) ?: return null
     val shown = if (meters < 1_000) "${((meters / 100).roundToInt().coerceAtLeast(1)) * 100} m"

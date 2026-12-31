@@ -33,6 +33,7 @@ object BriefTripContextTtsFormatter {
             return "Estoy recalculando la ruta propia. Podré estimar la llegada cuando el GPS confirme la nueva ruta."
         if (progress?.position == RoadPosition.OFF_ROUTE)
             return "Detecté un desvío de la ruta propia. Todavía no tengo una nueva estimación."
+        if (snapshot.hasOwnDestination) return "No tengo una estimación vial actual para el destino de APP."
         val ownDistance = ownDistance(snapshot, nowElapsed)
         snapshot.lastObservedEta?.takeIf { it.valid(nowElapsed) }?.let { last ->
             val minutesAgo = last.ageMs(nowElapsed) / 60_000
