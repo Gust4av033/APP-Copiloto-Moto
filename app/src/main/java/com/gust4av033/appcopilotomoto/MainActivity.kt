@@ -261,6 +261,8 @@ class MainActivity : ComponentActivity() {
     private var standaloneCommand by mutableStateOf(false)
     private var standaloneVoiceReady by mutableStateOf(false)
     private var standaloneFromPanel = false
+    private var standaloneSpeaking by mutableStateOf(false)
+    private val standaloneReplySpeaker by lazy { InformationalTripSpeaker(applicationContext, maxSpeechMs = 30_000L) }
     private var copilotColorTheme by mutableStateOf(com.gust4av033.appcopilotomoto.presentation.theme.CopilotColorTheme.NEUTRAL)
     private var configurationNotice by mutableStateOf("")
     private var microphoneGranted by mutableStateOf(false)
@@ -708,6 +710,7 @@ class MainActivity : ComponentActivity() {
             notificationsGranted = notificationsGranted,
             callsGranted = callsGranted,
             standaloneListening = standaloneCommand && listening,
+            standaloneSpeaking = standaloneSpeaking,
             standaloneVoiceReady = standaloneVoiceReady,
             colorTheme = copilotColorTheme,
             interactionPhase = TripTestState.interactionPhase,
@@ -1308,7 +1311,7 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun audioBusy() = TripTestState.running || TripTestState.restoringAudio ||
-        running || listening || wakeEnabled || wakeTransition || buttonProbeActive
+        running || listening || standaloneSpeaking || wakeEnabled || wakeTransition || buttonProbeActive
 
     private fun requestDeviceRefresh() {
         if (audioBusy()) return
@@ -2042,7 +2045,7 @@ class MainActivity : ComponentActivity() {
                 when (heard?.let(MinimalIntentRouter::resolve)) {
                     TestIntent.MEDIA_PAUSE -> PlaybackResumePolicy.KEEP_PAUSED
                     TestIntent.MEDIA_SEARCH -> PlaybackResumePolicy.AFTER_ROUTE_RESTORED
-                    else -> PlaybackResumePolicy.NOW
+                    else -> if (standaloneFromPanel) PlaybackResumePolicy.AFTER_ROUTE_RESTORED else PlaybackResumePolicy.NOW
                 }
             }) { outcome ->
                 if (!listening) return@listenOnce
@@ -2050,11 +2053,13 @@ class MainActivity : ComponentActivity() {
                 listening = false
                 standaloneCommand = false
                 standaloneVoiceReady = false
-                standaloneFromPanel = false
+                val replyFromPanel = standaloneFromPanel
                 val elapsed = SystemClock.elapsedRealtime() - start
                 val routed = outcome.getOrNull()?.let(MinimalIntentRouter::route)
                 lastTestCommand = routed?.toCommandUi()
                 val commandRecognized = routed?.intent != null && routed.intent != TestIntent.UNKNOWN
+                var spokenReply: String? = null
+                var openedExternalApp = false
                 voiceMessage = outcome.fold(
                     onSuccess = { heard ->
                         val command = checkNotNull(routed)
@@ -2063,7 +2068,16 @@ class MainActivity : ComponentActivity() {
                             TestIntent.MEDIA_PLAY, TestIntent.MEDIA_PAUSE,
                             TestIntent.VOLUME_UP, TestIntent.VOLUME_DOWN, TestIntent.VOLUME_SET -> {
                                 val action = checkNotNull(actions.executeMedia(command))
-                                val label = actions.description(command.intent, action.getOrNull() as? VolumeAdjustment)
+                                val change = action.getOrNull() as? VolumeAdjustment
+                                val label = actions.description(command.intent, change)
+                                spokenReply = when {
+                                    action.isFailure -> getString(R.string.copilot_voice_media_failed)
+                                    change != null -> label
+                                    else -> getString(R.string.copilot_voice_media_dispatched)
+                                }
+                                if (replyFromPanel && command.intent == TestIntent.MEDIA_PLAY && action.isSuccess) {
+                                    speech.cancel(resumePlayback = false)
+                                }
                                 if (action.isSuccess) "Escuché: ‘$heard’. $label en $elapsed ms. Comprobá el resultado en la música."
                                 else "Escuché: ‘$heard’, pero falló el envío de $label: ${action.exceptionOrNull()?.message}"
                             }
@@ -2096,7 +2110,7 @@ class MainActivity : ComponentActivity() {
                                     actions.openAppFromActivity(target).getOrThrow()
                                     if (fromWake) endWakeTest("Prueba de activación detenida al abrir ${target.label}.")
                                 }.fold(
-                                    onSuccess = { "Abriendo ${target.label}." },
+                                    onSuccess = { openedExternalApp = true; "Abriendo ${target.label}." },
                                     onFailure = { "No se pudo abrir ${target.label}: ${it.message}." }
                                 ) },
                                 onFailure = { it.message ?: "No se encontró la aplicación." }
@@ -2123,11 +2137,26 @@ class MainActivity : ComponentActivity() {
                             TestIntent.DRAFT_CONTACT_MESSAGE -> "Borrador interpretado; dictado y confirmación se prueban en el viaje. No se abrió ni envió un mensaje."
                             TestIntent.CALL_SELECTED, TestIntent.CALL_NAMED, TestIntent.CONFIRM_CALL -> "Escuché: ‘$heard’. Las llamadas por nombre se prueban en la sesión de viaje."
                             TestIntent.STOP_SESSION -> "Escuché: ‘$heard’. ${if (fromWake) "Deteniendo sesión de activación." else "No hay sesión de activación en esta prueba manual."}"
-                            TestIntent.UNKNOWN -> "Escuché: ‘$heard’. No coincide con las órdenes de esta prueba; no se ejecutó nada."
+                            TestIntent.UNKNOWN -> if (replyFromPanel && TripRouteCopilot.question(heard) != null)
+                                getString(R.string.copilot_voice_route_requires_trip)
+                            else {
+                                spokenReply = getString(R.string.copilot_voice_unrecognized)
+                                "Escuché: ‘$heard’. No coincide con las órdenes de esta prueba; no se ejecutó nada."
+                            }
                         }
                     },
                     onFailure = { "No se reconoció la orden: ${it.message ?: "error desconocido"}. Tiempo: $elapsed ms." }
                 )
+                if (replyFromPanel) {
+                    val intent = routed?.intent
+                    val canReply = lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) &&
+                        !openedExternalApp && intent != TestIntent.OPEN_ASSISTANT &&
+                        intent != TestIntent.STOP_TTS && intent != TestIntent.CANCEL
+                    if (canReply) {
+                        speakPanelReply(spokenReply ?: if (outcome.isFailure)
+                            getString(R.string.copilot_voice_unrecognized) else voiceMessage)
+                    } else finishPanelReply()
+                }
                 if (fromWake && wakeEnabled) {
                     if (outcome.getOrNull()?.let(MinimalIntentRouter::resolve) == TestIntent.STOP_SESSION) {
                         endWakeTest("Sesión detenida por voz: ‘${outcome.getOrNull()}’.")
@@ -2146,7 +2175,22 @@ class MainActivity : ComponentActivity() {
         mainHandler.postDelayed(task, 700L)
     }
 
+    private fun speakPanelReply(reply: String) {
+        standaloneSpeaking = true
+        val started = runCatching { standaloneReplySpeaker.speak(reply, ::finishPanelReply) }.getOrDefault(false)
+        if (!started) finishPanelReply(false)
+    }
+
+    private fun finishPanelReply(spoken: Boolean = true) {
+        if (!spoken) voiceMessage += "\n" + getString(R.string.copilot_voice_reply_failed)
+        standaloneSpeaking = false
+        standaloneFromPanel = false
+        speech.cancel()
+    }
+
     private fun cancelVoiceTest() {
+        val wasSpeaking = standaloneSpeaking
+        if (wasSpeaking) standaloneReplySpeaker.cancel()
         if (testReadyCueLazy.isInitialized()) testReadyCue.cancel()
         pendingSpeechStart?.let(mainHandler::removeCallbacks)
         pendingSpeechStart = null
@@ -2154,8 +2198,10 @@ class MainActivity : ComponentActivity() {
         listening = false
         standaloneCommand = false
         standaloneVoiceReady = false
+        standaloneSpeaking = false
         standaloneFromPanel = false
-        voiceMessage = "Escucha cancelada; no se ejecutó ninguna acción."
+        voiceMessage = if (wasSpeaking) voiceMessage + "\n" + getString(R.string.copilot_voice_reply_stopped)
+            else "Escucha cancelada; no se ejecutó ninguna acción."
         if (wakeEnabled) scheduleWakeResume(2_000L)
     }
 
@@ -2292,6 +2338,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
+        if (standaloneFromPanel) cancelVoiceTest()
         weatherController.destroy()
         if (testReadyCueLazy.isInitialized()) testReadyCue.cancel()
         mainHandler.removeCallbacks(obdTimeoutTask)

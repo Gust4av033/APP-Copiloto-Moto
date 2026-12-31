@@ -11,6 +11,14 @@
     <string name="copilot_voice_start">Tocar para hablar</string>
     <string name="copilot_voice_preparing">Preparando el micrófono…</string>
     <string name="copilot_voice_busy">El audio está en uso.</string>
+    <string name="copilot_voice_speaking">Respondiendo por voz…</string>
+    <string name="copilot_voice_stop_reply">Silenciar respuesta</string>
+    <string name="copilot_voice_reply_stopped">Respuesta hablada detenida.</string>
+    <string name="copilot_voice_reply_failed">No se pudo reproducir la respuesta por voz. Revisá la salida de audio y que Android tenga una voz en español sin conexión.</string>
+    <string name="copilot_voice_unrecognized">No entendí la orden. Probá otra vez.</string>
+    <string name="copilot_voice_route_requires_trip">Para consultar tu ruta con el copiloto, iniciá un viaje.</string>
+    <string name="copilot_voice_media_dispatched">Envié el control al reproductor.</string>
+    <string name="copilot_voice_media_failed">No pude enviar el control al reproductor.</string>
     <string name="copilot_voice_close">Cerrar panel de voz</string>
     <string name="copilot_voice_microphone">Se solicitará acceso al micrófono al tocar Hablar.</string>
 </resources>

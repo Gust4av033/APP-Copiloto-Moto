@@ -13,7 +13,7 @@ internal fun interface InformationalSpeechTimer {
 }
 
 internal class InformationalSpeechCycle(private val port: InformationalAudioPort,
-    private val timer: InformationalSpeechTimer) {
+    private val timer: InformationalSpeechTimer, private val maxSpeechMs: Long = MAX_SPEECH_MS) {
     companion object { const val MAX_SPEECH_MS = 6_000L }
     private var generation = 0
     private var pendingCancel: (() -> Unit)? = null
@@ -34,7 +34,7 @@ internal class InformationalSpeechCycle(private val port: InformationalAudioPort
             port.releaseDucking()
             onFinished(success)
         }
-        pendingCancel = timer.schedule(MAX_SPEECH_MS) { finish(false) }
+        pendingCancel = timer.schedule(maxSpeechMs) { finish(false) }
         runCatching { port.speak(text) { finish(it) } }.onFailure { finish(false) }
         return true
     }

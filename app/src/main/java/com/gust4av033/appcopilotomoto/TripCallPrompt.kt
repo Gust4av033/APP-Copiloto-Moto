@@ -44,7 +44,7 @@ class TripCallPrompt(private val context: Context,
             handler.post {
                 if (cycle != generation) return@post
                 val speaker = engine ?: return@post
-                if (state != TextToSpeech.SUCCESS || speaker.setLanguage(Locale.forLanguageTag("es-ES")) < 0) {
+                if (state != TextToSpeech.SUCCESS || !selectSpanish(speaker)) {
                     finish(cycle, false, onFinished)
                     return@post
                 }
@@ -69,6 +69,18 @@ class TripCallPrompt(private val context: Context,
         }
         engine = instance
         armTimeout(cycle, VoiceInteractionTiming.PREPARATION_MS, onFinished)
+    }
+
+    private fun selectSpanish(speaker: TextToSpeech): Boolean {
+        val deviceLanguage = Locale.getDefault().takeIf { it.language == "es" }
+        val candidates = listOfNotNull(deviceLanguage, Locale.forLanguageTag("es-ES"), Locale.forLanguageTag("es"))
+        val installed = speaker.voices.orEmpty().filter { voice ->
+            voice.locale.language == "es" && !voice.isNetworkConnectionRequired &&
+                TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features.orEmpty()
+        }
+        return installed.sortedWith(compareBy({ voice ->
+            candidates.indexOf(voice.locale).takeIf { it >= 0 } ?: candidates.size
+        }, { it.name })).any { speaker.setVoice(it) == TextToSpeech.SUCCESS }
     }
 
     private fun armTimeout(cycle: Int, durationMs: Long, onFinished: (Boolean) -> Unit) {

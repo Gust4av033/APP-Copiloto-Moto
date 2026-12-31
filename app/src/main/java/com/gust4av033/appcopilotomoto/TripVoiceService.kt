@@ -1347,6 +1347,12 @@ class TripVoiceService : Service() {
                 else -> "Escuché ‘$heard’; no coincide con las órdenes de prueba."
             }
             TripTestState.lastCommandResult = TripTestState.status
+            if (mediaAction != null) {
+                val reply = getString(if (mediaAction.isSuccess) R.string.copilot_voice_media_dispatched
+                    else R.string.copilot_voice_media_failed)
+                explainResolutionProblem(provider, cycle, reply, visibleResult = TripTestState.lastCommandResult)
+                return@listenOnce
+            }
             if (intent == TestIntent.CANCEL || intent == TestIntent.STOP_TTS) capture.cancellationCue()
             updateNotification("$source · orden terminada; esperando activación")
             // Ruido, silencio y órdenes desconocidas no terminan una sesión de viaje.
@@ -1569,11 +1575,11 @@ class TripVoiceService : Service() {
     }
 
     private fun explainResolutionProblem(provider: WakeWordProvider, cycle: Int, message: String,
-        announcementStatus: String = "Escuchá la aclaración · Silencio disponible") {
+        announcementStatus: String = "Escuchá la aclaración · Silencio disponible", visibleResult: String = message) {
         if (!active || detector !== provider || generation != cycle) return
         TripTestState.interactionPhase = TripInteractionPhase.SPEAKING
         TripTestState.status = message
-        TripTestState.lastCommandResult = message
+        TripTestState.lastCommandResult = visibleResult
         fun recover() {
             if (!active || detector !== provider || generation != cycle) return
             schedule(VoiceInteractionTiming.RECOVERY_MS) {
@@ -1582,14 +1588,21 @@ class TripVoiceService : Service() {
         }
         prepareFollowUp(provider, { active && detector === provider && generation == cycle },
             onFailure = { reason ->
-                TripTestState.lastCommandResult = "$message No se pudo leer la aclaración: $reason"
+                TripTestState.lastCommandResult = "$visibleResult No se pudo leer la aclaración: $reason"
                 recover()
             }) {
             TripTestState.interactionPhase = TripInteractionPhase.SPEAKING
             TripTestState.status = message
-            runCatching { callPrompt.explain(message) { recover() } }
+            fun complete(spoken: Boolean) {
+                if (!active || detector !== provider || generation != cycle) return
+                if (!spoken) {
+                    TripTestState.lastCommandResult = "$visibleResult ${getString(R.string.copilot_voice_reply_failed)}"
+                }
+                recover()
+            }
+            runCatching { callPrompt.explain(message, ::complete) }
                 .onSuccess { updateNotification(announcementStatus) }
-                .onFailure { recover() }
+                .onFailure { complete(false) }
         }
     }
 

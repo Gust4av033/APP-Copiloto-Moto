@@ -100,9 +100,12 @@ internal fun HomeShortcutBar(navigate: (CopilotScreen) -> Unit) {
 internal fun HomeVoiceControl(state: CopilotUiState, actions: CopilotActions) {
     var open by rememberSaveable { mutableStateOf(false) }
     var requested by rememberSaveable { mutableStateOf(false) }
+    var requestedInTrip by rememberSaveable { mutableStateOf(false) }
+    var previousTripResult by rememberSaveable { mutableStateOf("") }
     val close: () -> Unit = {
-        if (requested && state.standaloneListening) actions.onCancelStandaloneCommand()
+        if (requested && (state.standaloneListening || state.standaloneSpeaking)) actions.onCancelStandaloneCommand()
         requested = false
+        requestedInTrip = false
         open = false
     }
     ActionButton(
@@ -120,9 +123,15 @@ internal fun HomeVoiceControl(state: CopilotUiState, actions: CopilotActions) {
             inTrip && !canSpeak -> stringResource(sessionProgress(state))
             listening -> stringResource(R.string.settings_voice_listening)
             state.standaloneListening -> stringResource(R.string.copilot_voice_preparing)
+            state.standaloneSpeaking -> stringResource(R.string.copilot_voice_speaking)
             !canSpeak -> stringResource(R.string.copilot_voice_busy)
             requested && !inTrip && state.voiceMessage.isNotBlank() -> state.voiceMessage
             !inTrip && !state.microphoneGranted -> stringResource(R.string.copilot_voice_microphone)
+            else -> ""
+        }
+        val result = when {
+            inTrip && requestedInTrip && state.lastCommandResult != previousTripResult -> state.lastCommandResult
+            !inTrip && requested && state.standaloneSpeaking -> state.voiceMessage
             else -> ""
         }
         GlassPanel(Modifier.fillMaxWidth(), strong = true, shape = MaterialTheme.shapes.large, mode = GlassMode.LITE) {
@@ -144,7 +153,12 @@ internal fun HomeVoiceControl(state: CopilotUiState, actions: CopilotActions) {
                         style = MaterialTheme.typography.bodyMedium,
                         textAlign = TextAlign.Center
                     )
-                    if (!inTrip && state.standaloneListening) {
+                    if (result.isNotBlank()) Text(result, style = MaterialTheme.typography.bodyMedium,
+                        textAlign = TextAlign.Center)
+                    if (!inTrip && state.standaloneSpeaking) {
+                        ActionButton(stringResource(R.string.copilot_voice_stop_reply), iconRes = R.drawable.ic_stop,
+                            tone = ActionTone.DESTRUCTIVE, onClick = actions.onCancelStandaloneCommand)
+                    } else if (!inTrip && state.standaloneListening) {
                         ActionButton(stringResource(R.string.listen_cancel), iconRes = R.drawable.ic_stop,
                             tone = ActionTone.DESTRUCTIVE, onClick = actions.onCancelStandaloneCommand)
                     } else {
@@ -153,7 +167,11 @@ internal fun HomeVoiceControl(state: CopilotUiState, actions: CopilotActions) {
                             modifier = Modifier.fillMaxWidth().testTag("home_voice_start"),
                             onClick = {
                                 requested = !inTrip
-                                if (inTrip) actions.onManualTripCommand() else actions.onStartStandaloneCommand()
+                                if (inTrip) {
+                                    requestedInTrip = true
+                                    previousTripResult = state.lastCommandResult
+                                    actions.onManualTripCommand()
+                                } else actions.onStartStandaloneCommand()
                             })
                     }
                 }

@@ -258,3 +258,23 @@ de voz oscuro y las vistas claras de Inicio y del panel con fuente al 200 %.
 
 Queda pendiente comprobar en el S22+ el permiso por función, la escucha con
 casco, la recuperación de música y el contraste de la burbuja sobre Waze.
+
+### Respuesta hablada del panel de Inicio
+
+En `fix/busqueda-voz-y-pausa`, una orden corta de Inicio conserva su respuesta
+escrita y la lee después de cerrar la captura. El panel muestra el estado
+de voz y permite silenciar la lectura. Cerrar el panel o salir de APP
+cancela esa lectura. La pausa que inició APP se conserva hasta cerrar
+el turno, respetando la pausa solicitada y las búsquedas musicales enviadas.
+
+Durante un viaje, las consultas usan la ruta de voz del servicio y los
+controles de reproducción anuncian el despacho o el fallo de la orden.
+Los fallos de síntesis quedan visibles en el resultado. La burbuja y la
+notificación siguen observando las fases del servicio. Se reutiliza el motor
+de voz de Android con una voz en español instalada para uso sin conexión y
+los permisos existentes.
+
+Pasaron 65 pruebas focalizadas en Full Debug, incluido el contraste. La
+regresión de UI cubre voz en curso, Silenciar respuesta y conservación del
+texto. En el teléfono queda por verificar la salida por el casco,
+la voz instalada en español y la recuperación de música después de la locución.

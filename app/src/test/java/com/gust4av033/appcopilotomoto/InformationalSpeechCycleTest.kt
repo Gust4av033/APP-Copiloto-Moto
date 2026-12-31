@@ -54,4 +54,18 @@ class InformationalSpeechCycleTest {
         assertEquals(1, audio.stops)
         assertEquals(1, audio.releases)
     }
+
+    @Test fun foregroundReplyCanUseALongerDeadlineAndBeCancelled() {
+        val audio = FakeAudio(); val timer = FakeTimer()
+        val cycle = InformationalSpeechCycle(audio, timer, maxSpeechMs = 30_000L)
+        val finished = mutableListOf<Boolean>()
+        assertTrue(cycle.speak("El teléfono tiene cincuenta por ciento de batería.") { finished += it })
+        assertEquals(30_000L, timer.delay)
+        cycle.cancel()
+        audio.finish?.invoke(true)
+        assertTrue(finished.isEmpty())
+        assertFalse(cycle.isSpeaking)
+        assertEquals(1, audio.releases)
+        assertNull(timer.action)
+    }
 }

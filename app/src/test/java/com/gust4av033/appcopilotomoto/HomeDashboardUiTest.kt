@@ -90,6 +90,31 @@ class HomeDashboardUiTest {
         compose.runOnIdle { assertEquals(1, requests) }
     }
 
+    @Test fun voicePanelShowsAnswerAndOffersSilenceWhileSpeaking() {
+        val voice = mutableStateOf(CopilotUiState(microphoneGranted = true))
+        val reply = "La batería del teléfono está al 50 por ciento."
+        var cancelled = 0
+        compose.setContent {
+            CopilotApp(voice.value, CopilotScreen.HOME, {}, CopilotActions(
+                onStartStandaloneCommand = {
+                    voice.value = voice.value.copy(standaloneSpeaking = true, voiceMessage = reply)
+                },
+                onCancelStandaloneCommand = {
+                    cancelled++
+                    voice.value = voice.value.copy(standaloneSpeaking = false)
+                }
+            ))
+        }
+        compose.onNodeWithTag("home_voice_open").performClick()
+        compose.onNodeWithTag("home_voice_start").performClick().assertDoesNotExist()
+        compose.onNodeWithText(reply).assertIsDisplayed()
+        compose.onNodeWithText(RuntimeEnvironment.getApplication().getString(R.string.copilot_voice_stop_reply))
+            .performClick()
+        compose.onNodeWithTag("home_voice_start").assertIsEnabled()
+        compose.onNodeWithText(reply).assertIsDisplayed()
+        compose.runOnIdle { assertEquals(1, cancelled) }
+    }
+
     @Test fun appearanceSelectsARealThemeAndHomeRendersEachPalette() {
         val state = mutableStateOf(CopilotUiState())
         val screen = mutableStateOf(CopilotScreen.SETTINGS)

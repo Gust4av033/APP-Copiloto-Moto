@@ -114,6 +114,7 @@ data class CopilotUiState(
     val callsGranted: Boolean = false,
     val configurationNotice: String = "",
     val standaloneListening: Boolean = false,
+    val standaloneSpeaking: Boolean = false,
     val standaloneVoiceReady: Boolean = false,
     val colorTheme: CopilotColorTheme = CopilotColorTheme.NEUTRAL,
     val interactionPhase: com.gust4av033.appcopilotomoto.TripInteractionPhase = com.gust4av033.appcopilotomoto.TripInteractionPhase.PREPARING,
@@ -234,7 +235,8 @@ data class CopilotUiState(
     val buttonMode: Boolean get() = inputId == "BUTTON" || manualActivationOnly
     val canStartTrip: Boolean get() = !busy && !audioDevices.selectionMissing
     val canRequestTripCommand: Boolean get() = tripActive && commandReady && !restoringAudio && !switchingMode && callPhase == TripCallPhase.NONE
-    val busy: Boolean get() = tripActive || restoringAudio || measuring || listening || wakeEnabled || wakeTransition || buttonProbeActive
+    val busy: Boolean get() = tripActive || restoringAudio || measuring || listening ||
+        standaloneSpeaking || wakeEnabled || wakeTransition || buttonProbeActive
     val canListen: Boolean get() = developerToolsAvailable && !buttonProbeActive && !measuring && !wakeEnabled && !wakeTransition && !tripActive && !restoringAudio
     val canToggleWake: Boolean get() = developerToolsAvailable && !buttonProbeActive && !tripActive && !restoringAudio && !measuring &&
         (wakeEnabled || (!listening && !wakeTransition))
