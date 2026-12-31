@@ -66,7 +66,12 @@ internal fun CockpitButton(label: String, icon: Int?, modifier: Modifier = Modif
 
 /** No delayed service action can be orphaned by navigation or activity recreation. */
 @Composable
-internal fun HoldToStopButton(modifier: Modifier = Modifier, testTagName: String = "ride_stop_hold", onStop: () -> Unit) {
+internal fun HoldToStopButton(
+    modifier: Modifier = Modifier,
+    testTagName: String = "ride_stop_hold",
+    compactIcon: Boolean = false,
+    onStop: () -> Unit
+) {
     val progress = remember { Animatable(0f) }
     val stop by rememberUpdatedState(onStop)
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -106,10 +111,12 @@ internal fun HoldToStopButton(modifier: Modifier = Modifier, testTagName: String
             })
         }.padding(Glass.cockpitGap), verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(Glass.cockpitGap, Alignment.CenterHorizontally)) {
-        Box(Modifier.size(Glass.iconTileSize), contentAlignment = Alignment.Center) {
+        Box(Modifier.size(if (compactIcon) Glass.mapCompactStopProgressSize else Glass.iconTileSize),
+            contentAlignment = Alignment.Center) {
             CircularProgressIndicator(progress = { progress.value }, modifier = Modifier.fillMaxSize(),
                 color = Glass.rideWarning, trackColor = Glass.rideMuted, strokeWidth = Glass.rideListeningBorder)
-            Icon(painterResource(R.drawable.ic_stop), null, Modifier.size(Glass.iconSize), tint = Glass.rideInk)
+            Icon(painterResource(R.drawable.ic_stop), null,
+                Modifier.size(if (compactIcon) Glass.mapDockIconSize else Glass.iconSize), tint = Glass.rideInk)
         }
         Text(label, color = Glass.rideInk, style = MaterialTheme.typography.labelMedium)
     }

@@ -39,7 +39,8 @@ internal fun labeledTripMapRenderer(): TripMapRenderer = TripMapRenderer { sessi
         MapEdgeScrims()
         Text(
             "RENDERIZADOR DE PRUEBA\nMapa sustituido; sin cartografía real.",
-            Modifier.align(Alignment.Center).padding(20.dp)
+            Modifier.align(Alignment.TopCenter).padding(top = Glass.iconButtonSize + Glass.mapScreenInset * 2),
+            style = MaterialTheme.typography.labelSmall
         )
         val controlsModifier = if (LocalTripMapBottomInset.current > 0.dp) {
             Modifier.align(Alignment.BottomEnd).padding(end = Glass.mapScreenInset,
@@ -380,6 +381,26 @@ class TripMapUiTest {
         compose.onNodeWithText("Detener").performClick()
         compose.runOnIdle { assertEquals(1, stops) }
     }
+
+    @Test fun wideTripPlacesStopBesideSessionStatusAtLargeTextSize() {
+        RuntimeEnvironment.setQualifiers("w800dp-h360dp-notnight")
+        var stops = 0
+        app(CopilotUiState(tripActive = true), CopilotActions(onToggleTrip = { stops++ }),
+            screen = CopilotScreen.TRIP, scale = 2f)
+        val context = RuntimeEnvironment.getApplication()
+        val stop = compose.onNodeWithText(context.getString(R.string.trip_stop))
+        stop.performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+        val stopBounds = stop.fetchSemanticsNode().boundsInRoot
+        val statusBounds = compose.onNodeWithText(context.getString(R.string.trip_active))
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(statusBounds.right <= stopBounds.left)
+        assertTrue(statusBounds.bottom > stopBounds.top)
+        compose.runOnIdle { assertEquals(0, stops) }
+        saveCapture("trip-day-200-landscape")
+        stop.performClick()
+        compose.runOnIdle { assertEquals(1, stops) }
+    }
+
     private fun capture(theme: String, scale: Float, orientation: String = "portrait") {
         val size = if (orientation == "landscape") "w800dp-h360dp" else "w360dp-h800dp"
         RuntimeEnvironment.setQualifiers("$size-${if (theme == "night") "night" else "notnight"}")
@@ -400,23 +421,37 @@ class TripMapUiTest {
         val viewport = compose.onNodeWithTag("ride_map_viewport").fetchSemanticsNode().boundsInRoot
         val attribution = compose.onNodeWithTag("map_attribution").fetchSemanticsNode().boundsInRoot
         val dock = compose.onNodeWithTag("map_dock").fetchSemanticsNode().boundsInRoot
+        val stop = compose.onNodeWithTag("map_stop").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
+            .fetchSemanticsNode()
+        assertEquals("The full stop control is visible", stop.size.height.toFloat(), stop.boundsInRoot.height, 1f)
+        assertTrue(attribution.bottom <= dock.top)
         if (orientation == "landscape") {
-            assertTrue(viewport.right <= dock.left)
-            assertTrue(attribution.right <= viewport.right)
+            assertTrue("The map continues under the floating dock", viewport.right > dock.right)
+            assertTrue("The dock uses less than half the map width", dock.width < viewport.width / 2)
+            assertTrue("The dock uses less than half the map height", dock.height < viewport.height / 2)
+            val navigator = compose.onNodeWithTag("map_navigator").assertIsDisplayed()
+                .fetchSemanticsNode().boundsInRoot
+            assertTrue(navigator.bottom <= dock.top)
         } else {
-            assertTrue(attribution.bottom <= dock.top)
             if (scale >= 1.5f) assertTrue(attribution.top - viewport.top >= viewport.height * .5f)
         }
+        saveCapture("active-$theme-${if (scale == 2f) "200" else "100"}-$orientation")
+    }
+
+    private fun saveCapture(name: String) {
         compose.runOnIdle {
             val view = (compose as AndroidComposeTestRule<*, *>).activity.window.decorView
             val image = android.graphics.Bitmap.createBitmap(view.width, view.height, android.graphics.Bitmap.Config.ARGB_8888)
             view.draw(android.graphics.Canvas(image))
-            val file = File("build/reports/trip-map/active-$theme-${if (scale == 2f) "200" else "100"}-$orientation.png")
+            val file = File("build/reports/trip-map/$name.png")
             file.parentFile?.mkdirs()
             file.outputStream().use { image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
         }
     }
 
     @Test fun activeNightNormalCapture() = capture("night", 1f)
+    @Test fun activeNightLandscapeCapture() = capture("night", 1f, "landscape")
+    @Test fun activeDayLandscapeCapture() = capture("day", 1f, "landscape")
+    @Test fun activeNightLargeLandscapeCapture() = capture("night", 2f, "landscape")
     @Test fun activeDayLargeLandscapeCapture() = capture("day", 2f, "landscape")
 }

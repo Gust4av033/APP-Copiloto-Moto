@@ -141,6 +141,8 @@ object Glass {
     val mapDockButtonHorizontalPadding = 12.dp
     val mapDockIconSize = 20.dp
     val mapLandscapeDockWidth = 240.dp
+    val mapActiveLandscapeDockMaxWidth = 336.dp
+    val mapCompactStopProgressSize = 32.dp
     val mapDetailsGap = 12.dp
     const val mapRouteWidth = 4f
     const val ownRoadRouteWidth = 6f
@@ -180,6 +182,8 @@ object Glass {
     const val signalFillAlpha = .12f
     val sectionInset = 16.dp
     val sectionGap = 8.dp
+    val tripInlineStopMinWidth = 520.dp
+    val tripInlineStopMaxWidth = 208.dp
     val heroRadius = 28.dp
     val cardRadius = 20.dp
     val controlRadius = 16.dp
