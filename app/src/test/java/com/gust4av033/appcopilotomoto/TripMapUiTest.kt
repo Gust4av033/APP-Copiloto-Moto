@@ -405,11 +405,40 @@ class TripMapUiTest {
         compose.onNodeWithText("Detener").performClick()
         compose.runOnIdle { assertEquals(1, stops) }
     }
+    private fun liveRoute(): RoadRoutingState {
+        val goal = TargetDestination("Destino de prueba", 13.7, -89.2)
+        val plan = RoadRoutePlan("test", goal, LocalValhallaRoadRouteEngine.ENGINE_ID,
+            "test", listOf(RoutePoint(13.69, -89.21), RoutePoint(13.7, -89.2)),
+            2_000, 300, emptyList(), 1_800_000_000_000L, 1_000L, .9f, 300_000)
+        val progress = ContextValue(RoadProgress(RoadPosition.ON_ROUTE, 1_500, 240, 1_800_000_240_000L),
+            ContextSource.APP_ROAD_ROUTE, 1_800_000_000_000L, 1_000L, .9f, 8_000L)
+        return RoadRoutingState(RoadRouteStatus.READY, plan, progress = progress)
+    }
+
+    @Test fun pendingGpsDoesNotShowAnExpiredEta() {
+        val route = liveRoute()
+        app(CopilotUiState(tripActive = true, observedRouteAtElapsedMs = 9_000L,
+            navigationContext = TripNavigationContext(sessionId = "test", roadRouting = route)))
+        compose.onNodeWithTag("map_road_status").assertIsDisplayed()
+        compose.onNodeWithText("ETA en pausa", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Llegada estimada", substring = true).assertDoesNotExist()
+    }
+
+    @Test fun recalculatingCardReplacesTheEtaWithoutRemovingTheRoute() {
+        val route = liveRoute().copy(status = RoadRouteStatus.CALCULATING, progress = null)
+        app(CopilotUiState(tripActive = true, observedRouteAtElapsedMs = 2_000L,
+            navigationContext = TripNavigationContext(sessionId = "test", roadRouting = route)))
+        compose.onNodeWithText("Recalculando ruta local…").assertIsDisplayed()
+        compose.onNodeWithText("Llegada estimada", substring = true).assertDoesNotExist()
+        assertNotNull(route.validPlan(2_000L))
+    }
+
     private fun capture(theme: String, scale: Float, orientation: String = "portrait") {
         val size = if (orientation == "landscape") "w800dp-h360dp" else "w360dp-h800dp"
         RuntimeEnvironment.setQualifiers("$size-${if (theme == "night") "night" else "notnight"}")
         app(CopilotUiState(
             tripActive = true,
+            navigationContext = TripNavigationContext(sessionId = "test", roadRouting = liveRoute()),
             navigationAvailable = true,
             weather = WeatherUiState(enabled = true, hasTarget = true, nowEpochMs = 1_800_000_000_000L, nowElapsedMs = 1000,
                 data = ContextValue(WeatherObservation(24.0, "identified capture fixture", 61, 12.0, 1_800_000_000_000L,
@@ -419,6 +448,8 @@ class TripMapUiTest {
             tripLocationEnabled = true,
             tripLocationAvailable = true
         ), scale = scale)
+        compose.onNodeWithText("Llegada estimada", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("4 min", substring = true).assertIsDisplayed()
         compose.onNodeWithTag("map_speed").assertExists()
         compose.onNodeWithTag("map_stop").assertExists()
         compose.onNodeWithTag("map_attribution").assertExists()

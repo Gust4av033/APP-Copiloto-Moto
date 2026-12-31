@@ -47,6 +47,10 @@ fun RoadRouteSummary(routing: RoadRoutingState, now: Long) {
 }
 
 @Composable
+internal fun roadArrivalClock(epochMs: Long): String =
+    android.text.format.DateFormat.getTimeFormat(LocalContext.current).format(java.util.Date(epochMs))
+
+@Composable
 internal fun roadEstimateText(routing: RoadRoutingState, now: Long): String? {
     val plan = routing.validPlan(now) ?: return null
     val live = routing.liveProgress(now)?.value
@@ -54,8 +58,7 @@ internal fun roadEstimateText(routing: RoadRoutingState, now: Long): String? {
     val distance = live?.remainingMeters
     val minutes = live?.remainingMinutes
     if (clock != null && distance != null && minutes != null) {
-        val time = android.text.format.DateFormat.getTimeFormat(LocalContext.current)
-            .format(java.util.Date(clock))
+        val time = roadArrivalClock(clock)
         return stringResource(R.string.road_route_live_eta, distance / 1000.0, minutes, time)
     }
     if (routing.local && (routing.progress != null || routing.status != RoadRouteStatus.READY ||

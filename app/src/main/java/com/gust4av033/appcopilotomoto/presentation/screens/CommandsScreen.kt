@@ -88,6 +88,7 @@ private fun CommandsBody(state: CopilotUiState, actions: CopilotActions) {
                 Text(stringResource(R.string.commands_cancel))
                 SupportingText(stringResource(R.string.commands_stop))
                 SupportingText(stringResource(R.string.commands_battery_follow_up))
+                SupportingText(stringResource(R.string.commands_route_follow_up))
                 if (com.gust4av033.appcopilotomoto.BuildConfig.BUILD_TYPE == "fieldTest")
                     SupportingText(stringResource(R.string.route_copilot_command))
             }

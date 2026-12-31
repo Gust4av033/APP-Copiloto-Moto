@@ -152,3 +152,27 @@ rangos desde el comienzo y un desplazamiento de reanudación. El tamaño
 y SHA-256 coinciden con el artefacto de laboratorio. Se revisaron las
 capturas del control en oscuro al 100 % y claro al 200 %. La instalación
 completa y la inferencia con casco requieren prueba en el S22.
+
+
+## Seguimiento de la ruta propia
+
+Después de una respuesta del copiloto sobre la ruta, o de «¿Cuánto falta?»
+cuando la respuesta usa Valhalla local, volver a activar la escucha y
+decir «¿Y ahora?» dentro de 30 segundos. APP consulta de nuevo el estado
+vial de la sesión, incluye distancia y minutos cuando siguen vigentes y
+reconoce GPS incierto o recálculo. El seguimiento de batería sigue el
+último tema explícito. Otra orden, cancelación, cambio de sesión y
+caducidad descartan la referencia. Sin una referencia válida, APP pide
+aclarar si la pregunta es sobre ruta o batería.
+
+Usa el ciclo de audio existente. Comandos muestra el ejemplo, y Viaje,
+burbuja y notificación consumen las fases habituales. No requiere otro
+turno de inferencia ni añade permisos. Para verificar en el S22, comparar
+la respuesta con la tarjeta de Mapa antes y después de un desvío, repetir
+sin GPS y comprobar la respuesta tras los 30 segundos y tras consultar la
+batería.
+
+Compilaron Full FieldTest y Playstore Debug y pasaron 37 pruebas
+focalizadas. Se revisó Mapa en oscuro al 100 % y claro al 200 %
+en horizontal, con un renderizador de prueba. Falta validar el
+seguimiento de voz por el casco en el S22.

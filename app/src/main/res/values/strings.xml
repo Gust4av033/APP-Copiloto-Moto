@@ -45,7 +45,8 @@
     <string name="command_music_context">Qué suena</string>
     <string name="command_battery_context">Batería restante</string>
     <string name="commands_battery_follow_up">Preguntá «¿Cuánta batería me queda?». Para consultar de nuevo, volvé a activar el micrófono y decí «¿Y ahora?» antes de 30 segundos.</string>
-    <string name="trip_follow_up_clarify">¿Te referís a la batería? Podés decir «¿Cuánta batería me queda?».</string>
+    <string name="commands_route_follow_up">Después de consultar la ruta propia, volvé a activar la escucha y decí «¿Y ahora?» dentro de 30 segundos.</string>
+    <string name="trip_follow_up_clarify">¿Te referís a la ruta o a la batería? Podés decir «¿Cuánto falta?» o «¿Cuánta batería me queda?».</string>
     <string name="trip_context_speaking">Respuesta del viaje · Silencio disponible</string>
     <string name="trip_greeting_title">Saludo y despedida</string>
     <string name="trip_greeting_voice">Voz corta</string>

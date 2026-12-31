@@ -1105,7 +1105,8 @@ class TripVoiceService : Service() {
                 TripRouteCopilot.question(heard) else null
             if (intent == TestIntent.CANCEL) conversationEndCause = ConversationAudioCycle.End.CANCELLED
             if (heard != null) TripTestState.record(this,
-                if (intent == TestIntent.UNKNOWN && routeQuestion == null) PipelineEvent.INTENT_UNKNOWN else PipelineEvent.INTENT_RESOLVED)
+                if (intent == TestIntent.UNKNOWN && routeQuestion == null && followUp != TripConversationContext.FollowUp.ROUTE)
+                    PipelineEvent.INTENT_UNKNOWN else PipelineEvent.INTENT_RESOLVED)
             val cancelledApp = intent == TestIntent.CANCEL && pendingApp != null
             // Una orden nueva reemplaza cualquier apertura que aún estaba pendiente.
             if (intent != TestIntent.OPEN_APP && intent != TestIntent.NAVIGATE && intent != TestIntent.SEARCH_PLACE && intent != TestIntent.OPEN_CONTACT_CHAT && intent != TestIntent.DRAFT_CONTACT_MESSAGE) {
@@ -1116,7 +1117,14 @@ class TripVoiceService : Service() {
                 answerRouteCopilot(provider, cycle, routeQuestion)
                 return@listenOnce
             }
-            if (followUp == TripConversationContext.FollowUp.ASK_BATTERY) {
+            if (followUp == TripConversationContext.FollowUp.ROUTE) {
+                TripTestState.recognized++
+                TripTestState.save(this)
+                explainResolutionProblem(provider, cycle, currentRouteBrief().answer(RouteTopic.RESUMEN),
+                    announcementStatus = getString(R.string.trip_context_speaking))
+                return@listenOnce
+            }
+            if (followUp == TripConversationContext.FollowUp.CLARIFY) {
                 explainResolutionProblem(provider, cycle, getString(R.string.trip_follow_up_clarify))
                 return@listenOnce
             }
@@ -1156,8 +1164,16 @@ class TripVoiceService : Service() {
                 val reply = when (intent) {
                     TestIntent.NEXT_TURN -> BriefTripContextTtsFormatter.nextTurn(
                         TripContextCollector.snapshot(this), now)
-                    TestIntent.HOW_LONG -> BriefTripContextTtsFormatter.remaining(
-                        TripContextCollector.snapshot(this), now)
+                    TestIntent.HOW_LONG -> {
+                        val snapshot = TripContextCollector.routeCardSnapshot(this, nowElapsed = now)
+                        val trip = TripNavigationState.context
+                        val observedEta = snapshot.navigation.remainingMinutes
+                        if (trip.roadRouting.local &&
+                            (observedEta == null || observedEta.freshness(now) == Freshness.EXPIRED)) {
+                            conversationContext.rememberRoute(trip.sessionId)
+                            TripRouteBrief.from(trip.roadRouting, snapshot, now).answer(RouteTopic.ETA)
+                        } else BriefTripContextTtsFormatter.remaining(snapshot, now)
+                    }
                     TestIntent.TRIP_STATUS -> BriefTripContextTtsFormatter.status(
                         TripContextCollector.snapshot(this), now, TripRecordingState.movingMs,
                         TripRecordingState.movement.takeIf { TripRecordingState.samples > 0 })
@@ -1353,17 +1369,19 @@ class TripVoiceService : Service() {
         routeCopilotJob = null
     }
 
+    private fun currentRouteBrief(): TripRouteBrief {
+        val now = SystemClock.elapsedRealtime()
+        return TripRouteBrief.from(TripNavigationState.context.roadRouting,
+            TripContextCollector.routeCardSnapshot(this, nowElapsed = now), now)
+    }
+
     private fun answerRouteCopilot(provider: WakeWordProvider, cycle: Int, question: String) {
         val session = TripNavigationState.context.sessionId ?: return
-        fun brief(): TripRouteBrief {
-            val now = SystemClock.elapsedRealtime()
-            return TripRouteBrief.from(TripNavigationState.context.roadRouting,
-                TripContextCollector.routeCardSnapshot(this, nowElapsed = now), now)
-        }
         fun deliver(selected: RouteTopic?, modelStatus: Int?) {
             if (!active || detector !== provider || generation != cycle ||
                 TripNavigationState.context.sessionId != session) return
-            val answer = brief().answer(selected ?: TripRouteCopilot.fallbackTopic(question))
+            conversationContext.rememberRoute(session)
+            val answer = currentRouteBrief().answer(selected ?: TripRouteCopilot.fallbackTopic(question))
             val message = modelStatus?.let { getString(it) + " " + answer } ?: answer
             explainResolutionProblem(provider, cycle, message,
                 announcementStatus = getString(R.string.trip_context_speaking))
@@ -1379,7 +1397,7 @@ class TripVoiceService : Service() {
         touchConversation()
         TripTestState.status = getString(R.string.route_copilot_processing)
         updateNotification(TripTestState.status)
-        val captured = brief()
+        val captured = currentRouteBrief()
         val deadline = Runnable {
             cancelRouteCopilot()
             deliver(null, R.string.route_copilot_model_unavailable)

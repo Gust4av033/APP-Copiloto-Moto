@@ -76,4 +76,8 @@
     <string name="gemma_pause">Pausar descarga</string>
     <string name="gemma_resume">Reanudar descarga</string>
     <string name="gemma_retry">Volver a intentar</string>
+    <string name="map_road_arrival">Llegada estimada %1$s</string>
+    <string name="map_road_distance_m">%1$d m</string>
+    <string name="map_road_distance_km">%1$.1f km</string>
+    <string name="map_road_remaining">%1$d min · %2$s restantes</string>
 </resources>

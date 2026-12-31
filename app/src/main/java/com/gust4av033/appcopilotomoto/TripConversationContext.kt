@@ -2,9 +2,10 @@ package com.gust4av033.appcopilotomoto
 
 /** Remembers the last supported topic, never the transcript or a sensor reading. */
 internal class TripConversationContext(private val elapsedMs: () -> Long) {
-    enum class FollowUp { BATTERY, ASK_BATTERY, NONE }
+    enum class FollowUp { BATTERY, ROUTE, CLARIFY, NONE }
 
-    private data class Reference(val sessionId: String, val topic: TestIntent, val atMs: Long)
+    private enum class Topic { BATTERY, ROUTE }
+    private data class Reference(val sessionId: String, val topic: Topic, val atMs: Long)
 
     private var reference: Reference? = null
 
@@ -15,23 +16,27 @@ internal class TripConversationContext(private val elapsedMs: () -> Long) {
         }
 
         if (sessionId != null && intent == TestIntent.BATTERY_CONTEXT) {
-            reference = Reference(sessionId, intent, now)
+            reference = Reference(sessionId, Topic.BATTERY, now)
             return FollowUp.NONE
         }
 
         if (sessionId != null && intent == TestIntent.UNKNOWN &&
-            transcript?.let(MinimalIntentRouter::normalize) in batteryFollowUps
+            transcript?.let(MinimalIntentRouter::normalize) in followUps
         ) {
-            if (previous?.topic == TestIntent.BATTERY_CONTEXT) {
-                reference = previous.copy(atMs = now)
-                return FollowUp.BATTERY
+            reference = previous?.copy(atMs = now)
+            return when (previous?.topic) {
+                Topic.BATTERY -> FollowUp.BATTERY
+                Topic.ROUTE -> FollowUp.ROUTE
+                null -> FollowUp.CLARIFY
             }
-            clear()
-            return FollowUp.ASK_BATTERY
         }
 
         clear()
         return FollowUp.NONE
+    }
+
+    fun rememberRoute(sessionId: String?) {
+        reference = sessionId?.let { Reference(it, Topic.ROUTE, elapsedMs()) }
     }
 
     fun clear() {
@@ -40,6 +45,6 @@ internal class TripConversationContext(private val elapsedMs: () -> Long) {
 
     private companion object {
         const val REFERENCE_TTL_MS = 30_000L
-        val batteryFollowUps = setOf("y ahora", "y ahora cuanto me queda")
+        val followUps = setOf("y ahora", "y ahora cuanto me queda", "y ahora cuanto falta")
     }
 }

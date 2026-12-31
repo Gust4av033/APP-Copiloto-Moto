@@ -36,7 +36,7 @@ a otros módulos o fases.
 | --- | --- | --- |
 | Recuperación del encargo | Hecho | Fuentes y contraste con código en COPILOTO_IA_CONTINUIDAD.md |
 | Prompt maestro y relevo | Redactados | Archivos locales; no equivalen a implementación IA |
-| A. Contexto conversacional | Primer caso conectado | Referencia de batería por sesión, con caducidad, aclaración y cancelación |
+| A. Contexto conversacional | Primer caso conectado | Referencias de batería y ruta propia por sesión, con caducidad, aclaración y cancelación |
 | B. Herramientas | Primer caso de lectura | Batería de Android con fuente y vigencia. Faltan herramientas para el modelo |
 | Navegación propia | Cálculo integrado en Android | Valhalla local con ETA en vivo, recálculo y recepción de destinos compartidos. Pendiente validación física |
 | Servidor opcional | API probada en loopback | Ambas rutas coinciden con el grafo local. Pendiente un endpoint HTTPS para el teléfono |
@@ -61,8 +61,9 @@ a otros módulos o fases.
    [procedimiento del piloto](COPILOTO_IA_PRIMER_INCREMENTO.md#piloto-de-contexto-vial-en-campo).
 2. En el S22 con casco, medir primera respuesta y consultas repetidas,
    confirmar los casos sin GPS y durante recálculo, y probar Silencio.
-3. Continuar con referencias conversacionales de ruta y fuentes confiables
-   de maniobra y calle dentro de la misma fase.
+   Consultar la ruta y volver a activar el micrófono para decir «¿Y ahora?»
+   dentro de 30 segundos. Repetir después de una consulta de batería.
+3. Continuar con fuentes confiables de maniobra y calle dentro de la misma fase.
 
 ## Evidencia y pendientes
 
@@ -107,3 +108,9 @@ privado, reanuda por rango y verifica la huella del archivo antes de
 habilitar inferencia. Iniciar viaje pausa la instalación. El S22 deberá
 probar descarga completa, pausa y reanudación, persistencia tras
 actualizar el APK, e inferencia con casco.
+
+La tarjeta de Mapa destaca la llegada estimada con minutos y distancia
+vial debajo. Cuando el GPS vence o el motor recalcula muestra el estado
+de la ruta. El seguimiento breve usa una referencia a la ruta propia en
+memoria y vuelve a leer su estado. La ruta recalculada se ve en Mapa y
+en la respuesta siguiente sin otra generación de Gemma.

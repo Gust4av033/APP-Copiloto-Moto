@@ -201,3 +201,10 @@ Integraciones. La tarjeta usa los controles del tema para descargar,
 pausar y retomar. El estado de instalación diferencia descargas
 incompletas, verificación, falta de espacio y errores de conexión.
 Iniciar viaje pausa la descarga y evita competir con mapa y audio.
+
+
+La tarjeta compacta de Mapa prioriza la hora estimada de llegada y
+presenta minutos y distancia vial en una segunda línea. El mismo panel
+presenta cálculo, pérdida de certeza GPS y recálculo con texto. Conserva
+la geometría y usa el vidrio LITE sin animaciones continuas ni controles
+que distraigan durante la marcha.
