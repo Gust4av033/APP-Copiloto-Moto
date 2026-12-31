@@ -4,6 +4,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class PlaceSearchCommandTest {
+    @Test fun destinationsAndLocalSpanishFormsKeepTheLocationText() {
+        mapOf(
+            "Buscá Café María en Santa Ana" to "Café María en Santa Ana",
+            "Quiero ir a Multiplaza" to "Multiplaza",
+            "Llévame al Parque Cuscatlán" to "Parque Cuscatlán"
+        ).forEach { (phrase, location) ->
+            assertEquals(RoutedCommand(TestIntent.SEARCH_PLACE, placeQuery = location),
+                MinimalIntentRouter.route(phrase))
+        }
+        assertEquals(TestIntent.NAVIGATE, MinimalIntentRouter.resolve("Llévame a casa en Waze"))
+    }
+
+    @Test fun placeConfirmationRequiresAnAnswerAboutTheAnnouncedResult() {
+        assertEquals(PlaceChoice.CONFIRM, PlaceChoiceRouter.resolve("¡Sí!"))
+        assertEquals(PlaceChoice.NEXT, PlaceChoiceRouter.resolve("siguiente resultado"))
+        assertEquals(PlaceChoice.CANCEL, PlaceChoiceRouter.resolve("No."))
+        listOf(null, "sí o no", "opción dos", "sí, abre Waze").forEach {
+            assertEquals(PlaceChoice.UNKNOWN, PlaceChoiceRouter.resolve(it))
+        }
+    }
+
     @Test fun explicitSearchPreservesPlaceNamesAndDoesNotChooseADestination() {
         val command = MinimalIntentRouter.route("Por favor, busca en Waze Café María & Hijos")
         assertEquals(TestIntent.SEARCH_PLACE, command.intent)

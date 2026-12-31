@@ -309,6 +309,10 @@ class TripVoiceService : Service() {
         }
         if (intent?.action == ACTION_SILENCE) {
             conversationContext.clear()
+            placeSearchToken?.let { token ->
+                detector?.let { finishPlaceSearch(it, token, R.string.place_search_voice_cancelled) }
+                return START_NOT_STICKY
+            }
             if (routeCopilotDeadline != null) {
                 cancelRouteCopilot()
                 val cycle = ++generation
@@ -618,12 +622,7 @@ class TripVoiceService : Service() {
         val playingPackage = TripMediaAccess.playingPackages(this).singleOrNull()
         val playing = playingPackage != null || runCatching { media.isSelectedPlaybackActive() }.getOrDefault(false)
         TripMusicState.rememberPlaying(TripNavigationState.context.sessionId, playingPackage)
-        val paused = playing && runCatching {
-            if (playingPackage != null) {
-                TripMediaAccess.dispatchPair(this, KeyEvent.KEYCODE_MEDIA_PAUSE, playingPackage)
-                true
-            } else media.pauseIfPlaying()
-        }.getOrDefault(false)
+        val paused = playing && runCatching { media.pause(playingPackage).isSuccess }.getOrDefault(false)
         cyclePausedPlayerPackage = if (paused) playingPackage else null
         val session = conversationCycle.begin(reason, playing, paused)
         TripContextCollector.audioCycleState = AudioCycleContext(true, reason)
@@ -646,6 +645,7 @@ class TripVoiceService : Service() {
             conversationEndCause = ConversationAudioCycle.End.TIMED_OUT
             conversationContext.clear()
             val cycle = ++generation
+            cancelPlaceSearch()
             cancelRouteCopilot()
             callConfirmation.cancel()
             followUpGate.cancel()
@@ -682,7 +682,7 @@ class TripVoiceService : Service() {
             val alreadyPlaying = if (TripMediaAccess.granted(this)) TripMediaAccess.playingPackages(this).isNotEmpty()
                 else audioManager.isMusicActive
             if (alreadyPlaying || callPending) return@runCatching
-            if (packageName != null && TripMediaAccess.granted(this))
+            if (packageName != null)
                 TripMediaAccess.dispatchPair(this, KeyEvent.KEYCODE_MEDIA_PLAY, packageName)
             else media.resumePlayback()
         }
@@ -718,6 +718,7 @@ class TripVoiceService : Service() {
     }
 
     private fun startDetector(provider: WakeWordProvider) {
+        cancelPlaceSearch()
         cancelRouteCopilot()
         buttonCoordinator?.beforeCapture()
         if (greetingPendingSessionId != null && TripGreetingSettings.selected(this) == TripGreetingMode.SILENT) {
@@ -1109,7 +1110,7 @@ class TripVoiceService : Service() {
                     PipelineEvent.INTENT_UNKNOWN else PipelineEvent.INTENT_RESOLVED)
             val cancelledApp = intent == TestIntent.CANCEL && pendingApp != null
             // Una orden nueva reemplaza cualquier apertura que aún estaba pendiente.
-            if (intent != TestIntent.OPEN_APP && intent != TestIntent.NAVIGATE && intent != TestIntent.SEARCH_PLACE && intent != TestIntent.OPEN_CONTACT_CHAT && intent != TestIntent.DRAFT_CONTACT_MESSAGE) {
+            if (intent != TestIntent.OPEN_APP && intent != TestIntent.NAVIGATE && intent != TestIntent.OPEN_CONTACT_CHAT && intent != TestIntent.DRAFT_CONTACT_MESSAGE) {
                 clearPendingApp()
             }
             if (routeQuestion != null) {
@@ -1217,13 +1218,7 @@ class TripVoiceService : Service() {
             }
             val mediaAction = actions.executeMedia(command)
             if (intent == TestIntent.MEDIA_PAUSE) {
-                val targetPackage = command.musicPlayerName?.let { actions.mediaPlayerPackage(it).getOrNull() }
-                conversationEndCause = when {
-                    mediaAction?.isFailure == true -> ConversationAudioCycle.End.ERROR
-                    targetPackage != null && cyclePausedPlayerPackage != null && targetPackage != cyclePausedPlayerPackage ->
-                        ConversationAudioCycle.End.COMPLETED
-                    else -> ConversationAudioCycle.End.USER_PAUSED
-                }
+                conversationEndCause = ConversationAudioCycle.End.USER_PAUSED
             }
             val elapsed = SystemClock.elapsedRealtime() - wakeAt
             TripTestState.lastLatencyMs = elapsed
@@ -1241,12 +1236,15 @@ class TripVoiceService : Service() {
                 stopSession("Sesión detenida por voz: ‘$heard’ en $elapsed ms.", expected = true)
                 return@listenOnce
             }
-            if (intent == TestIntent.OPEN_APP || intent == TestIntent.NAVIGATE || intent == TestIntent.SEARCH_PLACE || intent == TestIntent.OPEN_CONTACT_CHAT || intent == TestIntent.DRAFT_CONTACT_MESSAGE) {
+            if (intent == TestIntent.SEARCH_PLACE) {
+                searchForPlace(provider, cycle, checkNotNull(command.placeQuery))
+                return@listenOnce
+            }
+            if (intent == TestIntent.OPEN_APP || intent == TestIntent.NAVIGATE || intent == TestIntent.OPEN_CONTACT_CHAT || intent == TestIntent.DRAFT_CONTACT_MESSAGE) {
                 clearPendingApp()
                 val navigator = (command.navigationProvider ?: NavigationPreferences.selected(this)).label
                 TripTestState.status = when (intent) {
                     TestIntent.NAVIGATE -> "Preparando destino en $navigator…"
-                    TestIntent.SEARCH_PLACE -> "Preparando búsqueda en $navigator…"
                     TestIntent.OPEN_APP -> "Buscando aplicación…"
                     else -> "Buscando contacto para el chat…"
                 }
@@ -1254,7 +1252,6 @@ class TripVoiceService : Service() {
                 worker.execute {
                     val found = when (intent) {
                         TestIntent.NAVIGATE -> actions.prepareNavigation(command)
-                        TestIntent.SEARCH_PLACE -> actions.preparePlaceSearch(command)
                         TestIntent.OPEN_APP -> actions.prepareApp(command)
                         else -> actions.prepareContactChat(command)
                     }
@@ -1355,6 +1352,150 @@ class TripVoiceService : Service() {
             // Ruido, silencio y órdenes desconocidas no terminan una sesión de viaje.
             val delay = VoiceInteractionTiming.RECOVERY_MS
             schedule(delay) { if (active && detector === provider && cycle == generation) startDetector(provider) }
+        }
+    }
+
+    private var placeSearchToken: String? = null
+
+    private fun cancelPlaceSearch() {
+        if (placeSearchToken == null) return
+        placeSearchToken = null
+        PlaceSearchRuntime.cancelVoiceRequest()
+    }
+
+    private fun canSetPlaceDestination(): Boolean {
+        val now = SystemClock.elapsedRealtime()
+        return roadRouteManualAllowed(true, TripContextCollector.routeCardSnapshot(this, nowElapsed = now), now)
+    }
+
+    private fun searchForPlace(provider: WakeWordProvider, cycle: Int, query: String) {
+        val trip = TripNavigationState.context
+        if (trip.sessionId == null || !canSetPlaceDestination()) {
+            explainResolutionProblem(provider, cycle, getString(R.string.road_route_stop_required))
+            return
+        }
+        val token = UUID.randomUUID().toString()
+        placeSearchToken = token
+        touchConversation()
+        showPlaceSearchStatus(R.string.place_search_voice_searching)
+        PlaceSearchRuntime.search(this, query, onSettled = { result ->
+            if (!active || detector !== provider || generation != cycle || placeSearchToken != token)
+                return@search
+            if (result.status != PlaceSearchStatus.RESULTS) {
+                val message = when (result.status) {
+                    PlaceSearchStatus.EMPTY -> R.string.place_search_voice_empty
+                    PlaceSearchStatus.ERROR -> if (result.failure == PlaceSearchFailure.CONSENT)
+                        R.string.place_search_voice_consent
+                    else result.failure?.messageRes() ?: R.string.place_search_error_network
+                    else -> R.string.place_search_voice_cancelled
+                }
+                cancelPlaceSearch()
+                explainResolutionProblem(provider, cycle, getString(message))
+                return@search
+            }
+            requestPlaceChoice(provider, cycle, token, trip, result)
+        })
+    }
+
+    private fun showPlaceSearchStatus(message: Int) {
+        TripTestState.status = getString(message)
+        updateNotification(TripTestState.status)
+    }
+
+    private fun requestPlaceChoice(provider: WakeWordProvider, cycle: Int, token: String,
+        trip: TripNavigationContext, result: PlaceSearchSessionState, index: Int = 0) {
+        fun current() = active && detector === provider && generation == cycle && placeSearchToken == token
+        fun invalidReason(): Int? {
+            val live = TripNavigationState.context
+            return when {
+                PlaceSearchRuntime.state !== result || live.sessionId != trip.sessionId ||
+                    live.ownDestination != trip.ownDestination ||
+                    live.ownDestinationSetAtElapsedMs != trip.ownDestinationSetAtElapsedMs ->
+                    R.string.place_search_voice_cancelled
+                !canSetPlaceDestination() -> R.string.road_route_stop_required
+                else -> null
+            }
+        }
+        invalidReason()?.let { reason ->
+            cancelPlaceSearch()
+            explainResolutionProblem(provider, cycle, getString(reason))
+            return
+        }
+        if (!headsetRouteAvailable()) {
+            finishPlaceSearch(provider, token, R.string.place_search_voice_no_choice)
+            return
+        }
+        val place = result.results[index]
+        TripTestState.interactionPhase = TripInteractionPhase.SPEAKING
+        showPlaceSearchStatus(R.string.place_search_voice_select)
+        val announcement = getString(R.string.place_search_voice_option, place.name.take(100),
+            place.address.take(140), getString(if (index < result.results.lastIndex)
+                R.string.place_search_voice_more else R.string.place_search_voice_confirm))
+        runCatching {
+            callPrompt.explain(announcement) { announced ->
+                if (!current()) return@explain
+                if (!announced) {
+                    finishPlaceSearch(provider, token, R.string.place_search_voice_no_choice)
+                    return@explain
+                }
+                prepareFollowUp(provider, ::current,
+                    onFailure = { finishPlaceSearch(provider, token, R.string.place_search_voice_no_choice) }) {
+                    capture.listenOnce(mode = SpeechCaptureMode.CONFIRMATION, onState = { state ->
+                        if (current() && state == SpeechCaptureState.READY) {
+                            val input = speech.activeInputDescription()
+                            if (effectiveAudioMode == WakeAudioMode.BUTTON &&
+                                input.contains("micrófono del teléfono") && !input.contains("Bluetooth")) {
+                                finishPlaceSearch(provider, token, R.string.place_search_voice_no_choice)
+                                return@listenOnce
+                            }
+                            TripTestState.interactionPhase = TripInteractionPhase.LISTENING
+                            showPlaceSearchStatus(R.string.place_search_voice_select)
+                        }
+                    }, playbackResumePolicy = { PlaybackResumePolicy.AFTER_ROUTE_RESTORED }) { heard ->
+                        if (!current()) return@listenOnce
+                        invalidReason()?.let { reason ->
+                            cancelPlaceSearch()
+                            explainResolutionProblem(provider, cycle, getString(reason))
+                            return@listenOnce
+                        }
+                        when (PlaceChoiceRouter.resolve(heard.getOrNull())) {
+                            PlaceChoice.CONFIRM -> {
+                                cancelPlaceSearch()
+                                val target = place.toTargetDestination()
+                                TripNavigationState.chooseOwnDestination(trip.sessionId, target)
+                                RoadRoutingRuntime.calculate(this)
+                                TripTestState.actions++
+                                TripTestState.record(this, PipelineEvent.ACTION_CONFIRMED_BY_READBACK)
+                                val routing = TripNavigationState.context.roadRouting
+                                explainResolutionProblem(provider, cycle, getString(R.string.place_search_voice_destination,
+                                    getString(routing.messageResource(SystemClock.elapsedRealtime()))))
+                            }
+                            PlaceChoice.NEXT -> if (index < result.results.lastIndex)
+                                requestPlaceChoice(provider, cycle, token, trip, result, index + 1)
+                            else finishPlaceSearch(provider, token, R.string.place_search_voice_no_choice)
+                            PlaceChoice.CANCEL -> finishPlaceSearch(provider, token, R.string.place_search_voice_cancelled)
+                            PlaceChoice.UNKNOWN -> finishPlaceSearch(provider, token, R.string.place_search_voice_no_choice)
+                        }
+                    }
+                }
+            }
+        }.onFailure {
+            if (current()) finishPlaceSearch(provider, token, R.string.place_search_voice_no_choice)
+        }
+    }
+
+    private fun finishPlaceSearch(provider: WakeWordProvider, token: String, message: Int) {
+        if (placeSearchToken != token) return
+        val cycle = ++generation
+        cancelPlaceSearch()
+        conversationEndCause = ConversationAudioCycle.End.CANCELLED
+        followUpGate.cancel()
+        if (callPromptLazy.isInitialized()) callPrompt.cancel()
+        resumeAfterButtonRoute = capture.cancel(resumePlayback = false) || resumeAfterButtonRoute
+        showPlaceSearchStatus(message)
+        TripTestState.lastCommandResult = TripTestState.status
+        schedule(VoiceInteractionTiming.RECOVERY_MS) {
+            if (active && detector === provider && generation == cycle) startDetector(provider)
         }
     }
 
@@ -2081,6 +2222,7 @@ class TripVoiceService : Service() {
         sessionTone.cancel()
         greetingPendingSessionId = null
         active = false
+        cancelPlaceSearch()
         draftCaptureToken = null
         mainHandler.removeCallbacks(overlayTick)
         overlay.close()
@@ -2112,6 +2254,7 @@ class TripVoiceService : Service() {
         } else false
         val resumeAfterRoute = finishConversation(pausedBySpeech || pausedForRoute,
             if (callWasDispatched) ConversationAudioCycle.End.CALL_DISPATCHED
+            else if (conversationEndCause == ConversationAudioCycle.End.USER_PAUSED) conversationEndCause
             else if (expected) ConversationAudioCycle.End.CANCELLED
             else ConversationAudioCycle.End.INTERRUPTED, releaseFocus = false)
         val audioCaptureGeneration = TripTestState.audioCaptureGeneration
@@ -2388,7 +2531,8 @@ class TripVoiceService : Service() {
                 notice.addAction(android.R.drawable.ic_menu_view, "Abrir ${target.label}", launch)
             }
         }
-        if (routeCopilotDeadline != null || draftCaptureToken != null || appChoiceToken != null || callConfirmation.pending || (callPromptLazy.isInitialized() && callPrompt.isAnnouncing())) {
+        if (routeCopilotDeadline != null || placeSearchToken != null || draftCaptureToken != null ||
+            appChoiceToken != null || callConfirmation.pending || (callPromptLazy.isInitialized() && callPrompt.isAnnouncing())) {
             val silence = PendingIntent.getService(this, 4,
                 Intent(this, TripVoiceService::class.java).setAction(ACTION_SILENCE),
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)

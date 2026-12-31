@@ -24,9 +24,9 @@ object NavigationCommandParser {
         val text = normalized.removeSuffix(" en waze").removeSuffix(" en google maps").trim()
         return when (text) {
             "vamos a casa", "vamos a la casa", "vamos para casa", "vamos para la casa",
-            "ir a casa", "llevame a casa", "navega a casa", "navegar a casa",
+            "ir a casa", "quiero ir a casa", "llevame a casa", "navega a casa", "navegar a casa",
             "regresa a casa", "volver a casa", "take me home", "go home", "let s go home" -> NavigationRequest.HOME
-            "vamos al trabajo", "vamos a trabajo", "vamos para el trabajo", "ir al trabajo",
+            "vamos al trabajo", "vamos a trabajo", "vamos para el trabajo", "ir al trabajo", "quiero ir al trabajo",
             "llevame al trabajo", "navega al trabajo", "navegar al trabajo",
             "regresa al trabajo", "volver al trabajo", "vamos a la chamba", "llevame a la chamba", "take me to work", "go to work" -> NavigationRequest.WORK
             "vamos al ultimo destino", "ir al ultimo destino", "llevame al ultimo destino",

@@ -4,6 +4,27 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class NaturalCommandRegressionTest {
+    @Test fun pauseVariantsNeverBecomeSongSearches() {
+        val phrases = mapOf(
+            "Pausa" to null, "Pausá la reproducción" to null, "Poné la canción en pausa" to null,
+            "Podrías pausarla, por favor" to null, "Please pause the track" to null,
+            "Pon la música de Spotify en pausa" to "spotify",
+            "Dejá YouTube Music en pausa" to "youtube music",
+            "Pausa la pista de Poweramp" to "poweramp",
+            "Detené la música en VLC" to "vlc",
+            "Pause the music on Apple Music" to "apple music",
+            "Pon en pausa Spotify" to "spotify"
+        )
+        phrases.forEach { (phrase, player) ->
+            assertEquals(phrase, RoutedCommand(TestIntent.MEDIA_PAUSE, musicPlayerName = player),
+                MinimalIntentRouter.route(phrase))
+            assertNull(phrase, MinimalIntentRouter.requestedSong(phrase))
+        }
+        assertEquals(TestIntent.STOP_SESSION, MinimalIntentRouter.resolve("Detener viaje"))
+        assertEquals(TestIntent.STOP_TTS, MinimalIntentRouter.resolve("Para de hablar"))
+        assertEquals("En pausa conmigo", MinimalIntentRouter.requestedSong("Pon En pausa conmigo"))
+    }
+
     @Test fun mixedLanguageSongTitlesRemainDataWithTheirOriginalSpelling() {
         mapOf("pon Sweet Child O' Mine" to "Sweet Child O' Mine",
             "please play Don't Stop Me Now" to "Don't Stop Me Now",

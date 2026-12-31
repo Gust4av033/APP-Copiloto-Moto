@@ -340,6 +340,28 @@ Pendiente real de producción: instancia/proxy Nominatim propio si crece el uso,
 validación física y de cobertura, y decisión sobre aviso de clave pública si se
 contrata un proveedor privado en el futuro.
 
+### Buscar y elegir por voz
+
+- Desde Inicio, «Busca [lugar]» abre la hoja existente con la consulta dictada.
+  Se usa el mismo consentimiento del buscador y se elige el resultado en pantalla.
+- En viaje, «Busca [lugar]» o «Llévame a [lugar]» consulta el mismo servicio.
+  APP necesita una lectura GPS propia y reciente de detenido antes de buscar y
+  antes de fijar el destino. Lee un resultado y espera «sí», «siguiente» o «cancelar».
+  La notificación ofrece Silencio para cancelar; la burbuja refleja la fase de voz.
+  Cambiar de sesión, búsqueda o destino invalida la confirmación pendiente.
+- Confirmar actualiza el destino propio del viaje y solicita el cálculo vial con
+  el motor y los permisos existentes. Viaje y mapa muestran el estado real de
+  ruta, incluidos cálculo y errores. Las menciones a Waze o Google Maps en la
+  consulta no abren esos navegadores.
+- Trazabilidad: `PlaceSearchCommandTest`, `PlaceSearchProviderTest`,
+  `PlaceSearchDestinationTest`, `MapSearchUiTest` y `RoadRoutingUiTest`.
+  Full Debug y Playstore Debug compilaron. Las 25 suites seleccionadas,
+  incluido `SettingsContrastTest`, registraron 186 y 185 casos aprobados,
+  respectivamente, sin fallos (1 y 2 omitidos en `SettingsNavigationUiTest`).
+  Se revisaron capturas renderizadas de la hoja en oscuro y en claro al 200 %.
+- Pendiente en casco real: búsqueda y confirmación con el vehículo detenido,
+  cancelación, pérdida de GPS antes de confirmar y música al cerrar la orden.
+
 ## Entrega Valhalla: alcance real y trazabilidad
 
 Se implementó planificación manual experimental, **no navegación guiada**.

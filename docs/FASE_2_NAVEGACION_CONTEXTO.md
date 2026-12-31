@@ -451,7 +451,9 @@ real durante el ciclo requieren prueba física.
 
 ## Búsqueda de puntos de interés v0
 
-APP reconoce gasolinera, taller de moto, parada de comida, farmacia y cajero sin exigir el verbo «busca». Abre una búsqueda en Waze o Maps y registra categoría, proveedor y hora en la sesión. El registro significa que APP despachó la solicitud; no confirma resultado ni ruta. Los contratos propios de clima y POI para Fase 7 están en [FASE_7_BASES_CLIMA_POI.md](FASE_7_BASES_CLIMA_POI.md).
+APP reconoce gasolinera, taller de moto, parada de comida, farmacia y cajero sin exigir el verbo «busca». La consulta se ejecuta en el buscador propio con su autorización separada. Un resultado del proveedor es un candidato; solo la confirmación del usuario fija el destino y solicita el cálculo. Viaje y mapa observan el destino propio; burbuja y notificación reutilizan el estado de voz y de ruta. Los contratos propios de clima y POI por corredor de ruta siguen en [FASE_7_BASES_CLIMA_POI.md](FASE_7_BASES_CLIMA_POI.md).
+
+La orden «pausa» y sus variantes naturales se resuelven antes que las búsquedas musicales y conservan el reproductor nombrado. APP usa la acción de pausa de una sesión que la anuncia, o envía la tecla de pausa. Una orden sin reproductor puede usar la tecla global si la sesión no está disponible. `USER_PAUSED` impide la reanudación automática aunque falle el despacho. El envío de Android no confirma el efecto en la app musical.
 
 ## Auditoría de distribución
 

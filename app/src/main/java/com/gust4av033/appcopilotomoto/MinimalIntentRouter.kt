@@ -107,22 +107,47 @@ object MinimalIntentRouter {
         val reserved = setOf("musica", "la musica", "pausa", "la pausa", "cancion", "la cancion", "pista", "la pista",
             "siguiente", "la siguiente", "siguiente cancion", "anterior", "la anterior", "anterior cancion",
             "cancelar", "silencio", "detener sesion")
-        if (normalize(match.groupValues[1]).startsWith("modo ") || normalized in reserved || normalized.startsWith("volumen") || normalized.startsWith("el volumen") ||
+        if (normalize(match.groupValues[1]).startsWith("modo ") || normalized in reserved ||
+            normalized.startsWith("volumen") || normalized.startsWith("el volumen") ||
             normalized.startsWith("volume") || normalized.startsWith("the volume") || normalized.startsWith("la musica ") ||
             Regex("\\b(?:y|and) (?:llama|abre|sube|baja|cancela|deten|call|open|play|pause|stop)\\b").containsMatchIn(normalized)) return null
         return title.takeIf { it.length in 2..200 && it.any(Char::isLetterOrDigit) }?.let { it to player }
     }
 
-    fun requestedSong(transcript: String): String? = requestedSongRequest(transcript)?.first
+    fun requestedSong(transcript: String): String? =
+        if (pauseControl(commandText(transcript)) == null) requestedSongRequest(transcript)?.first else null
+
+    private const val PLAYERS = "(spotify|poweramp|youtube music|apple music|vlc)"
+    private const val PAUSE_VERBS = "(?:pausa|pausar|pausame|para|parar|detener|deten|detene|pause|stop)"
+    private const val MEDIA_NOUN = "(?:(?:la |the )?(?:musica|cancion|pista|reproduccion|music|song|track))"
+    private const val SET_PAUSE = "(?:pon|pone|poneme|ponme|poner|deja|dejar|deje)"
+    private val pausePhrases = setOf("pausala", "pausalo", "pausarla", "pausarlo",
+        "ponela en pausa", "ponlo en pausa", "ponla en pausa",
+        "pon pausa", "en pausa", "para de reproducir", "para de sonar", "deja de sonar",
+        "deja de reproducir", "music pause", "put on pause", "put music on pause", "put the music on pause")
+    private val pauseWithoutPlayer = Regex("$PAUSE_VERBS(?: $MEDIA_NOUN)?|$SET_PAUSE(?: $MEDIA_NOUN)? en pausa")
+    private val pauseWithPlayer = listOf(
+        Regex("$PAUSE_VERBS(?: $MEDIA_NOUN)? (?:en |de |on |in )?$PLAYERS"),
+        Regex("$SET_PAUSE (?:$MEDIA_NOUN (?:de |del |en )?)?$PLAYERS en pausa"),
+        Regex("$SET_PAUSE(?: $MEDIA_NOUN)? en pausa (?:en |de )?$PLAYERS"),
+        Regex("$PLAYERS (?:en pausa|pausa|pause)")
+    )
+
+    private fun pauseControl(normalized: String): PauseControl? {
+        if (normalized in pausePhrases || pauseWithoutPlayer.matches(normalized)) return PauseControl(null)
+        return pauseWithPlayer.firstNotNullOfOrNull { it.matchEntire(normalized)?.groupValues?.get(1) }
+            ?.let(::PauseControl)
+    }
+
+    private data class PauseControl(val player: String?)
 
     private fun explicitMediaControl(normalized: String): Pair<TestIntent, String>? {
-        val player = "(spotify|poweramp|youtube music|apple music|vlc)"
-        val match = Regex("^(siguiente(?: cancion| pista)?|anterior(?: cancion| pista)?|pausa(?: musica)?|reanuda(?: musica)?|reproduce(?: musica)?) (?:en |de )?$player$")
+        val player = PLAYERS
+        val match = Regex("^(siguiente(?: cancion| pista)?|anterior(?: cancion| pista)?|reanuda(?: (?:la )?musica)?|reproduce(?: (?:la )?musica)?) (?:en |de )?$player$")
             .matchEntire(normalized) ?: return null
         val intent = when {
             match.groupValues[1].startsWith("siguiente") -> TestIntent.MEDIA_NEXT
             match.groupValues[1].startsWith("anterior") -> TestIntent.MEDIA_PREVIOUS
-            match.groupValues[1].startsWith("pausa") -> TestIntent.MEDIA_PAUSE
             else -> TestIntent.MEDIA_PLAY
         }
         return intent to match.groupValues[2]
@@ -138,7 +163,8 @@ object MinimalIntentRouter {
         val volume = requestedVolume(transcript)
         val contact = requestedContact(transcript)
         val app = requestedApp(transcript)
-        val songRequest = requestedSongRequest(transcript)
+        val pauseControl = pauseControl(normalized)
+        val songRequest = if (pauseControl == null) requestedSongRequest(transcript) else null
         val song = songRequest?.first
         val mediaControl = explicitMediaControl(normalized)
         val chat = ContactChatParser.parse(normalized)
@@ -162,6 +188,7 @@ object MinimalIntentRouter {
                 "cancelar cancelar", "cancela cancela", "cancelar cancela", "cancela cancelar", "cancel", "never mind") -> TestIntent.CANCEL
             normalized in setOf("confirmar llamada", "confirma llamada", "confirmo la llamada", "confirmar la llamada", "llamar ahora", "confirm call") -> TestIntent.CONFIRM_CALL
             normalized in setOf("vuelve a mi reproductor", "volver a mi reproductor", "usa mi reproductor", "reproductor predeterminado") -> TestIntent.RESET_MUSIC_PLAYER
+            pauseControl != null -> TestIntent.MEDIA_PAUSE
             mediaControl != null -> mediaControl.first
             normalized in setOf("llamar", "hacer llamada", "llamar al contacto", "llama al contacto") -> TestIntent.CALL_SELECTED
             contact != null -> TestIntent.CALL_NAMED
@@ -174,7 +201,6 @@ object MinimalIntentRouter {
             normalized in setOf("siguiente cancion", "siguiente pista", "pon la siguiente", "pasa a la siguiente", "salta la cancion", "siguiente", "next", "next song", "next track", "play next song", "cambia a la siguiente cancion", "pasa de cancion", "pon siguiente cancion", "pon la siguiente cancion") -> TestIntent.MEDIA_NEXT
             normalized in setOf("anterior cancion", "cancion anterior", "pista anterior", "anterior pista", "pon la anterior", "pasa a la anterior", "anterior", "previous", "previous song", "previous track", "play previous song", "regresa a la cancion anterior", "pon anterior cancion", "pon la cancion anterior") -> TestIntent.MEDIA_PREVIOUS
             normalized in setOf("reanudar", "reanuda", "reproducir", "reproduce", "play", "play music", "continue music", "resume music", "continuar musica", "pon la musica", "sigue la musica", "continua la musica") -> TestIntent.MEDIA_PLAY
-            normalized in setOf("pausa", "pausar", "pause", "pause music", "pause the music", "stop music", "pon pausa", "detener", "detener musica", "para la musica", "pausa la musica", "pon la musica en pausa") -> TestIntent.MEDIA_PAUSE
             englishTitle || song != null -> TestIntent.MEDIA_SEARCH
             else -> TestIntent.UNKNOWN
         }
@@ -192,7 +218,9 @@ object MinimalIntentRouter {
             if (intent == TestIntent.SEARCH_PLACE) placeSearch?.provider
                 else if (intent == TestIntent.NAVIGATE) NavigationCommandParser.explicitProvider(normalized)
                 else null,
-            if (intent == TestIntent.MEDIA_SEARCH) songRequest?.second else mediaControl?.second)
+            if (intent == TestIntent.MEDIA_SEARCH) songRequest?.second
+            else if (intent == TestIntent.MEDIA_PAUSE) pauseControl?.player
+            else mediaControl?.second)
     }
 
     fun resolve(transcript: String): TestIntent = route(transcript).intent

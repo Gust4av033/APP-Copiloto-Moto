@@ -1,5 +1,10 @@
 # Primera entrega del copiloto IA
 
+Las consultas «Busca [lugar]» y las órdenes de música, incluida «pausa»,
+se ejecutan con reglas locales. El [buscador propio](NAVEGACION_PROPIA_PLAN.md)
+envía el texto de la consulta al servicio autorizado de lugares; el modelo
+no selecciona candidatos ni activa rutas.
+
 ## Seguimiento contextual
 
 Durante un viaje, «¿Cuánta batería me queda?» utiliza la lectura del teléfono.

@@ -2,7 +2,7 @@ package com.gust4av033.appcopilotomoto
 
 import java.net.URLEncoder
 
-/** Busca texto en el proveedor elegido o indicado; no adivina qué resultado sería el destino. */
+/** Extrae la consulta sin cambiar su ortografía ni elegir un resultado como destino. */
 internal object PlaceSearchParser {
     const val MAX_LENGTH = 160
 
@@ -15,7 +15,7 @@ internal object PlaceSearchParser {
         val spoken = transcript.trim()
             .replace(Regex("^(?:por favor[,\\s]+|puedes |podrias |podrías )+", RegexOption.IGNORE_CASE), "")
             .replace(Regex("[,\\s]+(?:por favor|gracias)[.!?]*$", RegexOption.IGNORE_CASE), "")
-        val prefix = Regex("^(?:busca|buscar|buscame|búscame|encuentra|encontrar)\\s+(.+)$",
+        val prefix = Regex("^(?:busca|buscá|buscar|buscame|búscame|encuentra|encontrá|encontrar|(?:ll[eé]vame|navega|navegar|quiero ir) (?:a|al))\\s+(.+)$",
             RegexOption.IGNORE_CASE).matchEntire(spoken)?.groupValues?.get(1)
             ?: spoken.takeIf { Regex("^(?:gasolinera(?:s)?|taller(?: de motos?)?|parada de comida|farmacia(?:s)?|cajero(?:s)?)(?: más cercana| cercano| cerca de mí)?[.!?]*$",
                 RegexOption.IGNORE_CASE).matches(it) }
@@ -33,8 +33,8 @@ internal object PlaceSearchParser {
             .trim().trimEnd('.', '!', '?')
         if (!valid(query) || Regex("\\by (?:llama|abre|sube|baja|cancela|deten|envia)\\b")
                 .containsMatchIn(MinimalIntentRouter.normalize(query))) return null
-        if (provider == null && (query.startsWith("en ", ignoreCase = true) ||
-                Regex("^(?:la )?(?:canción|cancion|song|pista|track)\\b", RegexOption.IGNORE_CASE).containsMatchIn(query))) return null
+        if (query.startsWith("en ", ignoreCase = true) ||
+            Regex("^(?:la )?(?:canción|cancion|song|pista|track)\\b", RegexOption.IGNORE_CASE).containsMatchIn(query)) return null
         return Request(query, provider)
     }
 

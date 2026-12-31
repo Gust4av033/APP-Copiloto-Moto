@@ -71,7 +71,17 @@ internal object TripMediaAccess {
     }.getOrDefault(false)
 
     fun dispatchPair(context: Context, keyCode: Int, explicitPackage: String? = null) {
+        dispatchPair(controller(context, explicitPackage), keyCode)
+    }
+
+    fun pause(context: Context, explicitPackage: String?) {
         val controller = controller(context, explicitPackage)
+        val actions = controller.playbackState?.actions ?: 0L
+        if (actions and PlaybackState.ACTION_PAUSE != 0L) controller.transportControls.pause()
+        else dispatchPair(controller, KeyEvent.KEYCODE_MEDIA_PAUSE)
+    }
+
+    private fun dispatchPair(controller: MediaController, keyCode: Int) {
         val time = android.os.SystemClock.uptimeMillis()
         for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
             check(controller.dispatchMediaButtonEvent(KeyEvent(time, android.os.SystemClock.uptimeMillis(), action, keyCode, 0))) {

@@ -311,7 +311,8 @@ enum class PlaceSearchStatus { IDLE, LOADING, RESULTS, EMPTY, ERROR }
 data class PlaceSearchSessionState(
     val status: PlaceSearchStatus = PlaceSearchStatus.IDLE,
     val results: List<PlaceSearchResult> = emptyList(),
-    val failure: PlaceSearchFailure? = null
+    val failure: PlaceSearchFailure? = null,
+    val query: String? = null
 )
 
 /** Una búsqueda a la vez: cancelar o buscar de nuevo invalida la respuesta tardía anterior. */
@@ -321,34 +322,52 @@ internal class PlaceSearchCoordinator(
 ) {
     private var generation = 0L
     private var job: Job? = null
-    fun cancel() { generation++; job?.cancel(); job = null; publish(PlaceSearchSessionState()) }
-    fun search(query: String, provider: PlaceSearchProvider) {
+    private var onSettled: ((PlaceSearchSessionState) -> Unit)? = null
+
+    fun cancelVoiceRequest() {
+        if (onSettled != null) cancel()
+    }
+
+    fun cancel() {
+        generation++
+        job?.cancel()
+        job = null
+        val callback = onSettled
+        onSettled = null
+        val idle = PlaceSearchSessionState()
+        publish(idle)
+        callback?.invoke(idle)
+    }
+
+    fun search(query: String, provider: PlaceSearchProvider,
+        onSettled: ((PlaceSearchSessionState) -> Unit)? = null) {
         cancel()
         val token = generation
-        publish(PlaceSearchSessionState(PlaceSearchStatus.LOADING))
+        this.onSettled = onSettled
+        publish(PlaceSearchSessionState(PlaceSearchStatus.LOADING, query = query))
         job = scope.launch {
-            try {
+            val state = try {
                 val results = provider.search(query)
-                if (token != generation) return@launch
-                publish(if (results.isEmpty()) PlaceSearchSessionState(PlaceSearchStatus.EMPTY)
-                    else PlaceSearchSessionState(PlaceSearchStatus.RESULTS, results))
+                if (results.isEmpty()) PlaceSearchSessionState(PlaceSearchStatus.EMPTY)
+                else PlaceSearchSessionState(PlaceSearchStatus.RESULTS, results)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: PlaceSearchException) {
-                if (token == generation) publish(PlaceSearchSessionState(PlaceSearchStatus.ERROR, failure = e.failure))
+                PlaceSearchSessionState(PlaceSearchStatus.ERROR, failure = e.failure)
             } catch (e: Exception) {
-                if (token == generation) publish(PlaceSearchSessionState(PlaceSearchStatus.ERROR,
-                    failure = PlaceSearchFailure.NETWORK))
+                PlaceSearchSessionState(PlaceSearchStatus.ERROR, failure = PlaceSearchFailure.NETWORK)
             }
+            if (token != generation) return@launch
+            job = null
+            val callback = this@PlaceSearchCoordinator.onSettled
+            this@PlaceSearchCoordinator.onSettled = null
+            val outcome = state.copy(query = query)
+            publish(outcome)
+            callback?.invoke(outcome)
         }
     }
 }
 
-/**
- * Puente entre la actividad y la hoja de búsqueda. No abre GPS/micrófono/voz: solo
- * ejecuta la consulta escrita que ya pasó el consentimiento, y publica el estado
- * real (cargando/resultados/vacío/error). Éxito de envío a una app externa no cuenta.
- */
 internal fun placeSearchCountryCode(context: Context): String {
     val networkCode = (context.applicationContext.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager)
         ?.networkCountryIso
@@ -362,6 +381,7 @@ internal fun placeSearchCountryCode(context: Context): String {
     return localeCode ?: "SV"
 }
 
+/** Publica el estado real del proveedor para la hoja y el servicio de voz. */
 internal object PlaceSearchRuntime {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val coordinator = PlaceSearchCoordinator(scope) { state = it }
@@ -372,25 +392,34 @@ internal object PlaceSearchRuntime {
 
     fun cancel() { coordinator.cancel() }
 
-    fun search(context: Context, query: String, automatic: Boolean = false) {
+    fun cancelVoiceRequest() { coordinator.cancelVoiceRequest() }
+
+    fun search(context: Context, query: String, automatic: Boolean = false,
+        onSettled: ((PlaceSearchSessionState) -> Unit)? = null) {
         val app = context.applicationContext
         val prefs = PlaceSearchPreferences(app)
         if (automatic && (!prefs.liveSuggestionsEnabled() ||
                 !PlaceSearchPreferences.supportsLiveAutocomplete(prefs.endpoint(), prefs.mode()))) return
-        if (!prefs.consented()) { publishError(PlaceSearchFailure.CONSENT); return }
-        if (!PlaceSearchPreferences.validEndpoint(prefs.endpoint())) { publishError(PlaceSearchFailure.CONFIGURATION); return }
-        val current = provider ?: NominatimPlaceSearchProvider(
-            allowed = { PlaceSearchPreferences(app).consented() },
-            endpoint = { PlaceSearchPreferences(app).endpoint() },
-            countryCode = { placeSearchCountryCode(app) },
-            mode = { PlaceSearchPreferences(app).mode() }
-        ).also { provider = it }
-        coordinator.search(query, current)
+        if (!prefs.consented()) { publishError(PlaceSearchFailure.CONSENT, onSettled); return }
+        if (!PlaceSearchPreferences.validEndpoint(prefs.endpoint())) {
+            publishError(PlaceSearchFailure.CONFIGURATION, onSettled)
+            return
+        }
+        coordinator.search(query, providerFor(app), onSettled)
     }
 
-    private fun publishError(failure: PlaceSearchFailure) {
+    private fun providerFor(app: Context): NominatimPlaceSearchProvider = provider ?: NominatimPlaceSearchProvider(
+        allowed = { PlaceSearchPreferences(app).consented() },
+        endpoint = { PlaceSearchPreferences(app).endpoint() },
+        countryCode = { placeSearchCountryCode(app) },
+        mode = { PlaceSearchPreferences(app).mode() }
+    ).also { provider = it }
+
+    private fun publishError(failure: PlaceSearchFailure, onSettled: ((PlaceSearchSessionState) -> Unit)? = null) {
         coordinator.cancel()
-        state = PlaceSearchSessionState(PlaceSearchStatus.ERROR, failure = failure)
+        val error = PlaceSearchSessionState(PlaceSearchStatus.ERROR, failure = failure)
+        state = error
+        onSettled?.invoke(error)
     }
 }
 

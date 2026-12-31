@@ -117,7 +117,7 @@
     <string name="map_home">Casa</string>
     <string name="map_work">Trabajo</string>
     <string name="place_search_consent_title">Autorizar búsqueda de lugares</string>
-    <string name="place_search_consent_body">Al buscar, APP enviará solo el texto que escribas (máx. 160 caracteres) al servicio indicado abajo, por HTTPS. No envía tu GPS, historial, audio ni sesión, y esas consultas no se guardan en el diagnóstico. El servicio puede ver el texto y tu dirección IP. Este permiso es solo para buscar lugares: no autoriza rutas de Valhalla, mapas ni clima.</string>
+    <string name="place_search_consent_body">Al buscar, APP enviará solo el texto que escribas o dictes como consulta (máx. 160 caracteres) al servicio indicado abajo, por HTTPS. No envía tu GPS, historial, audio ni sesión, y esas consultas no se guardan en el diagnóstico. El servicio puede ver el texto y tu dirección IP. Este permiso es solo para buscar lugares: no autoriza rutas de Valhalla, mapas ni clima.</string>
     <string name="place_search_consent_live_hint">Las sugerencias en vivo consultan el texto mientras escribís. Podés apagarlas y usar el botón Buscar.</string>
     <string name="place_search_endpoint">Servicio de búsqueda (HTTPS)</string>
     <string name="place_search_endpoint_hint">Podés cambiarlo por tu propio servidor Nominatim o tu Worker HTTPS compatible; sirve para cambiar de proveedor sin actualizar APP.</string>
@@ -135,4 +135,15 @@
     <string name="place_search_error_rate_limited">El servicio de búsqueda está saturado ahora. Esperá un momento y reintentá.</string>
     <string name="place_search_error_daily_budget">Se agotó el cupo diario compartido de búsqueda. Se renueva a las 00:00 UTC; podés elegir un punto directamente en el mapa.</string>
     <string name="place_search_error_invalid_response">El servicio de búsqueda devolvió una respuesta no válida. Reintentá.</string>
+    <string name="place_search_voice_searching">Buscando lugares en APP…</string>
+    <string name="place_search_voice_select">Elegí un destino por voz · Cancelar desde Silencio</string>
+    <string name="place_search_voice_option">%1$s. Dirección: %2$s. %3$s</string>
+    <string name="place_search_voice_more">Decí «sí» para usarlo, «siguiente» para oír otro o «cancelar».</string>
+    <string name="place_search_voice_confirm">Decí «sí» para usarlo o «cancelar».</string>
+    <string name="place_search_voice_cancelled">Búsqueda cancelada; no cambié el destino.</string>
+    <string name="place_search_voice_no_choice">No confirmé ningún resultado; no cambié el destino.</string>
+    <string name="place_search_voice_empty">No encontré lugares. Probá con el nombre y el municipio.</string>
+    <string name="place_search_voice_consent">Para buscar por voz, autorizá el servicio de lugares desde Buscar destino en APP.</string>
+    <string name="place_search_voice_destination">Destino fijado en APP. %1$s</string>
+    <string name="place_search_voice_open">Búsqueda abierta en APP. Elegí el destino en la lista.</string>
 </resources>

@@ -210,6 +210,30 @@ class PlaceSearchProviderTest {
         coordinator.cancel()
     }
 
+    @Test fun supersededVoiceSearchSettlesOnceWithoutCancellingManualResults() = runBlocking {
+        val published = mutableListOf<PlaceSearchSessionState>()
+        val spoken = mutableListOf<PlaceSearchSessionState>()
+        val coordinator = PlaceSearchCoordinator(this, published::add)
+        val pending = CompletableDeferred<List<PlaceSearchResult>>()
+        val delayed = object : PlaceSearchProvider {
+            override suspend fun search(query: String) = withContext(NonCancellable) { pending.await() }
+        }
+        val manualPlace = PlaceSearchResult("Parque", "Dirección", 13.7, -89.2)
+        val manual = object : PlaceSearchProvider {
+            override suspend fun search(query: String) = listOf(manualPlace)
+        }
+        coordinator.search("voz", delayed, spoken::add)
+        yield()
+        coordinator.search("teclado", manual)
+        coordinator.cancelVoiceRequest()
+        yield()
+        pending.complete(listOf(manualPlace.copy(name = "Obsoleto")))
+        yield()
+        assertEquals(listOf(PlaceSearchSessionState()), spoken)
+        assertEquals("teclado", published.last().query)
+        assertEquals(listOf(manualPlace), published.last().results)
+    }
+
     @Test fun cacheIsIsolatedByEndpointCountryAndProviderMode() = runBlocking {
         var endpoint = "https://nominatim.openstreetmap.org"
         var mode = PlaceSearchProviderMode.NOMINIM_MANUAL

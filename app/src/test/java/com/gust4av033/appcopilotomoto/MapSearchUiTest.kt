@@ -16,6 +16,7 @@ import androidx.compose.ui.unit.Density
 import com.gust4av033.appcopilotomoto.presentation.CopilotActions
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.components.LocalTripMapRenderer
+import com.gust4av033.appcopilotomoto.presentation.components.MapSearchSheet
 import com.gust4av033.appcopilotomoto.presentation.screens.RideMapScreen
 import com.gust4av033.appcopilotomoto.presentation.theme.CopilotTheme
 import java.io.File
@@ -69,6 +70,29 @@ class MapSearchUiTest {
     private val fixtureResult = PlaceSearchResult(
         "Plaza Central", "Plaza Central, San Salvador, El Salvador", 13.6929, -89.2182)
 
+    @Test fun dictatedQuerySubmitsOnceAndOnlyShowsItsOwnResults() {
+        val sent = mutableListOf<String>()
+        var used: TargetDestination? = null
+        val search = mutableStateOf(PlaceSearchSessionState(
+            PlaceSearchStatus.RESULTS, listOf(fixtureResult), query = "consulta anterior"))
+        compose.setContent {
+            CopilotTheme(darkTheme = true) {
+                MapSearchSheet(consented = true, liveSuggestionsEnabled = false,
+                    endpoint = PlaceSearchPreferences.DEFAULT_ENDPOINT, search = search.value,
+                    manualAllowed = true, homeTarget = null, workTarget = null, recents = emptyList(),
+                    onDismiss = {}, onSearch = { sent.add(it) }, onLiveSearch = {}, onLiveSuggestionsChange = {},
+                    onCancel = {}, onConfiguration = { _, _, _ -> }, onUseAsDestination = { used = it },
+                    onClearRecents = {}, initialQuery = "Plaza Central", submitInitialQuery = true)
+            }
+        }
+        compose.onNodeWithTag("map_search_result_0").assertDoesNotExist()
+        assertEquals(listOf("Plaza Central"), sent)
+        compose.runOnIdle { search.value = search.value.copy(query = "Plaza Central") }
+        compose.onNodeWithTag("map_search_use_0").onChild().performClick()
+        assertEquals(fixtureResult.toTargetDestination(), used)
+        assertEquals(listOf("Plaza Central"), sent)
+    }
+
     @Test fun searchButtonOpensSheetPreservingMap() {
         app(idle())
         compose.onNodeWithTag("map_search").assertIsDisplayed()
@@ -89,7 +113,9 @@ class MapSearchUiTest {
         compose.onNodeWithTag("map_search").performClick()
         compose.onNodeWithTag("map_search_submit").onChild().assertIsNotEnabled()
         compose.onNodeWithText("Autorizar búsqueda en Internet").performClick()
-        compose.onNodeWithText("Al buscar, APP enviará solo el texto que escribas (máx. 160 caracteres) al servicio indicado abajo, por HTTPS. No envía tu GPS, historial, audio ni sesión, y esas consultas no se guardan en el diagnóstico. El servicio puede ver el texto y tu dirección IP. Este permiso es solo para buscar lugares: no autoriza rutas de Valhalla, mapas ni clima.").assertExists()
+        val disclosure = RuntimeEnvironment.getApplication().getString(R.string.place_search_consent_body)
+        assertTrue(disclosure.contains("escribas o dictes"))
+        compose.onNodeWithText(disclosure).assertExists()
         if (BuildConfig.PLACE_SEARCH_CONFIGURATION_EDITABLE) {
             compose.onNodeWithTag("place_search_endpoint").assertExists()
             compose.onNodeWithTag("place_search_live_mode_toggle").assertExists()

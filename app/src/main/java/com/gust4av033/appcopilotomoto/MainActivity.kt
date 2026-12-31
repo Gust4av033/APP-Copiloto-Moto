@@ -338,6 +338,7 @@ class MainActivity : ComponentActivity() {
     private var nextTripDestination by mutableStateOf<NavigationDestination?>(null)
     private var sharedDestinationInput: String? = null
     private var sharedDestination by mutableStateOf<SharedDestination?>(null)
+    private var voicePlaceQuery by mutableStateOf<String?>(null)
     private var nextTripTarget by mutableStateOf<TargetDestination?>(null)
     private var tripContextReport by mutableStateOf("")
     private fun refreshSavedCoordinates() {
@@ -1480,19 +1481,22 @@ class MainActivity : ComponentActivity() {
     private fun SharedDestinationContent(
         observed: TripContextSnapshot, now: Long, navigate: (CopilotScreen) -> Unit
     ) {
-        val incoming = sharedDestination ?: return
+        val voiceQuery = voicePlaceQuery
+        val incoming = voiceQuery?.let { SharedDestination.Address(it) } ?: sharedDestination ?: return
         val manualAllowed = roadRouteManualAllowed(TripTestState.running, observed, now)
         var searching by remember(incoming) { mutableStateOf(false) }
         var resolving by remember(incoming) { mutableStateOf(false) }
         var resolutionFailed by remember(incoming) { mutableStateOf(false) }
-        val dismiss = { sharedDestination = null }
+        val dismiss = {
+            if (voiceQuery != null) voicePlaceQuery = null else sharedDestination = null
+        }
         fun confirm(target: TargetDestination) {
             if (useAsDestination(target)) {
-                sharedDestination = null
+                dismiss()
                 navigate(CopilotScreen.PREPARE_TRIP)
             }
         }
-        if (incoming is SharedDestination.Address && searching && manualAllowed) {
+        if (incoming is SharedDestination.Address && (voiceQuery != null || searching) && manualAllowed) {
             MapSearchSheet(
                 consented = placeSearchConsented,
                 liveSuggestionsEnabled = false,
@@ -1509,7 +1513,8 @@ class MainActivity : ComponentActivity() {
                 onCancel = { PlaceSearchRuntime.cancel() },
                 onConfiguration = ::savePlaceSearchConfiguration,
                 onUseAsDestination = ::confirm,
-                onClearRecents = {}
+                onClearRecents = {},
+                submitInitialQuery = voiceQuery != null
             )
             return
         }
@@ -2096,7 +2101,10 @@ class MainActivity : ComponentActivity() {
                                 ) },
                                 onFailure = { it.message ?: "No se encontró la aplicación." }
                             )
-                            TestIntent.SEARCH_PLACE -> "Búsqueda interpretada; se confirma en el viaje. No se abrió ningún navegador."
+                            TestIntent.SEARCH_PLACE -> {
+                                voicePlaceQuery = checkNotNull(command.placeQuery)
+                                getString(R.string.place_search_voice_open)
+                            }
                             TestIntent.NEXT_TURN -> BriefTripContextTtsFormatter.nextTurn(
                                 TripContextCollector.snapshot(this@MainActivity), SystemClock.elapsedRealtime())
                             TestIntent.HOW_LONG -> BriefTripContextTtsFormatter.remaining(

@@ -85,7 +85,8 @@ internal fun MapSearchSheet(
     onConfiguration: (String, Boolean, PlaceSearchProviderMode) -> Unit,
     onUseAsDestination: (TargetDestination) -> Unit,
     onClearRecents: () -> Unit,
-    initialQuery: String = ""
+    initialQuery: String = "",
+    submitInitialQuery: Boolean = false
 ) {
     var query by rememberSaveable(initialQuery) { mutableStateOf(initialQuery) }
     var submitted by remember { mutableStateOf<String?>(null) }
@@ -99,7 +100,8 @@ internal fun MapSearchSheet(
     val keyboard = LocalSoftwareKeyboardController.current
     val valid = PlaceSearchParser.valid(query)
     val loading = search.status == PlaceSearchStatus.LOADING
-    val resultsForQuery = submitted != null && query.trim() == submitted
+    val resultsForQuery = submitted != null && query.trim() == submitted &&
+        (search.query == null || search.query == submitted)
     val canSubmit = valid && consented && manualAllowed && !loading && !editingConfig
     val supportsLiveSearch = PlaceSearchPreferences.supportsLiveAutocomplete(endpoint, providerMode)
     val liveSearchAllowed = supportsLiveSearch && liveSuggestionsEnabled
@@ -135,13 +137,17 @@ internal fun MapSearchSheet(
         if (!PlaceSearchParser.valid(q) || !consented || !manualAllowed || editingConfig) return
         keyboard?.hide()
         scope.launch { scroll.scrollTo(0) }
-        val alreadyHandled = submitted == q &&
+        val alreadyHandled = submitted == q && resultsForQuery &&
             search.status != PlaceSearchStatus.IDLE &&
             search.status != PlaceSearchStatus.ERROR
         if (alreadyHandled) return
         submitted = q
         submittedAutomatically = false
         onSearch(q)
+    }
+
+    LaunchedEffect(initialQuery, consented, manualAllowed, editingConfig) {
+        if (submitInitialQuery && submitted == null && query == initialQuery) submit()
     }
 
     ModalBottomSheet(

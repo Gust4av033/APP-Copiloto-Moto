@@ -27,7 +27,18 @@ class MediaActionAdapter(private val context: Context) {
 
     fun play(explicitPackage: String? = null): Result<Unit> = runCatching { dispatch(KeyEvent.KEYCODE_MEDIA_PLAY, explicitPackage) }
 
-    fun pause(explicitPackage: String? = null): Result<Unit> = runCatching { dispatch(KeyEvent.KEYCODE_MEDIA_PAUSE, explicitPackage) }
+    /** La tecla global solo sirve cuando no se pidió un reproductor por nombre. */
+    fun pause(explicitPackage: String? = null): Result<Unit> = runCatching {
+        if (explicitPackage != null || TripMediaAccess.granted(context)) {
+            try {
+                TripMediaAccess.pause(context, explicitPackage)
+                return@runCatching
+            } catch (failure: Exception) {
+                if (explicitPackage != null) throw failure
+            }
+        }
+        dispatchMediaKey(KeyEvent.KEYCODE_MEDIA_PAUSE)
+    }
 
     /** En SCO el nivel multimedia puede cambiar sin modificar la intensidad audible. */
     fun volumeUp(requireBluetoothCommunication: Boolean = false): Result<VolumeAdjustment> =
@@ -200,9 +211,7 @@ class MediaActionAdapter(private val context: Context) {
 
     fun pauseIfPlaying(): Boolean {
         val playing = isSelectedPlaybackActive()
-        if (!playing) return false
-        dispatch(KeyEvent.KEYCODE_MEDIA_PAUSE)
-        return true
+        return playing && pause().isSuccess
     }
 
     fun resumePlayback() = dispatch(KeyEvent.KEYCODE_MEDIA_PLAY)
@@ -213,6 +222,10 @@ class MediaActionAdapter(private val context: Context) {
             TripMediaAccess.dispatchPair(context, keyCode, explicitPackage)
             return
         }
+        dispatchMediaKey(keyCode)
+    }
+
+    private fun dispatchMediaKey(keyCode: Int) {
         val downTime = SystemClock.uptimeMillis()
         for (action in listOf(KeyEvent.ACTION_DOWN, KeyEvent.ACTION_UP)) {
             val event = KeyEvent(downTime, SystemClock.uptimeMillis(), action, keyCode, 0)

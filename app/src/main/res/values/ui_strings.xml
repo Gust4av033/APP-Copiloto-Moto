@@ -61,7 +61,7 @@
     <string name="trip_last_result">Última orden</string>
     <string name="no_command_result">Todavía no hay órdenes en esta sesión.</string>
     <string name="trip_commands">Lo que podés decir</string>
-    <string name="commands_music">“Siguiente canción”, “pasa de canción”, “anterior canción”, “pon la música en pausa”, “reanudar”, “pon [título]” o “play [título]”. Podés mezclar la orden en español con el título en inglés. Comprobá los idiomas en Ajustes → Activación y elegí el reproductor en Música.</string>
+    <string name="commands_music">“Siguiente canción”, “anterior canción”, “pausa”, “poné la música en pausa”, “pausa en Spotify”, “reanudar” o “pon [título]”. Podés mezclar la orden en español con el título en inglés. Comprobá los idiomas en Ajustes → Activación y elegí el reproductor en Música.</string>
     <string name="commands_volume">“Subir volumen”, “bajar volumen”, “volumen al 40 por ciento” o “volumen a 6”. El porcentaje se adapta al rango de Android; el número elige un nivel.</string>
     <string name="commands_apps">“Abre [nombre de la aplicación]”. Durante el viaje APP anuncia el nombre y escucha “uno” para abrir o “dos” para cancelar. Para abrir por voz, desbloqueá el teléfono. Con otra app al frente, habilitá Mostrar sobre otras apps; el aviso emergente también permite abrir o cancelar.</string>
     <string name="tests_apps_title">Aplicaciones del teléfono</string>
@@ -404,7 +404,7 @@
     <string name="navigation_forget">Olvidar última solicitud de ruta</string>
     <string name="command_navigate">Solicitar ruta</string>
     <string name="command_navigation_parameter">Destino: %1$s</string>
-    <string name="navigation_search_hint">«Busca [lugar]» usa el proveedor seleccionado; «Busca en Waze [lugar]» y «Busca en Google Maps [lugar]» lo eligen explícitamente. Seleccioná el resultado con la moto detenida. La búsqueda no cambia la última solicitud de Casa/Trabajo.</string>
+    <string name="navigation_search_hint">«Busca [lugar]» usa el buscador de APP, aunque menciones Waze o Google Maps. En viaje, detené la moto y decí «sí», «siguiente» o «cancelar» al oír el resultado.</string>
     <string name="command_search_place">Buscar lugar</string>
     <string name="command_place_query">Lugar: %1$s</string>
     <string name="journey_ready_title">Tu próxima salida empieza aquí</string>
