@@ -1,0 +1,51 @@
+name: Mi Moto 3D - APK Campo
+on:
+  push:
+    branches: [feature/mi-moto-evolution]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mimoto-preview-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  field-preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-java@v6.1.0
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+      - uses: android-actions/setup-android@v4.0.4
+        with:
+          packages: platform-tools
+          log-accepted-android-sdk-licenses: false
+      - run: sdkmanager 'platforms;android-36' 'build-tools;36.0.0'
+      - run: chmod +x gradlew
+      - name: Validate local mesh
+        run: python3 tools/moto3d/validate_glb.py tools/moto3d/hero_ignitor125.glb
+      - name: Compile isolated APK Campo and focused tests
+        run: |
+          ./gradlew :app:assembleFullFieldTest :app:testFullDebugUnitTest --tests '*Motorcycle3dMeshTest' --tests '*MotorcycleArtworkSvgTest' --tests '*MotorcyclePaintEditorUiTest' --tests '*SettingsContrastTest' -PmiMotoPreviewIsolation=true --max-workers=2 --console=plain
+      - name: Check and stage installable APK
+        run: |
+          mkdir -p build/mimoto-preview
+          cp app/build/outputs/apk/full/fieldTest/app-full-fieldTest.apk build/mimoto-preview/APP-Mi-Moto-3D-Campo.apk
+          "$ANDROID_HOME/build-tools/36.0.0/aapt" dump badging build/mimoto-preview/APP-Mi-Moto-3D-Campo.apk | grep -F "package: name='com.gust4av033.appcopilotomoto.pruebas.mimoto'"
+          "$ANDROID_HOME/build-tools/36.0.0/apksigner" verify --verbose build/mimoto-preview/APP-Mi-Moto-3D-Campo.apk
+          sha256sum build/mimoto-preview/APP-Mi-Moto-3D-Campo.apk > build/mimoto-preview/SHA256SUMS.txt
+      - uses: actions/upload-artifact@v7.0.2
+        with:
+          name: APP-Mi-Moto-3D-Campo
+          path: build/mimoto-preview/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v7.0.2
+        if: always()
+        with:
+          name: mimoto-test-reports
+          path: app/build/test-results/
+          retention-days: 14

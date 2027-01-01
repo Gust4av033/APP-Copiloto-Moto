@@ -16,6 +16,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -24,10 +28,12 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.gust4av033.appcopilotomoto.BuildConfig
 import com.gust4av033.appcopilotomoto.MotorcycleCatalog
 import com.gust4av033.appcopilotomoto.R
 import com.gust4av033.appcopilotomoto.presentation.CopilotUiState
 import com.gust4av033.appcopilotomoto.presentation.components.MotorcycleIllustration
+import com.gust4av033.appcopilotomoto.presentation.components.Motorcycle3dDialog
 import com.gust4av033.appcopilotomoto.presentation.components.ActionButton
 import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 
@@ -37,6 +43,8 @@ import com.gust4av033.appcopilotomoto.presentation.theme.Glass
 internal fun MotorcycleHero(state: CopilotUiState, editable: Boolean, customize: () -> Unit) {
     val profile = state.motorcycle.data.profile ?: return
     val entry = MotorcycleCatalog.find(profile.catalogId)
+    val supports3d = BuildConfig.BUILD_TYPE == "fieldTest" && entry?.id == "hero_ignitor125"
+    var preview3d by remember(profile.id, editable) { mutableStateOf(false) }
     MotoPanel(strong = true) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Surface(shape = CircleShape, color = Glass.iconTint()) {
@@ -61,9 +69,12 @@ internal fun MotorcycleHero(state: CopilotUiState, editable: Boolean, customize:
                             .clip(RoundedCornerShape(Glass.controlRadius)), contentScale = ContentScale.Fit)
                 } else MotorcycleIllustration(profile.appearance, Modifier.fillMaxWidth(), profile.catalogId)
         }
+        if (supports3d) ActionButton(stringResource(R.string.moto_3d_open), enabled = editable,
+            iconRes = R.drawable.ic_motorcycle, onClick = { preview3d = true })
         ActionButton(stringResource(R.string.motorcycle_customize_visual), enabled = editable,
             iconRes = R.drawable.ic_motorcycle, onClick = customize)
     }
+    if (supports3d && editable && preview3d) Motorcycle3dDialog(profile.appearance) { preview3d = false }
 }
 
 @Composable

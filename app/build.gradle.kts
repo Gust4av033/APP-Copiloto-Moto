@@ -64,6 +64,8 @@ android {
         }
     }
 
+    val isolatedMotoPreview = providers.gradleProperty("miMotoPreviewIsolation").orNull == "true"
+
     buildTypes {
         getByName("debug") {
             buildConfigField("boolean", "SHOW_DIAGNOSTICS_BY_DEFAULT", "true")
@@ -78,11 +80,11 @@ android {
             initWith(getByName("debug"))
             buildConfigField("boolean", "SHOW_DIAGNOSTICS_BY_DEFAULT", "true")
             buildConfigField("boolean", "PLACE_SEARCH_CONFIGURATION_EDITABLE", "true")
-            applicationIdSuffix = ".pruebas"
-            versionNameSuffix = "-campo"
+            applicationIdSuffix = if (isolatedMotoPreview) ".pruebas.mimoto" else ".pruebas"
+            versionNameSuffix = if (isolatedMotoPreview) "-mimoto3d" else "-campo"
             matchingFallbacks += listOf("debug")
-            resValue("string", "app_name", "APP · Campo F2")
-            resValue("string", "media_access_service_label", "APP · Campo F2 · controles del reproductor")
+            resValue("string", "app_name", if (isolatedMotoPreview) "APP · Mi Moto 3D" else "APP · Campo F2")
+            resValue("string", "media_access_service_label", if (isolatedMotoPreview) "APP · Mi Moto 3D · controles del reproductor" else "APP · Campo F2 · controles del reproductor")
         }
         create("candidate") {
             initWith(getByName("release"))

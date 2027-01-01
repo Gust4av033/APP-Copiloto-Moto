@@ -2,7 +2,7 @@
 Run: blender -b -t 4 -P build_ignitor.py -- OUTPUT_DIRECTORY
 No dependencies beyond Blender. Units: approximate metres; not OEM CAD.
 """
-import bpy, math, sys, json
+import bpy, math, sys, json, struct
 from pathlib import Path
 from mathutils import Vector
 from math import sin, cos, pi
@@ -127,12 +127,12 @@ loft('exhaust_heatshield',[(-.73,-.209,.35,.414,.012),(-.63,-.217,.345,.415,.023
 loft('tank',[(-.14,0,.70,.78,.085),(-.05,0,.67,.91,.141),(.10,0,.65,.95,.162),(.25,0,.67,.88,.15),(.35,0,.70,.82,.09),(.39,0,.71,.79,.075)],'tank',sharp=True)
 rod('fuel_cap',(.045,0,.913),(.045,0,.937),.041,'steel',24)
 for s in (-1,1):
-    loft('tank_shroud_'+str(s),[(.02,s*.115,.66,.79,.025),(.16,s*.148,.60,.82,.04),(.31,s*.116,.63,.76,.029),(.39,s*.08,.64,.75,.02),(.43,s*.07,.67,.73,.012)],'tank',sharp=True)
+    loft('tank_shroud_'+str(s),[(-.015,s*.10,.70,.80,.016),(.08,s*.135,.67,.84,.033),(.18,s*.145,.64,.80,.036),(.29,s*.118,.60,.73,.032),(.40,s*.091,.64,.72,.018),(.44,s*.06,.67,.705,.01)],'tank',sharp=True)
     loft('rear_side_'+str(s),[(-.86,s*.058,.71,.775,.018),(-.70,s*.083,.64,.79,.039),(-.47,s*.107,.59,.75,.036),(-.27,s*.10,.61,.71,.02)],'side_panels',sharp=True)
     loft('side_insert_'+str(s),[(-.46,s*.115,.60,.72,.012),(-.34,s*.118,.50,.72,.028),(-.18,s*.09,.51,.68,.02),(-.12,s*.077,.60,.63,.009)],'silver_panel')
 for s in (-1,1):
     tube('tank_trim',[(.02,s*.137,.83),(.10,s*.166,.86),(.21,s*.155,.83),(.31,s*.125,.74)],.006,'black')
-loft('seat',[(-.86,0,.766,.80,.068),(-.73,0,.759,.846,.106),(-.50,0,.732,.81,.12),(-.28,0,.70,.77,.12),(-.10,0,.727,.78,.095)],'seat')
+loft('seat',[(-.86,0,.768,.815,.068),(-.73,0,.755,.84,.106),(-.50,0,.718,.795,.12),(-.28,0,.695,.753,.12),(-.10,0,.72,.783,.095)],'seat')
 loft('tail_lamp',[(-.95,0,.713,.765,.04),(-.90,0,.716,.79,.062),(-.80,0,.73,.77,.071)],'tail_lamp')
 tube('rear_grab_rail',[(-.61,-.098,.82),(-.79,-.116,.84),(-.88,-.08,.86),(-.9,0,.87),(-.88,.08,.86),(-.79,.116,.84),(-.61,.098,.82)],.012,'black')
 box('plate_holder',(-.93,0,.61),(.04,.15,.16),'black')
@@ -149,9 +149,9 @@ def fender():
     o=mesh('front_fender',v,f,'front_fender'); mod=o.modifiers.new("Shell","SOLIDIFY"); mod.thickness=.007
     bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier=mod.name)
 fender()
-loft('front_cowl',[(.29,0,.82,.965,.07),(.32,0,.80,1.015,.104),(.39,0,.788,1.014,.117),(.49,0,.765,.974,.094),(.545,0,.79,.92,.065),(.55,0,.80,.909,.057)],'front_cowl',sharp=True)
-loft('headlamp',[(.46,0,.82,.98,.073),(.485,0,.80,.965,.079),(.535,0,.79,.935,.071),(.564,0,.793,.904,.048),(.568,0,.795,.89,.04)],'lamp',sharp=True)
-loft('upper_visor',[(.285,0,.969,1.065,.05),(.32,0,.974,1.072,.079),(.37,0,.975,1.047,.09),(.43,0,.968,1.009,.072)],'visor',sharp=True)
+loft('front_cowl',[(.30,0,.86,1.015,.055),(.335,0,.84,1.015,.087),(.40,0,.80,.982,.104),(.49,0,.755,.931,.09),(.555,0,.772,.878,.05),(.565,0,.785,.852,.033)],'front_cowl',sharp=True)
+loft('headlamp',[(.47,0,.84,.957,.069),(.51,0,.812,.946,.079),(.555,0,.779,.919,.075),(.59,0,.777,.887,.052),(.607,0,.79,.856,.029)],'lamp',sharp=True)
+loft('upper_visor',[(.265,0,.99,1.06,.045),(.30,0,.987,1.073,.075),(.35,0,.969,1.035,.088),(.42,0,.947,.987,.07)],'visor',sharp=True)
 for s in (-1,1):
     rod('handlebar',(.31,0,1.005),(.265,s*.23,1.095),.014,'steel')
     rod('grip',(.265,s*.21,1.095),(.265,s*.31,1.10),.023,'black')
@@ -173,9 +173,33 @@ for key, material in M.items():
 bpy.ops.object.select_all(action='DESELECT')
 for o in bike.objects: o.select_set(True)
 bpy.ops.export_scene.gltf(filepath=str(out/'hero_ignitor125.glb'),export_format='GLB',use_selection=True,export_extras=True,export_apply=True)
+# Mobile mesh: compact indexed triangles; world-space coordinates, smoothed normals.
+# File format M3D1: batch count then [name length, UTF8 name, linear RGB, vertex count,
+# index count, packed vertices xyz+normal (6 signed shorts), uint16 triangle indices].
+# Coordinates use Blender's native Z-up, position scale = 2 metres, normals scale = 1.
+with (out/'hero_ignitor125.m3d').open('wb') as f:
+    batches=[o for o in bike.objects if o.type=='MESH']
+    f.write(b'M3D1'+struct.pack('<I',len(batches)))
+    for o in batches:
+        me=o.data; me.calc_loop_triangles()
+        name=o.name.encode(); color=o.data.materials[0].diffuse_color[:3]
+        vertices=[]; indices=[]; unique={}
+        normal_matrix=o.matrix_world.to_3x3().inverted().transposed()
+        for tri in me.loop_triangles:
+            for loop in tri.loops:
+                vert=me.vertices[me.loops[loop].vertex_index]
+                co=o.matrix_world@vert.co
+                no=(normal_matrix@me.corner_normals[loop].vector).normalized()
+                packed=tuple(round(max(-1,min(1,v))*32767) for v in (*[x/2 for x in co],*no))
+                if packed not in unique: unique[packed]=len(vertices); vertices.append(packed)
+                indices.append(unique[packed])
+        assert len(vertices)<65536
+        f.write(struct.pack('<I',len(name))+name+struct.pack('<3fII',*color,len(vertices),len(indices)))
+        for v in vertices: f.write(struct.pack('<6h',*v))
+        f.write(struct.pack('<'+'H'*len(indices),*indices))
 # Still previews use a simple studio, not a texture applied to the model.
 scene=bpy.context.scene
-scene.render.engine='CYCLES'; scene.cycles.samples=32; scene.cycles.use_denoising=False
+scene.render.engine='CYCLES'; scene.cycles.samples=20; scene.cycles.use_denoising=False
 scene.render.resolution_x=1000; scene.render.resolution_y=700; scene.render.resolution_percentage=100
 scene.world.color=(.24,.24,.24)
 scene.view_settings.view_transform='AgX'
@@ -186,5 +210,5 @@ def light(name,pos,energy,size):
     bpy.ops.object.light_add(type='AREA',location=pos); o=bpy.context.object; o.name=name; o.data.energy=energy; o.data.shape='DISK'; o.data.size=size; aim(o,(0,0,.6))
 light('key',(2,-3,5),350,4); light('fill',(-2,-1,3),220,3); light('rim',(-1,3,4),450,3)
 bpy.ops.object.camera_add(location=(2.5,-4,1.7)); cam=bpy.context.object; cam.data.type='ORTHO'; cam.data.ortho_scale=2.65; scene.camera=cam
-for name,position in [('three_quarter',(2.4,-4,1.7)),('side',(0,-4,.69))]:
+for name,position in [('three_quarter',(2.4,-4,1.7)),('side',(0,-4,.92))]:
     cam.location=position; aim(cam,(0,0,.64)); scene.render.filepath=str(out/(name+'.png')); bpy.ops.render.render(write_still=True)

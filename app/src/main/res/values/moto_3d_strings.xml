@@ -1,0 +1,11 @@
+<resources>
+    <string name="moto_3d_open">Ver mi moto en 3D</string>
+    <string name="moto_3d_title">Hero Ignitor 125 · 3D experimental</string>
+    <string name="moto_3d_loading">Preparando el modelo local…</string>
+    <string name="moto_3d_error">No se pudo mostrar el modelo 3D. Cerrá para volver a la ilustración.</string>
+    <string name="moto_3d_rotation">Giro</string>
+    <string name="moto_3d_zoom">Acercamiento</string>
+    <string name="moto_3d_reset">Restaurar vista</string>
+    <string name="moto_3d_approx">Representación aproximada, con los colores guardados en Mi Moto.</string>
+    <string name="moto_3d_close">Cerrar vista 3D</string>
+</resources>
