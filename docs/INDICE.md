@@ -28,6 +28,7 @@ Actualizado el 28-12-2026. Los documentos fechados son evidencia histórica, no 
 
 ## Mi Moto
 - [Catálogo y ficha](NOTA_FASE_3_MI_MOTO_CATALOGO_2026-12-01.md)
+- [Piloto de arte 3D — Hero Ignitor 125](../tools/moto3d/README.md)
 - [Garaje](MI_MOTO_GARAJE_EVOLUCION.md)
 - [Kilometraje y viajes](MI_MOTO_KILOMETRAJE_VIAJES.md)
 - [Combustible y autonomía](MI_MOTO_COMBUSTIBLE_AUTONOMIA.md)
