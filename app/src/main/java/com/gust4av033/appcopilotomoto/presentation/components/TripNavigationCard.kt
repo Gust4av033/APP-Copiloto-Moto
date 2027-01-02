@@ -17,9 +17,15 @@ fun TripNavigationCard(context: TripNavigationContext, observed: TripContextSnap
     nowElapsed: Long = 0L, noticesReady: Boolean = true) {
     SectionCard(stringResource(R.string.trip_navigation_title)) {
         RoadRouteSummary(context.roadRouting, nowElapsed)
-        context.ownDestination?.let { SupportingText(stringResource(R.string.trip_navigation_own_destination, it.label)) }
+        context.ownDestination?.let {
+            SupportingText(stringResource(R.string.trip_navigation_own_destination, it.label))
+            if (context.roadRouting.status == com.gust4av033.appcopilotomoto.RoadRouteStatus.IDLE)
+                SupportingText(stringResource(R.string.road_route_destination_ready))
+        }
         val request = context.lastDispatch
-        if (request == null) SupportingText(stringResource(R.string.trip_navigation_empty))
+        if (request == null) {
+            if (context.ownDestination == null) SupportingText(stringResource(R.string.trip_navigation_empty))
+        }
         else {
             val provider = NavigationApp.fromId(request.providerId)
             SupportingText(stringResource(if (request.kind == NavigationRequestKind.SEARCH)
@@ -62,7 +68,7 @@ fun TripNavigationCard(context: TripNavigationContext, observed: TripContextSnap
             val provider = if (lastEta.source == EtaSource.GOOGLE_MAPS) "Google Maps" else "Waze"
             SupportingText(stringResource(R.string.trip_navigation_last_eta, provider,
                 lastEta.remainingMinutes, lastEta.ageMs(nowElapsed) / 1000))
-        } else {
+        } else if (context.ownDestination == null || request != null) {
             SupportingText(stringResource(if (noticesReady) R.string.trip_navigation_data_unavailable
                 else R.string.trip_navigation_notice_access_missing))
         }
@@ -81,7 +87,7 @@ fun TripNavigationCard(context: TripNavigationContext, observed: TripContextSnap
                 } else SupportingText(stringResource(R.string.trip_navigation_gps_unavailable, target.label))
             }
         }
-        SupportingText(stringResource(if (hasLiveData || lastEta != null)
-            R.string.trip_navigation_observed_scope else R.string.trip_navigation_route_unknown))
+        if (hasLiveData || lastEta != null) SupportingText(stringResource(R.string.trip_navigation_observed_scope))
+        else if (context.ownDestination == null) SupportingText(stringResource(R.string.trip_navigation_route_unknown))
     }
 }

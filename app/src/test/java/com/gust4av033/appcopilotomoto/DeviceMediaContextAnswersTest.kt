@@ -22,12 +22,12 @@ class DeviceMediaContextAnswersTest {
 
     @Test fun batteryAnswerReportsChargeOnlyWithCurrentEvidence() {
         assertEquals(TestIntent.BATTERY_CONTEXT, MinimalIntentRouter.resolve("¿cuánta batería me queda?"))
-        val battery = value(BatteryContext(19, false))
-        assertEquals("Te queda 19 por ciento de batería.",
+        val battery = value(BatteryContext(19, false)).copy(source = ContextSource.DEVICE_STATUS, isSimulated = false)
+        assertEquals("El teléfono tiene 19 por ciento de batería. Está baja y no está cargando.",
             DeviceMediaContextAnswers.battery(TripContextSnapshot(battery = battery), 100L))
         assertTrue(DeviceMediaContextAnswers.battery(TripContextSnapshot(battery =
             battery.copy(value = BatteryContext(19, true))), 100L).contains("Está cargando"))
-        assertEquals("No tengo una lectura reciente de batería.",
+        assertEquals("No tengo una lectura reciente de la batería del teléfono.",
             DeviceMediaContextAnswers.battery(TripContextSnapshot(battery = battery), 1_100L))
     }
 }

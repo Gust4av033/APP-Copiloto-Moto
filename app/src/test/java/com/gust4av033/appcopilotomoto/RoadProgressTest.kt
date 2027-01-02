@@ -30,6 +30,15 @@ class RoadProgressTest {
         assertFalse(BriefTripContextTtsFormatter.remaining(context, 328_000).contains("4 minutos"))
     }
 
+    @Test fun nextManeuverUsesProgressOnTheRoadGeometry() {
+        val tracker = RoadProgressTracker(plan)
+        val reading = gps(start.latitude, (start.longitude + middle.longitude) / 2, 2_000)
+        val progress = tracker.update(reading, 2_000)
+        assertEquals(RoadTurn("Seguís", 270), progress?.value?.nextTurn)
+        val afterTurn = gps(middle.latitude, (middle.longitude + end.longitude) / 2, 3_000)
+        assertNull(tracker.update(afterTurn, 3_000)?.value?.nextTurn)
+    }
+
     @Test fun deviationsRequireDistinctAccurateFixesAndResetAfterGpsGap() {
         val tracker = RoadProgressTracker(plan)
         fun off(time: Long, accuracy: Float = 5f, simulated: Boolean = false) =

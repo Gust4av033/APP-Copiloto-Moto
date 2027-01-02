@@ -80,4 +80,7 @@
     <string name="map_road_distance_m">%1$d m</string>
     <string name="map_road_distance_km">%1$.1f km</string>
     <string name="map_road_remaining">%1$d min · %2$s restantes</string>
+    <string name="map_road_next_turn">En %1$d m · %2$s</string>
+    <string name="road_route_destination_ready">Destino elegido · falta calcular la ruta propia</string>
+    <string name="commands_local_route_questions">Con una ruta propia activa, preguntá «¿Cómo va mi ruta?», «¿Me desvié?» o «¿Cuál es el próximo giro?».</string>
 </resources>

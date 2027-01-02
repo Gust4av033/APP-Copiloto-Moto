@@ -360,8 +360,11 @@ class TripOverlay(
         status?.let { if (it.text.toString() != compactLabel) it.text = compactLabel }
         observerBadge?.let { labelView ->
             state.routeSummary?.let { summary ->
-                val title = context.getString(if (summary.ownGps) R.string.overlay_observer_own
-                    else R.string.overlay_observer_source, summary.provider)
+                val title = when {
+                    summary.roadRoute -> context.getString(R.string.road_route_title)
+                    summary.ownGps -> context.getString(R.string.overlay_observer_own, summary.provider)
+                    else -> context.getString(R.string.overlay_observer_source, summary.provider)
+                }
                 val shown = "$title\n${summary.detail}"
                 if (labelView.text.toString() != shown) labelView.text = shown
                 labelView.contentDescription = shown.replace('\n', ' ')

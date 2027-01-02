@@ -278,3 +278,12 @@ Pasaron 65 pruebas focalizadas en Full Debug, incluido el contraste. La
 regresión de UI cubre voz en curso, Silenciar respuesta y conservación del
 texto. En el teléfono queda por verificar la salida por el casco,
 la voz instalada en español y la recuperación de música después de la locución.
+
+
+En voz y pausa, Mapa y Viaje muestran la próxima indicación de Valhalla
+con una distancia proyectada sobre la ruta y GPS vigente. Cuando falta
+una posición fiable retiran la indicación y conservan el trazado. La
+burbuja identifica la ruta propia y mantiene la observación de Waze o
+Maps diferenciada. Una consulta explícita habla la indicación mediante
+el ciclo de audio de órdenes. No modifica permisos ni notificación
+de acceso ni activa narración automática.

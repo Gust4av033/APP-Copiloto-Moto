@@ -3,7 +3,8 @@ package com.gust4av033.appcopilotomoto
 import kotlin.math.roundToInt
 
 /** A small, explicitly observed summary. No value here proves that a route is active. */
-data class OverlayRouteSummary(val provider: String, val detail: String, val ownGps: Boolean = false)
+data class OverlayRouteSummary(val provider: String, val detail: String, val ownGps: Boolean = false,
+    val roadRoute: Boolean = false)
 
 internal fun overlayRouteSummary(snapshot: TripContextSnapshot, nowElapsed: Long): OverlayRouteSummary? {
     fun <T> ContextValue<T>?.current(): ContextValue<T>? = this?.takeIf {

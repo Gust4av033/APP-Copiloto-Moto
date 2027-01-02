@@ -411,7 +411,8 @@ class TripMapUiTest {
         val plan = RoadRoutePlan("test", goal, LocalValhallaRoadRouteEngine.ENGINE_ID,
             "test", listOf(RoutePoint(13.69, -89.21), RoutePoint(13.7, -89.2)),
             2_000, 300, emptyList(), 1_800_000_000_000L, 1_000L, .9f, 300_000)
-        val progress = ContextValue(RoadProgress(RoadPosition.ON_ROUTE, 1_500, 240, 1_800_000_240_000L),
+        val progress = ContextValue(RoadProgress(RoadPosition.ON_ROUTE, 1_500, 240, 1_800_000_240_000L,
+            RoadTurn("Girá a la derecha", 180)),
             ContextSource.APP_ROAD_ROUTE, 1_800_000_000_000L, 1_000L, .9f, 8_000L)
         return RoadRoutingState(RoadRouteStatus.READY, plan, progress = progress)
     }
@@ -470,16 +471,20 @@ class TripMapUiTest {
         ), scale = scale)
         compose.onNodeWithText("Llegada estimada", substring = true).assertIsDisplayed()
         compose.onNodeWithText("4 min", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Girá a la derecha", substring = true).assertIsDisplayed()
         compose.onNodeWithTag("map_speed").assertExists()
         compose.onNodeWithTag("map_stop").assertExists()
         compose.onNodeWithTag("map_attribution").assertExists()
         val viewport = compose.onNodeWithTag("ride_map_viewport").fetchSemanticsNode().boundsInRoot
+        val routeCard = compose.onNodeWithTag("map_road_status").fetchSemanticsNode().boundsInRoot
         val attribution = compose.onNodeWithTag("map_attribution").fetchSemanticsNode().boundsInRoot
         val dock = compose.onNodeWithTag("map_dock").fetchSemanticsNode().boundsInRoot
         val stop = compose.onNodeWithTag("map_stop").assertIsDisplayed().assertHeightIsAtLeast(48.dp)
             .fetchSemanticsNode()
         assertEquals("The full stop control is visible", stop.size.height.toFloat(), stop.boundsInRoot.height, 1f)
         assertTrue(attribution.bottom <= dock.top)
+        assertTrue(!routeCard.overlaps(attribution))
+        assertTrue(!routeCard.overlaps(dock))
         if (orientation == "landscape") {
             assertTrue("The map continues under the floating dock", viewport.right > dock.right)
             assertTrue("The dock uses less than half the map width", dock.width < viewport.width / 2)

@@ -2119,10 +2119,18 @@ class MainActivity : ComponentActivity() {
                                 voicePlaceQuery = checkNotNull(command.placeQuery)
                                 getString(R.string.place_search_voice_open)
                             }
-                            TestIntent.NEXT_TURN -> BriefTripContextTtsFormatter.nextTurn(
-                                TripContextCollector.snapshot(this@MainActivity), SystemClock.elapsedRealtime())
-                            TestIntent.HOW_LONG -> BriefTripContextTtsFormatter.remaining(
-                                TripContextCollector.snapshot(this@MainActivity), SystemClock.elapsedRealtime())
+                            TestIntent.NEXT_TURN, TestIntent.HOW_LONG -> {
+                                val now = SystemClock.elapsedRealtime()
+                                val snapshot = TripContextCollector.routeCardSnapshot(this@MainActivity, nowElapsed = now)
+                                val routing = TripNavigationState.context.roadRouting
+                                if (snapshot.hasOwnDestination || routing.local) {
+                                    val brief = TripRouteBrief.from(routing, snapshot, now)
+                                    if (command.intent == TestIntent.NEXT_TURN) brief.nextTurnAnswer()
+                                    else brief.answer(RouteTopic.ETA)
+                                } else if (command.intent == TestIntent.NEXT_TURN)
+                                    BriefTripContextTtsFormatter.nextTurn(snapshot, now)
+                                else BriefTripContextTtsFormatter.remaining(snapshot, now)
+                            }
                             TestIntent.TRIP_STATUS -> BriefTripContextTtsFormatter.status(
                                 TripContextCollector.snapshot(this@MainActivity), SystemClock.elapsedRealtime(),
                                 TripRecordingState.movingMs,
@@ -2130,7 +2138,8 @@ class MainActivity : ComponentActivity() {
                             TestIntent.MUSIC_CONTEXT -> DeviceMediaContextAnswers.playing(
                                 TripContextCollector.snapshot(this@MainActivity), SystemClock.elapsedRealtime())
                             TestIntent.BATTERY_CONTEXT -> DeviceMediaContextAnswers.battery(
-                                TripContextCollector.snapshot(this@MainActivity), SystemClock.elapsedRealtime())
+                                TripContextSnapshot(battery = TripContextCollector.batterySnapshot(this@MainActivity)),
+                                SystemClock.elapsedRealtime())
                             TestIntent.NAVIGATION_REQUEST_STATUS -> actions.navigationRequestAnswer()
                             TestIntent.NAVIGATE -> "Destino interpretado; la ruta y su confirmación se prueban durante el viaje. No se abrió ningún navegador."
                             TestIntent.OPEN_CONTACT_CHAT -> "Escuché: ‘$heard’. Los chats con confirmación por voz se prueban en la sesión de viaje."

@@ -22,8 +22,9 @@ object BriefTripContextTtsFormatter {
     }
 
     fun remaining(snapshot: TripContextSnapshot, nowElapsed: Long): String {
-        val eta = snapshot.navigation.remainingMinutes
-            ?.takeIf { it.freshness(nowElapsed) != Freshness.EXPIRED }
+        val eta = snapshot.navigation.remainingMinutes?.takeIf {
+            !snapshot.hasOwnDestination && !it.isSimulated && it.freshness(nowElapsed) != Freshness.EXPIRED
+        }
         if (eta != null) return "Según ${navigator(eta.source)}, faltan ${eta.value} minutos."
         val progress = snapshot.currentRoadProgress(nowElapsed)
         progress?.remainingMinutes?.let {
@@ -34,32 +35,15 @@ object BriefTripContextTtsFormatter {
         if (progress?.position == RoadPosition.OFF_ROUTE)
             return "Detecté un desvío de la ruta propia. Todavía no tengo una nueva estimación."
         if (snapshot.hasOwnDestination) return "No tengo una estimación vial actual para el destino de APP."
-        val ownDistance = ownDistance(snapshot, nowElapsed)
         snapshot.lastObservedEta?.takeIf { it.valid(nowElapsed) }?.let { last ->
             val minutesAgo = last.ageMs(nowElapsed) / 60_000
             val age = if (minutesAgo == 0L) "menos de un minuto" else
                 "$minutesAgo ${if (minutesAgo == 1L) "minuto" else "minutos"}"
             val provider = if (last.source == EtaSource.GOOGLE_MAPS) "Google Maps" else "Waze"
             return "El último dato de $provider, hace $age, indicaba ${last.remainingMinutes} minutos. " +
-                "Ese tiempo puede haber cambiado; no tengo una ETA actual." +
-                (ownDistance?.let { " $it" } ?: "")
+                "Ese tiempo puede haber cambiado; no tengo una ETA actual."
         }
-        if (ownDistance != null) return "No tengo tiempo de ruta. $ownDistance"
-        val target = snapshot.target?.takeIf { it.freshness(nowElapsed) != Freshness.EXPIRED }?.value
-        return if (target != null)
-            "No tengo un tiempo de ruta reciente. Falta una posición GPS precisa para calcular la distancia a ${target.label}."
-        else "No tengo un tiempo de ruta reciente ni coordenadas del destino de este viaje."
-    }
-
-    private fun ownDistance(snapshot: TripContextSnapshot, nowElapsed: Long): String? {
-        val meters = snapshot.straightLineMeters(nowElapsed) ?: return null
-        val target = snapshot.target?.value ?: return null
-        val distance = when {
-            meters < 100 -> "menos de 100 metros"
-            meters < 2_000 -> "unos ${(meters / 100).roundToInt() * 100} metros"
-            else -> "unos ${(meters / 1000).roundToInt()} kilómetros"
-        }
-        return "${target.label} está a $distance en línea recta."
+        return "No tengo un tiempo de ruta reciente."
     }
 
     fun status(snapshot: TripContextSnapshot, nowElapsed: Long, movingMs: Long,

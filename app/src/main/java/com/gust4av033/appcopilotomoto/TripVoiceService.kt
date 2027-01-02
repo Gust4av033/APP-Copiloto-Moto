@@ -187,7 +187,8 @@ class TripVoiceService : Service() {
     private var cachedOverlayRouteSummary: OverlayRouteSummary? = null
     private var lastRoadRoutingSummary: String? = null
     private fun ownRouteSummary(routing: RoadRoutingState, now: Long): String? {
-        if (routing.status == RoadRouteStatus.IDLE) return null
+        if (routing.status == RoadRouteStatus.IDLE) return TripNavigationState.context.ownDestination
+            ?.let { getString(R.string.road_route_destination_ready) }
         val minutes = routing.liveProgress(now)?.value?.remainingMinutes
         if (minutes != null && TripLocationAccess.available(this)) {
             return getString(R.string.road_route_live_eta_short, minutes)
@@ -218,8 +219,8 @@ class TripVoiceService : Service() {
                 lastOverlayRouteReadAt = 0L
             }
             val route = cachedOverlayRouteSummary
-            val overlaySummary = if (observerEnabled && ownSummary != null &&
-                (route == null || route.ownGps)) OverlayRouteSummary(getString(R.string.road_route_title), ownSummary)
+            val overlaySummary = if (observerEnabled && ownSummary != null && (ownRouting.local || route == null || route.ownGps))
+                OverlayRouteSummary(getString(R.string.road_route_title), ownSummary, roadRoute = true)
                 else route
             overlay.render(visible, TripOverlaySnapshot(wakeAudioMode, TripTestState.interactionPhase,
                 TripTestState.callPhase, armed && !TripTestState.switchingMode && !callPending,
@@ -1095,15 +1096,23 @@ class TripVoiceService : Service() {
             if (!active || cycle != generation) return@listenOnce
             TripTestState.interactionPhase = TripInteractionPhase.PROCESSING
             val heard = outcome.getOrNull()
+            val prefixed = TripRouteCopilot.question(heard)
             val routed = heard?.let(MinimalIntentRouter::route) ?: RoutedCommand(TestIntent.UNKNOWN)
-            val followUp = conversationContext.followUp(TripNavigationState.context.sessionId, heard, routed.intent)
+            val contextIntent = prefixed?.let(MinimalIntentRouter::resolve)?.takeIf {
+                it == TestIntent.BATTERY_CONTEXT || it == TestIntent.NEXT_TURN
+            }
+            val contextual = if (routed.intent == TestIntent.UNKNOWN && contextIntent != null)
+                RoutedCommand(contextIntent) else routed
+            val followUp = conversationContext.followUp(TripNavigationState.context.sessionId, heard, contextual.intent)
             val command = if (followUp == TripConversationContext.FollowUp.BATTERY)
-                RoutedCommand(TestIntent.BATTERY_CONTEXT) else routed
+                RoutedCommand(TestIntent.BATTERY_CONTEXT) else contextual
             if (outcome.isFailure) conversationEndCause = ConversationAudioCycle.End.ERROR
             TripTestState.lastRoutedCommand = if (heard != null) command else null
             val intent = command.intent
-            val routeQuestion = if (BuildConfig.BUILD_TYPE == "fieldTest" && intent == TestIntent.UNKNOWN)
-                TripRouteCopilot.question(heard) else null
+            val routeQuestion = if (intent == TestIntent.UNKNOWN)
+                TripRouteCopilot.directRouteQuestion(heard) ?: prefixed?.takeIf {
+                    BuildConfig.BUILD_TYPE == "fieldTest" || TripRouteCopilot.deterministicTopic(it) != null
+                } else null
             if (intent == TestIntent.CANCEL) conversationEndCause = ConversationAudioCycle.End.CANCELLED
             if (heard != null) TripTestState.record(this,
                 if (intent == TestIntent.UNKNOWN && routeQuestion == null && followUp != TripConversationContext.FollowUp.ROUTE)
@@ -1163,17 +1172,17 @@ class TripVoiceService : Service() {
                 TripTestState.save(this)
                 val now = SystemClock.elapsedRealtime()
                 val reply = when (intent) {
-                    TestIntent.NEXT_TURN -> BriefTripContextTtsFormatter.nextTurn(
-                        TripContextCollector.snapshot(this), now)
-                    TestIntent.HOW_LONG -> {
+                    TestIntent.NEXT_TURN, TestIntent.HOW_LONG -> {
                         val snapshot = TripContextCollector.routeCardSnapshot(this, nowElapsed = now)
                         val trip = TripNavigationState.context
-                        val observedEta = snapshot.navigation.remainingMinutes
-                        if (trip.roadRouting.local &&
-                            (observedEta == null || observedEta.freshness(now) == Freshness.EXPIRED)) {
+                        val requestsWaze = intent == TestIntent.NEXT_TURN &&
+                            heard?.let(MinimalIntentRouter::normalize)?.endsWith("waze") == true
+                        if (!requestsWaze && (trip.ownDestination != null || trip.roadRouting.local)) {
                             conversationContext.rememberRoute(trip.sessionId)
-                            TripRouteBrief.from(trip.roadRouting, snapshot, now).answer(RouteTopic.ETA)
-                        } else BriefTripContextTtsFormatter.remaining(snapshot, now)
+                            val brief = TripRouteBrief.from(trip.roadRouting, snapshot, now)
+                            if (intent == TestIntent.NEXT_TURN) brief.nextTurnAnswer() else brief.answer(RouteTopic.ETA)
+                        } else if (intent == TestIntent.NEXT_TURN) BriefTripContextTtsFormatter.nextTurn(snapshot, now)
+                        else BriefTripContextTtsFormatter.remaining(snapshot, now)
                     }
                     TestIntent.TRIP_STATUS -> BriefTripContextTtsFormatter.status(
                         TripContextCollector.snapshot(this), now, TripRecordingState.movingMs,
@@ -1536,6 +1545,10 @@ class TripVoiceService : Service() {
 
         TripTestState.recognized++
         TripTestState.save(this)
+        TripRouteCopilot.deterministicTopic(question)?.let {
+            deliver(it, null)
+            return
+        }
         if (!TripRouteCopilot.installed(this) || !android.os.Process.is64Bit()) {
             deliver(null, R.string.route_copilot_model_missing)
             return

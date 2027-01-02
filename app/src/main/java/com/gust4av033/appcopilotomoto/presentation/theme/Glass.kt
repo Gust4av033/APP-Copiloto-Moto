@@ -126,6 +126,7 @@ object Glass {
     val mapStatusIconSize = 18.dp
     val mapStatusGap = 8.dp
     val mapRouteStatusMaxWidth = 240.dp
+    val mapRouteStatusWideMaxWidth = 360.dp
     val mapStatusIconGap = 4.dp
     val mapScreenInset = 12.dp
     val mapControlGap = 8.dp

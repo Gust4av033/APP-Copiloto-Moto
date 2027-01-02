@@ -19,6 +19,17 @@ class TripRouteCopilotTest {
         assertNull(TripRouteCopilot.topic("LLAMAR"))
     }
 
+    @Test fun commonQuestionsHaveImmediateAnswersWithStateAndRoadEstimate() {
+        assertEquals(RouteTopic.RESUMEN, TripRouteCopilot.deterministicTopic("¿Cómo va mi ruta?"))
+        assertEquals(RouteTopic.DESVIO, TripRouteCopilot.deterministicTopic("¿Me desvié?"))
+        assertEquals("¿Me desvié?", TripRouteCopilot.directRouteQuestion("¿Me desvié?"))
+        assertNull(TripRouteCopilot.directRouteQuestion("¿Cuánta batería tengo?"))
+        val brief = TripRouteBrief(RouteFact.ON_ROUTE, 700, 4, RoadTurn("Girá a la derecha", 130))
+        assertTrue(brief.answer(RouteTopic.RESUMEN).contains("700 metros"))
+        assertTrue(brief.answer(RouteTopic.RESUMEN).contains("4 minutos"))
+        assertEquals("En 130 metros: Girá a la derecha.", brief.nextTurnAnswer())
+    }
+
     @Test fun pendingDeviationAndRecalculationExcludeAnyOldEta() {
         val oldProgress = ContextValue(RoadProgress(RoadPosition.ON_ROUTE, 1500, 300, 301_000),
             ContextSource.APP_ROAD_ROUTE, 1_000, 1_000, .9f, 8_000)

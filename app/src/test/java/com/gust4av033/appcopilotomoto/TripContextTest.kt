@@ -126,15 +126,14 @@ class TripContextTest {
         val target = ContextValue(TargetDestination("Casa", 13.7, -89.19),
             ContextSource.SAVED_DESTINATION_COORDS, 100, 100, 1f, 86_400_000)
         val own = TripContextSnapshot(location = location, target = target)
-        assertTrue(BriefTripContextTtsFormatter.remaining(own, 150).contains("Casa está a"))
-        assertTrue(BriefTripContextTtsFormatter.remaining(own, 150).contains("en línea recta"))
+        assertFalse(BriefTripContextTtsFormatter.remaining(own, 150).contains("en línea recta"))
         assertEquals(ContextSource.APP_STRAIGHT_LINE, own.ownTargetGeometry(150)?.source)
         assertEquals(.9f, own.ownTargetGeometry(150)?.confidence ?: 0f, .001f)
         assertNull(own.copy(location = location.copy(isSimulated = true)).ownTargetGeometry(150))
         assertFalse(BriefTripContextTtsFormatter.remaining(own, 150).contains("minutos"))
         assertTrue(BriefTripContextTtsFormatter.remaining(own, 11_000).contains("No tengo un tiempo"))
         assertTrue(BriefTripContextTtsFormatter.remaining(TripContextSnapshot(target = target), 150)
-            .contains("Falta una posición GPS precisa"))
+            .contains("No tengo un tiempo de ruta reciente"))
         assertNull(own.straightLineMeters(86_400_100))
         assertNull(own.targetBearingDegrees(86_400_100))
     }
@@ -236,19 +235,30 @@ class TripContextTest {
         assertTrue(BriefTripContextTtsFormatter.remaining(hidden, 120_100).contains("No tengo un tiempo de ruta reciente"))
     }
 
-    @Test fun timeRemainingCanGiveOnlyStraightLineDistanceWhenGpsAndTargetAreKnown() {
+    @Test fun externalEtaDoesNotReplaceTheAppDestinationEstimate() {
+        val waze = ContextValue(11, ContextSource.WAZE_NOTIFICATION, 100, 100, .9f, 10_000)
+        val snapshot = TripContextSnapshot(navigation = NavigationContext(remainingMinutes = waze),
+            hasOwnDestination = true)
+        assertFalse(BriefTripContextTtsFormatter.remaining(snapshot, 200).contains("11 minutos"))
+        val own = ContextValue(RoadProgress(RoadPosition.ON_ROUTE, 900, 240, 240_100),
+            ContextSource.APP_ROAD_ROUTE, 100, 100, .9f, 8_000)
+        assertTrue(BriefTripContextTtsFormatter.remaining(snapshot.copy(ownRoadProgress = own), 200)
+            .contains("ruta local de APP, faltan aproximadamente 4 minutos"))
+    }
+
+    @Test fun etaDoesNotSubstituteStraightLineDistance() {
         val snapshot = TripContextSnapshot(
             location = ContextValue(fix(100, -89.2), ContextSource.ANDROID_GPS, 100, 100, .9f, 10_000),
             target = ContextValue(TargetDestination("Casa", 13.7, -89.19),
                 ContextSource.SAVED_DESTINATION_COORDS, 100, 100, 1f, 86_400_000))
         val answer = BriefTripContextTtsFormatter.remaining(snapshot, 200)
-        assertTrue(answer.contains("No tengo tiempo de ruta"))
-        assertTrue(answer.contains("en línea recta"))
+        assertTrue(answer.contains("No tengo un tiempo de ruta"))
+        assertFalse(answer.contains("en línea recta"))
         assertFalse(answer.contains("faltan 11 minutos"))
         val last = snapshot.copy(lastObservedEta = LastObservedEta(EtaSource.WAZE, 12, 100))
         val combined = BriefTripContextTtsFormatter.remaining(last, 200)
         assertTrue(combined.contains("último dato de Waze"))
-        assertTrue(combined.contains("en línea recta"))
+        assertFalse(combined.contains("en línea recta"))
         assertTrue(combined.contains("no tengo una ETA actual"))
     }
 

@@ -108,6 +108,7 @@ private fun CommandsBody(state: CopilotUiState, actions: CopilotActions) {
                 else stringResource(if (state.navigationAvailable) R.string.navigation_ready else R.string.navigation_missing,
                     state.navigationProvider.label))
                 Text(stringResource(R.string.navigation_commands))
+                SupportingText(stringResource(R.string.commands_local_route_questions))
                 SupportingText(stringResource(R.string.navigation_request_command))
                 SupportingText(stringResource(R.string.navigation_search_hint))
                 SupportingText(stringResource(R.string.navigation_confirmation))

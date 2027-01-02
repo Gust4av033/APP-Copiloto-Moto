@@ -17,7 +17,7 @@ import com.gust4av033.appcopilotomoto.presentation.theme.GlassMode
 import com.gust4av033.appcopilotomoto.presentation.theme.GlassPanel
 
 @Composable
-internal fun MapRoadStatusCard(routing: RoadRoutingState, now: Long, modifier: Modifier = Modifier) {
+internal fun MapRoadStatusCard(routing: RoadRoutingState, now: Long, modifier: Modifier = Modifier, compact: Boolean = false) {
     val progress = routing.liveProgress(now)?.value
     val arrival = progress?.arrivalEpochMs
     val minutes = progress?.remainingMinutes
@@ -27,11 +27,17 @@ internal fun MapRoadStatusCard(routing: RoadRoutingState, now: Long, modifier: M
             vertical = Glass.mapStatusVerticalPadding), verticalArrangement = Arrangement.spacedBy(Glass.mapStatusIconGap)) {
             if (arrival != null && minutes != null && meters != null) {
                 Text(stringResource(R.string.map_road_arrival, roadArrivalClock(arrival)),
-                    style = MaterialTheme.typography.titleMedium.copy(fontFeatureSettings = "tnum"))
+                    style = (if (compact) MaterialTheme.typography.titleSmall else MaterialTheme.typography.titleMedium)
+                        .copy(fontFeatureSettings = "tnum"))
                 val distance = if (meters < 1000) stringResource(R.string.map_road_distance_m, meters)
                     else stringResource(R.string.map_road_distance_km, meters / 1000.0)
                 Text(stringResource(R.string.map_road_remaining, minutes, distance),
                     style = MaterialTheme.typography.bodySmall)
+                progress.nextTurn?.let { turn ->
+                    Text(stringResource(R.string.map_road_next_turn, turn.distanceMeters, turn.instruction),
+                        style = MaterialTheme.typography.bodySmall, maxLines = 2,
+                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                }
             } else {
                 Text(stringResource(routing.messageResource(now)), style = MaterialTheme.typography.titleSmall)
                 roadEstimateText(routing, now)?.let { Text(it, style = MaterialTheme.typography.bodySmall) }

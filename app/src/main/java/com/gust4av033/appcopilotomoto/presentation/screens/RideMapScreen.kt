@@ -146,10 +146,15 @@ internal fun RideMapScreen(
                 }
                 if (state.tripActive && !routeExpired &&
                     (validPlan != null || !state.roadRoutingConsented && routing.status != RoadRouteStatus.IDLE)) {
+                    val routeWidth = if (landscape) Glass.mapRouteStatusWideMaxWidth else Glass.mapRouteStatusMaxWidth
+                    val placeAtEnd = landscape && !sideDock
                     MapRoadStatusCard(routing, now,
-                        Modifier.align(Alignment.TopStart)
-                            .padding(start = Glass.mapScreenInset, top = Glass.iconButtonSize + Glass.mapScreenInset * 2)
-                            .widthIn(max = minOf(statusMaxWidth, Glass.mapRouteStatusMaxWidth)))
+                        Modifier.align(if (placeAtEnd) Alignment.TopEnd else Alignment.TopStart)
+                            .padding(start = Glass.mapScreenInset,
+                                end = if (placeAtEnd) Glass.iconButtonSize + Glass.mapScreenInset * 2 else Glass.mapScreenInset,
+                                top = Glass.iconButtonSize + Glass.mapScreenInset * 2)
+                            .widthIn(max = minOf(statusMaxWidth, routeWidth)),
+                        compact = landscape)
                 }
                 if (routeExpired && gps && state.tripActive) {
                     GlassPanel(Modifier.align(Alignment.TopStart).padding(start = Glass.mapScreenInset,

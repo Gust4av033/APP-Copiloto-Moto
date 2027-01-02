@@ -1,6 +1,6 @@
 # Copiloto IA — checkpoint operativo
 
-Última actualización: 31-12-2026. Actualizar en cada incremento significativo.
+Última actualización: 02-01-2027. Actualizar en cada incremento significativo.
 
 ## Objetivo activo
 
@@ -24,8 +24,8 @@ a otros módulos o fases.
 
 ## Base observada
 
-- Checkout: `C:/Users/admin/.codex/worktrees/1d1d/APP-Copiloto-Moto`.
-- Rama de trabajo: `feature/copiloto-ia-contexto`, creada en `7e0e729`.
+- Checkout: `C:/Users/admin/.codex/worktrees/3ae8/APP-Copiloto-Moto`.
+- Base de trabajo: fix/busqueda-voz-y-pausa en a165d64.
 - `feature/copiloto-ia` estaba en el worktree `7cf8`, en el mismo commit.
 - Revalidar Git al retomar: estas observaciones no sustituyen el estado vivo.
 - El checkout reúne la documentación previa y este primer cambio funcional.
@@ -63,7 +63,7 @@ a otros módulos o fases.
    confirmar los casos sin GPS y durante recálculo, y probar Silencio.
    Consultar la ruta y volver a activar el micrófono para decir «¿Y ahora?»
    dentro de 30 segundos. Repetir después de una consulta de batería.
-3. Continuar con fuentes confiables de maniobra y calle dentro de la misma fase.
+3. Probar la próxima indicación de Valhalla bajo demanda. La calle bajo las ruedas sigue pendiente.
 
 ## Evidencia y pendientes
 
@@ -114,3 +114,17 @@ vial debajo. Cuando el GPS vence o el motor recalcula muestra el estado
 de la ruta. El seguimiento breve usa una referencia a la ruta propia en
 memoria y vuelve a leer su estado. La ruta recalculada se ve en Mapa y
 en la respuesta siguiente sin otra generación de Gemma.
+
+El propietario confirmó escucha y respuestas con la moto detenida en la
+rama de voz y pausa. Las consultas viales habituales leen directamente
+Valhalla para evitar la carga de Gemma. La ETA usa la fuente vial
+disponible y no se sustituye por distancia en línea recta. La próxima
+indicación se obtiene del progreso confirmado sobre la geometría y
+aparece en Mapa, Viaje y al pedir el próximo giro. No inicia narración
+automática. Batería incluye el nivel del teléfono y el estado de carga.
+
+Verificación de este incremento: compilaron Campo y Playstore Debug y
+pasaron 72 pruebas focalizadas, incluido contraste. Se revisó Mapa en
+oscuro al 100 % y claro al 200 % en horizontal con datos de prueba. El
+S22 no estaba conectado por ADB. Queda la verificación física de la
+latencia, la próxima indicación y el recálculo con GPS en movimiento.

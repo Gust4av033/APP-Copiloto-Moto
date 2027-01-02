@@ -5,36 +5,45 @@ import java.io.File
 import org.json.JSONObject
 
 internal enum class RouteTopic { ETA, RUTA, DESVIO, RESUMEN }
-internal enum class RouteFact { NO_ROUTE, WAITING_FOR_GPS, ON_ROUTE, OFF_ROUTE, RECALCULATING, RECALCULATION_FAILED }
+internal enum class RouteFact { NO_ROUTE, CALCULATING, WAITING_FOR_GPS, ON_ROUTE, OFF_ROUTE, RECALCULATING, RECALCULATION_FAILED }
 
-internal data class TripRouteBrief(val state: RouteFact, val meters: Int? = null, val minutes: Int? = null) {
+internal data class TripRouteBrief(val state: RouteFact, val meters: Int? = null, val minutes: Int? = null,
+    val nextTurn: RoadTurn? = null) {
     companion object {
         fun from(routing: RoadRoutingState, snapshot: TripContextSnapshot, now: Long): TripRouteBrief {
+            if (routing.status == RoadRouteStatus.CALCULATING && routing.plan == null)
+                return TripRouteBrief(RouteFact.CALCULATING)
             if (!routing.local || routing.validPlan(now) == null) return TripRouteBrief(RouteFact.NO_ROUTE)
             if (routing.status == RoadRouteStatus.CALCULATING) return TripRouteBrief(RouteFact.RECALCULATING)
             if (routing.status == RoadRouteStatus.ERROR) return TripRouteBrief(RouteFact.RECALCULATION_FAILED)
             val progress = snapshot.currentRoadProgress(now)
             return when (progress?.position) {
-                RoadPosition.ON_ROUTE -> TripRouteBrief(RouteFact.ON_ROUTE, progress.remainingMeters, progress.remainingMinutes)
+                RoadPosition.ON_ROUTE -> TripRouteBrief(RouteFact.ON_ROUTE, progress.remainingMeters, progress.remainingMinutes, progress.nextTurn)
                 RoadPosition.OFF_ROUTE -> TripRouteBrief(RouteFact.OFF_ROUTE)
                 else -> TripRouteBrief(RouteFact.WAITING_FOR_GPS)
             }
         }
     }
 
+    fun nextTurnAnswer(): String {
+        val turn = nextTurn ?: return if (state == RouteFact.ON_ROUTE) "No tengo una próxima indicación confirmada."
+            else answer(RouteTopic.RUTA)
+        val instruction = turn.instruction.trim().trimEnd('.')
+        return if (turn.distanceMeters < 10) "Ahora: $instruction."
+            else "En " + spokenDistance(turn.distanceMeters) + ": $instruction."
+    }
+
     fun answer(topic: RouteTopic): String {
         val status = when (state) {
+            RouteFact.CALCULATING -> "Estoy calculando la ruta propia. La ETA todavía no está disponible."
             RouteFact.NO_ROUTE -> "Todavía no hay una ruta propia calculada."
             RouteFact.WAITING_FOR_GPS -> "La ruta sigue en el mapa. Estoy esperando una posición GPS confiable."
             RouteFact.ON_ROUTE -> "Seguís en la ruta local."
-            RouteFact.OFF_ROUTE -> "Detecté un desvío de la ruta propia."
-            RouteFact.RECALCULATING -> "Estoy recalculando la ruta local por un desvío."
+            RouteFact.OFF_ROUTE -> "Te saliste de la ruta propia. La ETA está en pausa hasta que pueda recalcular."
+            RouteFact.RECALCULATING -> "Detecté un desvío. Estoy recalculando la ruta y la ETA."
             RouteFact.RECALCULATION_FAILED -> "El recálculo local no salió. APP volverá a intentar con GPS preciso."
         }
-        val distance = meters?.let {
-            if (it < 1_000) "Quedan $it metros por carretera."
-            else "Quedan %.1f kilómetros por carretera.".format(java.util.Locale.forLanguageTag("es"), it / 1000.0)
-        }
+        val distance = meters?.let { "Quedan " + spokenDistance(it) + " por la ruta." }
         val eta = minutes?.let {
             when (it) {
                 0 -> "Estás cerca del destino."
@@ -43,15 +52,19 @@ internal data class TripRouteBrief(val state: RouteFact, val meters: Int? = null
             }
         }
         if (state != RouteFact.ON_ROUTE) return status +
-            if (topic == RouteTopic.ETA) " Todavía no tengo una estimación vial." else ""
+            if (topic == RouteTopic.ETA && state in setOf(RouteFact.NO_ROUTE, RouteFact.WAITING_FOR_GPS))
+                " Todavía no tengo una estimación vial." else ""
         return when (topic) {
-            RouteTopic.ETA -> eta ?: "Todavía no tengo una estimación vial."
-            RouteTopic.RUTA -> listOfNotNull(status, distance).joinToString(" ")
-            RouteTopic.DESVIO -> status
-            RouteTopic.RESUMEN -> listOfNotNull(status, distance, eta).joinToString(" ")
+            RouteTopic.ETA -> listOfNotNull(eta ?: "Todavía no tengo una estimación vial.", distance).joinToString(" ")
+            RouteTopic.DESVIO -> listOfNotNull("El GPS te ubica en la ruta propia.", eta).joinToString(" ")
+            RouteTopic.RUTA, RouteTopic.RESUMEN -> listOfNotNull(status, distance, eta).joinToString(" ")
         }
     }
 }
+
+private fun spokenDistance(meters: Int): String =
+    if (meters < 1_000) "$meters metros"
+    else "%.1f kilómetros".format(java.util.Locale.forLanguageTag("es"), meters / 1000.0)
 
 internal interface RouteLanguageModel {
     suspend fun selectTopic(prompt: String): String
@@ -66,14 +79,22 @@ internal object TripRouteCopilot {
         Regex("""^copiloto(?:[\s,:]+)(.{1,240})$""", RegexOption.IGNORE_CASE).matchEntire(it)?.groupValues?.get(1)
     }
 
-    fun fallbackTopic(question: String): RouteTopic {
+    fun deterministicTopic(question: String): RouteTopic? {
         val text = MinimalIntentRouter.normalize(question)
         return when {
             "desvi" in text || "recalcul" in text -> RouteTopic.DESVIO
             "lleg" in text || "falta" in text || "tiempo" in text || "eta" in text.split(' ') -> RouteTopic.ETA
-            else -> RouteTopic.RESUMEN
+            "mi ruta" in text || "la ruta" in text -> RouteTopic.RESUMEN
+            else -> null
         }
     }
+
+    fun directRouteQuestion(heard: String?): String? = heard?.takeIf {
+        MinimalIntentRouter.normalize(it) in setOf("como va mi ruta", "como va la ruta", "me desvie",
+            "ya me desvie", "estoy fuera de ruta", "se esta recalculando la ruta")
+    }
+
+    fun fallbackTopic(question: String): RouteTopic = deterministicTopic(question) ?: RouteTopic.RESUMEN
 
     fun modelFile(context: Context): File = File(context.filesDir, MODEL_FILE)
     fun installed(context: Context): Boolean = modelFile(context).let { it.isFile && it.length() == MODEL_SIZE }

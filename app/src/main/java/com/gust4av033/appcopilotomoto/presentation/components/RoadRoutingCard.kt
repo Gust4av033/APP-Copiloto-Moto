@@ -38,6 +38,9 @@ fun RoadRouteSummary(routing: RoadRoutingState, now: Long) {
             else R.string.road_route_source, it.mapVersion
         ))
     }
+    routing.liveProgress(now)?.value?.nextTurn?.let { turn ->
+        SupportingText(stringResource(R.string.map_road_next_turn, turn.distanceMeters, turn.instruction))
+    }
     val remaining = routing.remainingMs(now)
     if (plan != null && remaining != null) {
         val minutes = remaining / 60_000

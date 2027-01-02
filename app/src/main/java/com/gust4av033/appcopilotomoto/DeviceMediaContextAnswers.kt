@@ -15,9 +15,14 @@ internal object DeviceMediaContextAnswers {
     }
 
     fun battery(snapshot: TripContextSnapshot, nowElapsedMs: Long): String {
-        val item = snapshot.battery?.takeIf { it.freshness(nowElapsedMs) != Freshness.EXPIRED }
-            ?.value ?: return "No tengo una lectura reciente de batería."
-        return "Te queda ${item.percent} por ciento de batería." +
-            if (item.charging) " Está cargando." else ""
+        val item = snapshot.battery?.takeIf { !it.isSimulated && it.freshness(nowElapsedMs) != Freshness.EXPIRED }
+            ?.value ?: return "No tengo una lectura reciente de la batería del teléfono."
+        val state = when {
+            item.charging && item.percent == 100 -> "Carga completa."
+            item.charging -> "Está cargando."
+            item.percent <= 20 -> "Está baja y no está cargando."
+            else -> "No está cargando."
+        }
+        return "El teléfono tiene " + item.percent + " por ciento de batería. " + state
     }
 }

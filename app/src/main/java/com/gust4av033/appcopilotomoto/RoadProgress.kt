@@ -4,11 +4,14 @@ import kotlin.math.*
 
 enum class RoadPosition { ON_ROUTE, UNCERTAIN, OFF_ROUTE, RECALCULATING }
 
+data class RoadTurn(val instruction: String, val distanceMeters: Int)
+
 data class RoadProgress(
     val position: RoadPosition,
     val remainingMeters: Int? = null,
     val remainingSeconds: Int? = null,
-    val arrivalEpochMs: Long? = null
+    val arrivalEpochMs: Long? = null,
+    val nextTurn: RoadTurn? = null
 ) {
     val remainingMinutes: Int? get() = remainingSeconds?.let { (it + 59) / 60 }
 }
@@ -20,6 +23,8 @@ internal class RoadProgressTracker(private val plan: RoadRoutePlan) {
     private var lastFix = 0L
     private var outsideSince: Long? = null
     private var outsideCount = 0
+
+    private val turns = plan.maneuvers.drop(1).filter { it.beginShapeIndex?.let { index -> index in shape.indices } == true }
 
     init {
         for (i in 1 until shape.size) {
@@ -55,7 +60,12 @@ internal class RoadProgressTracker(private val plan: RoadRoutePlan) {
                 val total = cumulative.last()
                 val meters = (plan.distanceMeters * (1 - match.along / total)).roundToInt()
                 val seconds = secondsRemaining(match.along)
-                RoadProgress(RoadPosition.ON_ROUTE, meters, seconds, fix.epochMs + seconds * 1_000L)
+                RoadProgress(RoadPosition.ON_ROUTE, meters, seconds, fix.epochMs + seconds * 1_000L,
+                    turns.firstNotNullOfOrNull { step ->
+                        val at = cumulative[checkNotNull(step.beginShapeIndex)]
+                        if (at < match.along) null else RoadTurn(step.instruction,
+                            ((at - match.along) * plan.distanceMeters / total).roundToInt())
+                    })
             }
         }
         return ContextValue(progress, ContextSource.APP_ROAD_ROUTE, fix.epochMs, lastFix,
